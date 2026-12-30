@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Footprints, Pause, Play, Square } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { WorkMapSurface } from './WorkMapSurface';
 import type { StreetSend } from './workProgressSender';
 import { useGpsWalk } from './useGpsWalk';
 import { PlaceSearch } from './PlaceSearch';
+import { LinkNote, StreetLinks, useStreetLinks } from './StreetLinks';
 import { EditorLegend, EditorTopBar, EndNudges, ModeSwitch, StreetForm, SwitchQuestion, useBandTone } from './WorkStreetEditorParts';
 
 const NO_STREETS: WorkMap = { streets: [], scopes: [], progress: [], works: [], stages: [] };
@@ -42,6 +43,28 @@ function GpsButtons(props: { walk: ReturnType<typeof useGpsWalk> }) {
       <Pressable testID="editor-gps-terminar" onPress={gps.stop} className={`h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl ${tone.raised}`}>
         <Square size={18} color={colors.primary} /><Text className="text-[16px] font-bold text-primary">Terminar</Text>
       </Pressable>
+    </View>
+  );
+}
+
+type BandProps = { draft: StreetDraft; gps: ReturnType<typeof useGpsWalk>; links: ReturnType<typeof useStreetLinks>; title: string; topInset: number; switching: { mode: DrawMode; question: string } | null; search: ReactNode; findPlace?: PlaceAsk; onMode: (mode: DrawMode) => void; onSwitch: (yes: boolean) => void; onUndo: () => void; onCancel: () => void };
+
+/** The band over the map (o-02): find or paste, the way to draw, what the next tap does; «Deshacer» and «Cancelar» as icons. */
+function EditorBand({ draft, gps, links, ...props }: BandProps) {
+  const tone = useBandTone();
+  return (
+    <View className={`${tone.band} px-4 pb-3`} style={{ paddingTop: props.topInset + 4 }}>
+      <EditorTopBar kicker={props.title} canUndo={draft.points.length > 0} onUndo={props.onUndo} onCancel={props.onCancel} />
+      {draft.points.length ? null : props.search}
+      <StreetLinks draft={draft} ask={props.findPlace} finding={Boolean(links.probe)} onEnds={links.onEnds} />
+      <ModeSwitch mode={draft.mode} onMode={props.onMode} />
+      {props.switching ? <SwitchQuestion question={props.switching.question} onYes={() => props.onSwitch(true)} onNo={() => props.onSwitch(false)} /> : null}
+      <View className="mt-2 flex-row items-center justify-between gap-2">
+        <Text testID="editor-calle-ayuda" className={`flex-1 text-[13px] font-semibold ${tone.text}`}>{draft.mode === 'gps' ? (gps.denied ? GPS_DENIED : walkHint(gps.walk)) : streetDraftHint(draft)}</Text>
+        {draft.mode === 'hand' ? <Text testID="editor-calle-puntos" className={`rounded-md ${tone.soft} px-2 py-0.5 font-mono text-[12px] ${tone.text}`}>{handPointsLabel(draft.points.length)}</Text> : null}
+      </View>
+      <LinkNote note={links.note} />
+      {draft.mode === 'gps' ? <GpsButtons walk={gps} /> : null}
     </View>
   );
 }
@@ -80,7 +103,10 @@ export function WorkStreetEditor(props: EditorProps) {
     setError(dropped.problem);
   };
   const [frame, setFrame] = useState<MapFrame | null>(null);
+  // «Pegar enlaces de Google Maps» (José 30/12): the map frames both links and reads the roads under them.
+  const links = useStreetLinks(draft, (linked) => { setDraft(linked.draft); setFrame(linked.frame); setError(null); });
   const onTap = (_point: WorkMapPoint, roads: TapFeatures) => {
+    links.clearNote();
     const tapped = tapStreetDraft(draft, roads);
     const picked = pickedStreetFrame(draft, tapped.draft);
     if (picked) setFrame(picked);
@@ -96,27 +122,14 @@ export function WorkStreetEditor(props: EditorProps) {
     if (sent.ok) props.onSaved(sent.message);
     else setError(sent.message);
   };
-  const tone = useBandTone();
-  const undo = () => { setError(null); if (draft.mode === 'gps') gps.undo(); else setDraft(undoStreetDraft); };
-  const onMode = (mode: DrawMode) => { const question = modeChangeLoss(draft, mode); if (question) setSwitching({ mode, question }); else switchTo(mode); };
-  const band = (
-    <View className={`${tone.band} px-4 pb-3`} style={{ paddingTop: margins.cabecera + 4 }}>
-      <EditorTopBar kicker={props.title} canUndo={draft.points.length > 0} onUndo={undo} onCancel={props.onClose} />
-      {draft.points.length ? null : <PlaceSearch ask={props.findPlace} near={focus ?? props.start} onPick={setFocus} />}
-      <ModeSwitch mode={draft.mode} onMode={onMode} />
-      {switching ? <SwitchQuestion question={switching.question} onYes={() => switchTo(switching.mode)} onNo={() => setSwitching(null)} /> : null}
-      <View className="mt-2 flex-row items-center justify-between gap-2">
-        <Text testID="editor-calle-ayuda" className={`flex-1 text-[13px] font-semibold ${tone.text}`}>{draft.mode === 'gps' ? (gps.denied ? GPS_DENIED : walkHint(gps.walk)) : streetDraftHint(draft)}</Text>
-        {draft.mode === 'hand' ? <Text testID="editor-calle-puntos" className={`rounded-md ${tone.soft} px-2 py-0.5 font-mono text-[12px] ${tone.text}`}>{handPointsLabel(draft.points.length)}</Text> : null}
-      </View>
-      {draft.mode === 'gps' ? <GpsButtons walk={gps} /> : null}
-    </View>
-  );
+  const undo = () => { setError(null); links.clearNote(); if (draft.mode === 'gps') gps.undo(); else setDraft(undoStreetDraft); };
+  const onMode = (mode: DrawMode) => { links.clearNote(); const question = modeChangeLoss(draft, mode); if (question) setSwitching({ mode, question }); else switchTo(mode); };
+  const band = <EditorBand draft={draft} gps={gps} links={links} title={props.title} topInset={margins.cabecera} switching={switching} search={<PlaceSearch ask={props.findPlace} near={focus ?? props.start} onPick={setFocus} />} findPlace={props.findPlace} onMode={onMode} onSwitch={(yes) => { if (yes && switching) switchTo(switching.mode); else setSwitching(null); }} onUndo={undo} onCancel={props.onClose} />;
   const form = <StreetForm draft={draft} stages={props.map?.stages ?? []} error={error} saving={saving} change={change} onSave={() => void save()} foldable={!amplia} saveLabel={props.saveLabel} />;
   // overflow-hidden: with the keyboard open the map shrinks and its buttons spilled over the header (E2E 12/11).
   const mapArea = (
     <View className="flex-1 overflow-hidden">
-      {props.open ? <WorkMapSurface view={view} moves pins={handles.length ? (draft.mode === 'hand' ? streetDraftPins(draft).slice(1, -1) : NO_PINS) : [...streetDraftPins(draft), ...walkPositionPins(gps.walk)]} stretches={streetDraftLines(draft)} onTap={onTap} handles={handles} onHandleDrop={onHandleDrop} focus={focus} frame={frame} near={props.start ?? (current.state === 'ready' ? current.location : null)} /> : null}
+      {props.open ? <WorkMapSurface view={view} moves pins={handles.length ? (draft.mode === 'hand' ? streetDraftPins(draft).slice(1, -1) : NO_PINS) : [...streetDraftPins(draft), ...walkPositionPins(gps.walk)]} stretches={streetDraftLines(draft)} onTap={onTap} handles={handles} onHandleDrop={onHandleDrop} focus={focus} frame={frame} probe={links.probe} near={props.start ?? (current.state === 'ready' ? current.location : null)} /> : null}
       <EditorLegend />
       {handles.length && draft.mode !== 'hand' ? <EndNudges onNudge={(handle, deltaM) => { setError(null); setDraft((before) => nudgeStreetEnd(before, handle, deltaM)); }} /> : null}
     </View>

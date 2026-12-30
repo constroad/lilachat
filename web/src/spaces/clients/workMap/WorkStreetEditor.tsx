@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { lazyChunk } from '../../../ui/lazyChunk';
 import { Footprints, Navigation, Pause, Play, Save, Square, Undo2, X } from 'lucide-react';
 import { DRAW_MODES, dragStreetEnd, pickedStreetFrame, type MapFrame, EMPTY_STREET, nudgeStreetEnd, streetDraftHandles, type StreetEnd, handPointsLabel, metersLabel, modeChangeLoss, setDrawMode, streetDraftArea, streetDraftEnds, streetDraftHint, streetDraftLengthM, streetDraftLines, streetDraftPins, streetEditProblem, tapStreetDraft, undoStreetDraft, WORK_MAP_DRAFT_COLOR, WORK_MAP_PLANNED_COLOR, walkedDraft, walkHint, walkPositionPins, workMapView, type DrawMode, type PlaceAsk, type StreetDraft, type TapFeatures, type WorkMap, type WorkMapPoint, type WorkMapStage } from '@lilachat/shared';
@@ -6,6 +6,7 @@ import { KICKER } from './WorkMapPanel';
 import type { StreetSend } from './workProgressSender';
 import { useGpsWalk } from './useGpsWalk';
 import { PlaceSearch } from './PlaceSearch';
+import { LinkNote, StreetLinks, useStreetLinks } from './StreetLinks';
 
 const WorkMapCanvas = lazyChunk(() => import('./WorkMapCanvas'));
 const NO_STREETS: WorkMap = { streets: [], scopes: [], progress: [], works: [], stages: [] };
@@ -41,13 +42,18 @@ export function WorkStreetEditor(props: EditorProps) {
     setError(dropped.problem);
   };
   const [frame, setFrame] = useState<MapFrame | null>(null);
+  // «Pegar enlaces de Google Maps» (José 30/12): the map frames both links and reads the roads under them.
+  const links = useStreetLinks(draft, (linked) => { setDraft(linked.draft); setFrame(linked.frame); setError(null); });
   const onTap = (point: WorkMapPoint, roads?: TapFeatures) => {
+    links.clearNote();
     const tapped = tapStreetDraft(draft, roads ?? { underFinger: [], nearby: [], tap: point });
     const picked = pickedStreetFrame(draft, tapped.draft);
     if (picked) setFrame(picked);
     setDraft(tapped.draft);
     setError(tapped.problem);
   };
+  const switchTo = (mode: DrawMode) => { setError(null); gps.reset(); setDraft((before) => setDrawMode(before, mode)); };
+  const onMode = (mode: DrawMode) => { links.clearNote(); const question = modeChangeLoss(draft, mode); if (question) setSwitching({ mode, question }); else switchTo(mode); };
   const save = async () => {
     const problem = streetEditProblem(draft);
     if (problem) return setError(problem);
@@ -69,32 +75,11 @@ export function WorkStreetEditor(props: EditorProps) {
       {/* Side-by-side audit 07/11: design o-02 puts the map on the left and the form on a right panel on a wide screen. */}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 flex-1 flex-col">
-      <div className="bg-primary px-4 py-3 text-on-primary">
-        {draft.points.length ? null : <PlaceSearch ask={props.findPlace} near={focus ?? props.start} onPick={setFocus} />}
-        <ModeSwitch mode={draft.mode} onMode={(mode) => { const question = modeChangeLoss(draft, mode); if (question) { setSwitching({ mode, question }); return; } setError(null); gps.reset(); setDraft((before) => setDrawMode(before, mode)); }} />
-        {switching ? (
-          <div data-testid="editor-calle-cambiar-modo" role="alertdialog" className="mt-2 rounded-xl bg-on-primary/15 p-3">
-            <p className="text-[13px] font-semibold">{switching.question}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" data-testid="editor-calle-cambiar-si" onClick={() => { setError(null); gps.reset(); setDraft((before) => setDrawMode(before, switching.mode)); setSwitching(null); }} className="h-10 rounded-xl bg-on-primary text-[14px] font-semibold text-primary">Cambiar</button>
-              <button type="button" data-testid="editor-calle-cambiar-no" onClick={() => setSwitching(null)} className="h-10 rounded-xl bg-on-primary/15 text-[14px] font-semibold">Seguir aquí</button>
-            </div>
-          </div>
-        ) : null}
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <p data-testid="editor-calle-ayuda" className="text-[14px] font-semibold">{draft.mode === 'gps' ? (gps.denied ? GPS_DENIED : walkHint(gps.walk)) : streetDraftHint(draft)}</p>
-          {draft.mode === 'hand' ? <span data-testid="editor-calle-puntos" className="shrink-0 rounded-md bg-on-primary/15 px-2 py-0.5 font-mono text-[11px]">{handPointsLabel(draft.points.length)}</span> : null}
-        </div>
-        {draft.mode === 'gps' ? <WalkButton walking={gps.walk.walking} paused={gps.walk.paused} onStart={gps.start} onStop={gps.stop} onPause={gps.pause} onResume={gps.resume} /> : null}
-        {handles.length && draft.mode !== 'hand' ? <EndNudges onNudge={(handle, deltaM) => { setError(null); setDraft((before) => nudgeStreetEnd(before, handle, deltaM)); }} /> : null}
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" data-testid="editor-calle-deshacer" disabled={!draft.points.length} onClick={() => { setError(null); if (draft.mode === 'gps') gps.undo(); else setDraft(undoStreetDraft); }} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-on-primary/15 text-[14px] font-semibold disabled:opacity-50"><Undo2 size={16} />Deshacer</button>
-          <button type="button" data-testid="editor-calle-cancelar" onClick={props.onClose} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-on-primary/15 text-[14px] font-semibold"><X size={16} />Cancelar</button>
-        </div>
-      </div>
+      <EditorBand draft={draft} gps={gps} links={links} handles={handles.length > 0} switching={switching} search={<PlaceSearch ask={props.findPlace} near={focus ?? props.start} onPick={setFocus} />} findPlace={props.findPlace} onMode={onMode}
+        onSwitch={(yes) => { if (yes && switching) switchTo(switching.mode); setSwitching(null); }} onNudge={(handle, deltaM) => { setError(null); setDraft((before) => nudgeStreetEnd(before, handle, deltaM)); }} onUndo={() => { setError(null); links.clearNote(); if (draft.mode === 'gps') gps.undo(); else setDraft(undoStreetDraft); }} onCancel={props.onClose} />
       <div className="relative min-h-[320px] flex-1 lg:min-h-0">
         <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-          <WorkMapCanvas view={view} expanded={false} focus={focus} frame={frame} pins={handles.length ? (draft.mode === 'hand' ? streetDraftPins(draft).slice(1, -1) : NO_PINS) : [...streetDraftPins(draft), ...walkPositionPins(gps.walk)]} stretches={streetDraftLines(draft)} onTap={onTap} handles={handles} onHandleDrop={onHandleDrop} />
+          <WorkMapCanvas view={view} expanded={false} focus={focus} frame={frame} pins={handles.length ? (draft.mode === 'hand' ? streetDraftPins(draft).slice(1, -1) : NO_PINS) : [...streetDraftPins(draft), ...walkPositionPins(gps.walk)]} stretches={streetDraftLines(draft)} onTap={onTap} handles={handles} onHandleDrop={onHandleDrop} probe={links.probe} />
         </Suspense>
         <EditorLegend />
       </div>
@@ -106,6 +91,44 @@ export function WorkStreetEditor(props: EditorProps) {
         <button type="button" data-testid="editor-calle-guardar" disabled={saving} onClick={() => void save()} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-on-primary disabled:opacity-60"><Save size={18} />{saving ? 'Guardando…' : (props.saveLabel ?? 'Guardar calle')}</button>
       </div>
       </div>
+      </div>
+    </div>
+  );
+}
+
+type BandProps = { draft: StreetDraft; gps: ReturnType<typeof useGpsWalk>; links: ReturnType<typeof useStreetLinks>; handles: boolean; switching: { mode: DrawMode; question: string } | null; search: ReactNode; findPlace?: PlaceAsk; onMode: (mode: DrawMode) => void; onSwitch: (yes: boolean) => void; onNudge: (handle: StreetEnd, deltaM: number) => void; onUndo: () => void; onCancel: () => void };
+
+/** The band over the map (o-02): find or paste, the way to draw, what the next tap does, and «Deshacer» / «Cancelar». */
+function EditorBand({ draft, gps, links, ...props }: BandProps) {
+  return (
+    <div className="bg-primary px-4 py-3 text-on-primary">
+      {draft.points.length ? null : props.search}
+      <StreetLinks draft={draft} ask={props.findPlace} finding={Boolean(links.probe)} onEnds={links.onEnds} />
+      <ModeSwitch mode={draft.mode} onMode={props.onMode} />
+      {props.switching ? <SwitchQuestion question={props.switching.question} onAnswer={props.onSwitch} /> : null}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p data-testid="editor-calle-ayuda" className="text-[14px] font-semibold">{draft.mode === 'gps' ? (gps.denied ? GPS_DENIED : walkHint(gps.walk)) : streetDraftHint(draft)}</p>
+        {draft.mode === 'hand' ? <span data-testid="editor-calle-puntos" className="shrink-0 rounded-md bg-on-primary/15 px-2 py-0.5 font-mono text-[11px]">{handPointsLabel(draft.points.length)}</span> : null}
+      </div>
+      <LinkNote note={links.note} />
+      {draft.mode === 'gps' ? <WalkButton walking={gps.walk.walking} paused={gps.walk.paused} onStart={gps.start} onStop={gps.stop} onPause={gps.pause} onResume={gps.resume} /> : null}
+      {props.handles && draft.mode !== 'hand' ? <EndNudges onNudge={props.onNudge} /> : null}
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" data-testid="editor-calle-deshacer" disabled={!draft.points.length} onClick={props.onUndo} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-on-primary/15 text-[14px] font-semibold disabled:opacity-50"><Undo2 size={16} />Deshacer</button>
+        <button type="button" data-testid="editor-calle-cancelar" onClick={props.onCancel} className="flex h-10 items-center justify-center gap-2 rounded-xl bg-on-primary/15 text-[14px] font-semibold"><X size={16} />Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
+/** «Cambiar de forma borra lo que marcaste…» (audit 08/11): «Cambiar» or «Seguir aquí». */
+function SwitchQuestion(props: { question: string; onAnswer: (yes: boolean) => void }) {
+  return (
+    <div data-testid="editor-calle-cambiar-modo" role="alertdialog" className="mt-2 rounded-xl bg-on-primary/15 p-3">
+      <p className="text-[13px] font-semibold">{props.question}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" data-testid="editor-calle-cambiar-si" onClick={() => props.onAnswer(true)} className="h-10 rounded-xl bg-on-primary text-[14px] font-semibold text-primary">Cambiar</button>
+        <button type="button" data-testid="editor-calle-cambiar-no" onClick={() => props.onAnswer(false)} className="h-10 rounded-xl bg-on-primary/15 text-[14px] font-semibold">Seguir aquí</button>
       </div>
     </div>
   );

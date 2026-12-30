@@ -1,15 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkMapView } from '@lilachat/shared';
+import { STREET_LINK_TEXTS, type RoadProbe, type WorkMapView } from '@lilachat/shared';
 import type { StreetSend } from './workProgressSender';
 import { WorkStreetEditor } from './WorkStreetEditor';
 
-type CanvasProps = { view: WorkMapView; focus?: { lat: number; lng: number } | null; frame?: unknown; pins?: unknown[]; handles?: Array<{ label: string }>; onTap?: (point: unknown, roads: unknown) => void; onHandleDrop?: (handle: 'start' | 'end', point: unknown) => void };
+type CanvasProps = { view: WorkMapView; focus?: { lat: number; lng: number } | null; frame?: unknown; pins?: unknown[]; handles?: Array<{ label: string }>; onTap?: (point: unknown, roads: unknown) => void; onHandleDrop?: (handle: 'start' | 'end', point: unknown) => void; probe?: RoadProbe | null };
 vi.mock('./WorkMapCanvas', () => ({
   default: (props: CanvasProps) => (
     <div data-testid="mapa-lienzo" data-focus={props.focus ? `${props.focus.lat},${props.focus.lng}` : ''} data-pins={props.pins?.length ?? 0} data-handles={(props.handles ?? []).map((one) => one.label).join(',')} data-frame={props.frame ? JSON.stringify(props.frame) : ''}>
       <button type="button" data-testid="lienzo-tocar-calle" onClick={() => props.onTap?.(east(100), roadsAt(100))} />
       <button type="button" data-testid="lienzo-soltar-fin" onClick={() => props.onHandleDrop?.('end', east(400))} />
+      <button type="button" data-testid="lienzo-leer-calles" data-probe={props.probe?.points.length ?? 0} onClick={() => props.probe?.onRoads(props.probe.points.map((point) => roadsAt((point.lng + 77) * M_PER_DEG_LNG)))} />
     </div>
   ),
 }));
@@ -203,5 +204,49 @@ describe('WorkStreetEditor, finding the place first (José 08/11)', () => {
     fireEvent.change(screen.getByTestId('editor-buscar-lugar'), { target: { value: 'Calle perdida' } });
     fireEvent.click(screen.getByTestId('editor-buscar-ir'));
     expect(await screen.findByTestId('editor-buscar-error')).toHaveTextContent('No encontramos ese lugar.');
+  });
+});
+
+describe('«Pegar enlaces de Google Maps» (prototype «Nuevo tramo», José 30/12)', () => {
+  const longLink = (meters: number) => `https://www.google.com/maps/@${east(meters).lat},${east(meters).lng},18z`;
+
+  it('two links frame the map, and the roads under them give the map street between both', async () => {
+    // Arrange
+    const send = vi.fn<StreetSend>(async () => ({ ok: true, message: 'Calle guardada.' }));
+    const ask = vi.fn(async () => ({ ok: true as const, results: [{ name: 'Fin', ...east(320) }] }));
+    render(<WorkStreetEditor title="Obra" map={null} send={send} onClose={vi.fn()} onSaved={vi.fn()} findPlace={ask} />);
+    // Act
+    fireEvent.click(screen.getByTestId('editor-enlaces-abrir'));
+    fireEvent.change(screen.getByTestId('editor-enlace-inicio'), { target: { value: longLink(100) } });
+    fireEvent.change(screen.getByTestId('editor-enlace-fin'), { target: { value: 'https://maps.app.goo.gl/Fin123' } });
+    fireEvent.click(screen.getByTestId('editor-enlaces-ubicar'));
+    await waitFor(() => expect(screen.getByTestId('lienzo-leer-calles')).toHaveAttribute('data-probe', '2'));
+    fireEvent.click(screen.getByTestId('lienzo-leer-calles'));
+    // Assert
+    expect(ask).toHaveBeenCalledWith('https://maps.app.goo.gl/Fin123');
+    expect(screen.getByTestId('editor-enlaces-nota')).toHaveTextContent(STREET_LINK_TEXTS.followed);
+    expect(screen.getByTestId('editor-calle-nombre')).toHaveValue('Jr. Los Pinos');
+    expect(screen.queryByTestId('editor-enlaces')).toBeNull();
+    expect(screen.getByTestId('mapa-lienzo').getAttribute('data-frame')).not.toBe('');
+    fireEvent.change(screen.getByTestId('editor-calle-ancho'), { target: { value: '6' } });
+    fireEvent.click(screen.getByTestId('editor-calle-guardar'));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send.mock.calls[0]![0]).toMatchObject({ mode: 'street', name: 'Jr. Los Pinos' });
+  });
+
+  it('says which link is wrong, and two links on one spot', async () => {
+    // Arrange
+    render(<WorkStreetEditor title="Obra" map={null} send={vi.fn<StreetSend>()} onClose={vi.fn()} onSaved={vi.fn()} findPlace={vi.fn()} />);
+    fireEvent.click(screen.getByTestId('editor-enlaces-abrir'));
+    // Act
+    fireEvent.change(screen.getByTestId('editor-enlace-inicio'), { target: { value: 'Jr. Lampa' } });
+    fireEvent.change(screen.getByTestId('editor-enlace-fin'), { target: { value: longLink(320) } });
+    fireEvent.click(screen.getByTestId('editor-enlaces-ubicar'));
+    // Assert
+    expect(await screen.findByTestId('editor-enlaces-problema')).toHaveTextContent(`Inicio: ${STREET_LINK_TEXTS.notALink}`);
+    fireEvent.change(screen.getByTestId('editor-enlace-inicio'), { target: { value: longLink(320) } });
+    fireEvent.click(screen.getByTestId('editor-enlaces-ubicar'));
+    await waitFor(() => expect(screen.getByTestId('editor-enlaces-problema')).toHaveTextContent(STREET_LINK_TEXTS.samePoint));
+    expect(screen.getByTestId('lienzo-leer-calles')).toHaveAttribute('data-probe', '0');
   });
 });

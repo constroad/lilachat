@@ -67,9 +67,28 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   se recarga. `useFieldFollowWeb` devuelve `{ chip, fix }` y el lienzo apila `foot` sobre el chip.
 - Portal 701d820c está en producción desde el 30/12 (release 20261230-154605-701d820c1).
 
+### «Registrar avance» en 4 pasos (30/12)
+
+- José: «no se entiende, no sabe la ingeniera qué hacer». Ahora la hoja bajo el mapa son pasos numerados
+  (`avance-paso-<n>`): **1** «¿Qué trabajo avanzó?», una fila por trabajo de la calle con «Jr. X: 38 % hecho»
+  (`avance-manual-trabajo-<id>`, radio; con dos o más no viene ninguno elegido y los pasos 2 a 4 esperan:
+  `avance-espera-trabajo`); **2** «¿Dónde?», la calle con «Por tu GPS: estás en esta calle · ±4 m» o «0+000 →
+  0+320», y la fila entera la cambia (`avance-cambiar-calle`, «Cambiar: <calle>»); **3** «¿Hasta dónde llegó hoy?»:
+  −10 m (`avance-menos`), la progresiva grande (`avance-hasta`) con «Quedó en 0+120», +10 m (`avance-mas`), «Hasta
+  donde estoy» (`avance-manual-gps`), «Hasta el final» (`avance-toda-la-calle`), el % de siempre y lo que suma
+  («+46 m · ≈ 276 m²», `avance-manual-metrado`; «Jr. X pasa de 38 % a 75 %», `avance-manual-cambio`); **4** «Foto y
+  nota · si quieres»: la foto se toma ahí (`avance-foto`; otro toque la quita) y la nota plegada.
+- UN botón (`avance-manual-enviar`) dice qué se guarda: «Elige el trabajo», «Mueve el círculo hasta donde llegó»
+  (apagado) o «Registrar +46 m de Base». Se fue «Registrar sin foto» y la elección de foto al enviar.
+- Al terminar: «Avance registrado» (`avance-registrado`), el trabajo, «Jr. X · 0+120 → 0+166 · +46 m · ≈ 276 m²»
+  (`avance-registrado-detalle`), la respuesta de Portal (`avance-manual-respuesta`), «Deshacer» (`avance-deshacer`,
+  solo cuando Portal ya dio el id: con `byApprove.undo`) y «Listo» (`avance-listo`); «Agregar foto» si fue sin.
+- Motor `shared/src/recordSteps.ts` (+ test): `recordWorkRows`, `recordWhere`, `recordReach`, `recordCta`,
+  `recordDoneText`, `RECORD_NUDGE_M`. APK `RecordSteps.tsx` + `RecordProgress.tsx`; web igual, con su test
+  (`ManualProgress.test.tsx`, 16).
+
 ## Falta (orden de trabajo)
 
-1. Probar el carrusel y «Recorrido» en el emulador (teléfono y tablet) con `map-card.yaml` y `map-walk.yaml`.
-2. «Registrar avance» en 4 pasos.
-3. «+ Etapa» y hoja «Etapas»; «Editar» y «+ Nuevo tramo» en «Tramos» (enlaces de Google Maps, tocar o caminar).
-4. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).
+1. Probar el carrusel y «Recorrido» en el emulador (teléfono y tablet) con `map-card.yaml`, `map-walk.yaml` y `map-record.yaml`.
+2. «+ Etapa» y hoja «Etapas»; «Editar» y «+ Nuevo tramo» en «Tramos» (enlaces de Google Maps, tocar o caminar).
+3. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).

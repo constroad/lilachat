@@ -364,7 +364,7 @@ export function WorkMapBoard(props: BoardProps) {
       {picks.viewer}
       {editMap && croquisOpen ? <ServiceCroquisFrame send={editMap} title={props.title} onClose={() => { setCroquisOpen(false); props.reload?.(); }} /> : null}
       {walking ? <WalkMapWeb canvas={{ follow: map.streets, view: layered, labels: lines.labels, stations, bare: lines.base, marks: drawn.marks, observations: drawn.observations, selected: picks.selected, onSelect: picks.setSelected, onCardPhoto: (photo, all) => picks.openPhoto(photo, all), pins: photoLayer.shown ? photoPins : unitPins, onPin: photoLayer.shown ? photoLayer.openPin : undefined, stretches }} offline={offline.state} send={editMap} onClose={() => setWalking(false)} /> : null}
-      {editMap && recording ? <ManualProgress map={map} streetId={recording.streetId} send={editMap} uploadPhoto={props.uploadPhoto} workId={recording.workId} onDone={() => { setRecording(null); byApprove.reload(); }} /> : null}
+      {editMap && recording ? <ManualProgress map={map} streetId={recording.streetId} send={editMap} uploadPhoto={props.uploadPhoto} workId={recording.workId} onUndo={(id) => byApprove.undo(id).then((failure) => { if (!failure) props.reload?.(); return failure; })} onDone={() => { setRecording(null); byApprove.reload(); }} /> : null}
     </div>
   );
 }

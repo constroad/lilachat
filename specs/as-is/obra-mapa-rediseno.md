@@ -97,8 +97,26 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   `recordDoneText`, `RECORD_NUDGE_M`. APK `RecordSteps.tsx` + `RecordProgress.tsx`; web igual, con su test
   (`ManualProgress.test.tsx`, 16).
 
+### Etapas y tramos sobre el mapa (30/12)
+
+- «+ Etapa» (`mapa-etapa-nueva`, borde punteado) va después de los chips de etapa cuando se puede editar el mapa
+  (`editMap`), aunque la obra aún no tenga dos etapas: abre «Capas» en «Etapas», donde se crean, renombran y
+  borran (`etapa-<id>`).
+- Con un tramo elegido en «Tramo ▾» aparece «Editar» a su lado (`mapa-tramo-editar`, lápiz): abre el editor de
+  calle con ese tramo cargado («Editar <nombre>», botón «Guardar tramo»). Sin cambios dice «No cambiaste nada del
+  tramo.»; al guardar manda a Portal solo lo cambiado (`work_street` con `street_id`: nombre, línea o ancho →
+  `guardar_calle_de_obra` con `calleId`) y responde «Tramo actualizado. Ya se ve así en el mapa.».
+- «+ Nuevo tramo» cierra la lista de tramos (`mapa-tramo-nuevo`): abre el editor vacío, el de «Una sola calle».
+- En la web el editor ocupa la pantalla del tablero: la etapa y el tramo elegidos los guarda el panel
+  (`ServiceMapWeb`) y siguen ahí al volver. En el APK el editor va encima y el tablero no se desmonta.
+- Motor `shared/src/streetEdit.ts` (+ test, 6): `streetDraftOf`, `streetEditProblem`, `streetRequestOf`,
+  `sendStreetEdit`, `TRAMO_TEXTS`; `StreetDraft.editing`. Prueba web en `ServiceMapWeb.test.tsx`; en el APK, los
+  pasos nuevos de `map-stages.yaml` (Editar → cancelar, Nuevo tramo → cancelar, + Etapa → cerrar).
+
 ## Falta (orden de trabajo)
 
-1. Probar el carrusel y «Recorrido» en el emulador (teléfono y tablet) con `map-card.yaml`, `map-walk.yaml` y `map-record.yaml`.
-2. «+ Etapa» y hoja «Etapas»; «Editar» y «+ Nuevo tramo» en «Tramos» (enlaces de Google Maps, tocar o caminar).
+1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos; aún no hay
+   flujo para «Recorrido» ni para los 4 pasos de «Registrar avance».
+2. En el editor de tramo, fijar inicio y fin con un enlace de Google Maps (hoy el lugar encontrado solo centra el
+   mapa).
 3. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).

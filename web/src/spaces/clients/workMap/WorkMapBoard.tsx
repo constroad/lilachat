@@ -119,7 +119,7 @@ function useDischarges(map: WorkMap, discharges: UnitDischarge[], day: string, d
   return { suggestion, ranges, onRange, pins, stretches };
 }
 
-type BoardProps = { /** «Levantar» on an open observation (José 27/11). */ onLift?: (row: LiftRow) => void; map: WorkMap; pageUrl: string; title: string; serviceId: string; /** Crumbs and title (o-01). */ head?: ReactNode; /** The service's state beside «Avance de la obra». */ badge?: ReactNode; discharges?: UnitDischarge[]; /** Field photos with their place: the «Fotos» layer (José 08/11). */ mapPhotos?: MapPhoto[]; send?: ProgressSend; /** «Una sola calle» (o-02). */ onDraw?: () => void; /** «Marcar calles» (ma02). */ onArea?: () => void; /** «Borrar calle»: anyone, logical (José 07/11). */ deleteStreet?: StreetDeleteSend; /** Stretches, stages and works (o-03 to o-05). */ editMap?: MapEditSend; /** A space admin: «Borrados» and «Restaurar» (José 07/11). */ admin?: boolean; /** Photos of «Registrar avance» (o-06). */ uploadPhoto?: ManualPhotoUpload<File>; /** KMZ or KML for «Importar» (o-12). */ uploadTrace?: TraceUpload<File>; /** «Incluir en el informe» as Portal has it. */ mapInReport?: ServiceMapInReport; /** What the last save answered, over the map. */ notice?: string | null; /** Reads the map again (after «Editar croquis»). */ reload?: () => void };
+type BoardProps = { /** «Levantar» on an open observation (José 27/11). */ onLift?: (row: LiftRow) => void; map: WorkMap; pageUrl: string; title: string; serviceId: string; /** Crumbs and title (o-01). */ head?: ReactNode; /** The service's state beside «Avance de la obra». */ badge?: ReactNode; discharges?: UnitDischarge[]; /** Field photos with their place: the «Fotos» layer (José 08/11). */ mapPhotos?: MapPhoto[]; send?: ProgressSend; /** «Una sola calle» (o-02). */ onDraw?: () => void; /** «Editar» the tramo picked in the select (José 30/12). */ onEditStreet?: (streetId: string) => void; /** The stage and tramo picked, kept by the panel across the street editor. */ filter?: WorkMapFilter; onFilter?: (filter: WorkMapFilter) => void; /** «Marcar calles» (ma02). */ onArea?: () => void; /** «Borrar calle»: anyone, logical (José 07/11). */ deleteStreet?: StreetDeleteSend; /** Stretches, stages and works (o-03 to o-05). */ editMap?: MapEditSend; /** A space admin: «Borrados» and «Restaurar» (José 07/11). */ admin?: boolean; /** Photos of «Registrar avance» (o-06). */ uploadPhoto?: ManualPhotoUpload<File>; /** KMZ or KML for «Importar» (o-12). */ uploadTrace?: TraceUpload<File>; /** «Incluir en el informe» as Portal has it. */ mapInReport?: ServiceMapInReport; /** What the last save answered, over the map. */ notice?: string | null; /** Reads the map again (after «Editar croquis»). */ reload?: () => void };
 
 type ToolProps = { pageUrl: string; expanded: boolean; /** «Capas» opens or folds the layers card (José 28/11: closed until pressed). */ layersOpen: boolean; /** The works switched on, as dots on «Capas». */ dots: readonly string[]; onLayersPanel: () => void; onPick: (key: Exclude<MapMoreKey, 'open'>) => void; draws: boolean; edits: boolean; admin: boolean; /** «Registrar avance» in «Más» only when no layer sheet carries it. */ record: boolean };
 
@@ -207,7 +207,10 @@ export function WorkMapBoard(props: BoardProps) {
   // What Portal still keeps pending comes with the map and counts as done. Without the list, today's map.
   const byApprove = useByApprove(editMap, props.map);
   const map = useMemo(() => withPendingOf(props.map, byApprove.list), [props.map, byApprove.list]);
-  const [filter, setFilter] = useState<WorkMapFilter>({});
+  // The panel may keep the stage and tramo picked: on the web the street editor covers the board and remounts it.
+  const [ownFilter, setOwnFilter] = useState<WorkMapFilter>({});
+  const filter = props.filter ?? ownFilter;
+  const setFilter = props.onFilter ?? setOwnFilter;
   const [side, setSide] = useState<'export' | 'share' | 'offline' | null>(null);
   // «Recorrer obra» (José 30/12): the whole window follows her and drops marks where she stands.
   const [walking, setWalking] = useState(false);
@@ -326,6 +329,8 @@ export function WorkMapBoard(props: BoardProps) {
     mapLayers.setOpen(next === 'layers');
   };
   const closeSheet = () => { setNewLayer(null); avance.closeStreet(); setSheet(other ? sheet : collapseSheet(sheet, Boolean(action))); setSide(null); closeLayers(); setStreetId(null); setSeeingDeleted(false); };
+  // «+ Etapa» (José 30/12): the stages' panel, to create, rename or delete one and paint its streets.
+  const addStage = editMap ? () => pick('stages') : undefined;
   const pick = (key: Exclude<MapMoreKey, 'open'>) => {
     if (key === 'share' || key === 'export' || key === 'offline') toggleSide(key);
     else if (key === 'screen') (expanded ? close : open)();
@@ -353,7 +358,7 @@ export function WorkMapBoard(props: BoardProps) {
           </MapTramosContext.Provider>
           {brushing.brush ? <BrushBand title={brushTitle(map, brushing.brush)} label={brushing.label} error={brushing.error} canUndo={brushing.canUndo} onUndo={() => void brushing.undo()} onDone={() => brushing.setBrush(null)} /> : null}
           {avance.on && editMap ? <AvanceTop mode={avance} title={props.title} onNewLayer={() => setNewLayer('avance')} /> : null}
-          {brushing.brush || avance.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} withTramo={wide || !splitsStagePickers(map, filter)} /> : null} tramoBelow={!wide && splitsStagePickers(map, filter) ? <MapTramoSelect map={map} filter={filter} onFilter={pickFilter} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
+          {brushing.brush || avance.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) || addStage ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} withTramo={wide || !splitsStagePickers(map, filter)} onAddStage={addStage} onEdit={props.onEditStreet} onAdd={props.onDraw} /> : null} tramoBelow={!wide && splitsStagePickers(map, filter) ? <MapTramoSelect map={map} filter={filter} onFilter={pickFilter} onEdit={props.onEditStreet} onAdd={props.onDraw} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
         </div>
         <aside ref={sheetRef} data-testid="mapa-panel" data-open={sheetShown} className={wide ? 'm-3 ml-0 flex w-[380px] shrink-0 flex-col overflow-hidden rounded-2xl border border-outline/15 bg-surface shadow-lg xl:w-[400px]' : `absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t border-outline/15 bg-surface shadow-[0_-8px_24px_rgb(0_0_0/0.12)] ${brushing.brush ? 'max-h-[40%]' : 'max-h-[72%]'} ${sheetShown ? '' : 'hidden'}`}>
           {wide ? null : <SheetTop onClose={folded ? undefined : closeSheet} onGrow={(peek || folded) && !other ? () => setSheet(expandLayerSheet) : undefined} />}

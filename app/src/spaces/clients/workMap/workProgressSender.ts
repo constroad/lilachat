@@ -1,4 +1,4 @@
-import { createServiceLink, type ServiceLinkChoice, type ServiceMapResult, photoPhaseRequest, sendPhotoPhase, type PhotoPhase, type MapEditSend, serviceLinkRequest, serviceMapUrl, type ChannelLinks, noticeOf, saveStreetWithStage, sendWorkProgress, sendWorkScope, sendWorkStreet, type FormValues, type ReportFormRequest, sendWorkStreetDelete, workProgressRequest, workStreetDeleteRequest, workStreetRequest, type StreetDraft, type WorkProgressResult, type PlaceAsk, type PlaceResult, PLACE_SEARCH_FAILED } from '@lilachat/shared';
+import { createServiceLink, type ServiceLinkChoice, type ServiceMapResult, photoPhaseRequest, sendPhotoPhase, type PhotoPhase, type MapEditSend, serviceLinkRequest, serviceMapUrl, type ChannelLinks, noticeOf, saveStreetWithStage, sendStreetEdit, streetRequestOf, sendWorkProgress, sendWorkScope, sendWorkStreet, type FormValues, type ReportFormRequest, sendWorkStreetDelete, workProgressRequest, workStreetDeleteRequest, workStreetRequest, type StreetDraft, type WorkProgressResult, type PlaceAsk, type PlaceResult, PLACE_SEARCH_FAILED } from '@lilachat/shared';
 import { submitAppForm } from '../../../chat/commands/commandsApi';
 import { jsonCall } from '../../../api/jsonCall';
 import { BASE_URL } from '../../../api/client';
@@ -36,6 +36,8 @@ export const workStreetSender = (target: ServiceAskTarget, chatId: string, servi
     submit: (commandId: string, values: FormValues) => submitAppForm(target.jwt, { chatId }, commandId, values),
     notice: (commandId: string) => noticeOf(getSocket(), commandId),
   });
+  // «Editar» a saved tramo (José 30/12): its id and only what changed.
+  if (draft.editing) return sendStreetEdit(door(streetRequestOf(draft, entryId)));
   return saveStreetWithStage(() => sendWorkStreet(door(workStreetRequest(draft, entryId))), (request) => sendWorkScope(door(request)), draft.stageId, entryId);
 };
 

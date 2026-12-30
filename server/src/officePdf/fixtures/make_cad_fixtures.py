@@ -241,6 +241,60 @@ def plan_with_lone_marks():
     doc.saveas(FOLDER / "marcas-sueltas.dxf")
 
 
+def lot_sheet(msp, width, height):
+    """A subdivision sheet: street lines from edge to edge, lots, their labels and posts (~600 entities)."""
+    for step in range(41):
+        msp.add_line((width * step / 40, 0), (width * step / 40, height))
+    for step in range(31):
+        msp.add_line((0, height * step / 30), (width, height * step / 30))
+    for column in range(20):
+        for row in range(12):
+            x, y = 200 + column * 560, 300 + row * 640
+            msp.add_lwpolyline([(x, y), (x + 400, y), (x + 400, y + 400), (x, y + 400)], close=True)
+            msp.add_text(f"Lote {column * 12 + row}", dxfattribs={"height": 60}).set_placement((x + 40, y + 170))
+    for post in range(50):
+        msp.add_blockref("POSTE", (230 * post, height / 2))
+
+
+def sheet_with_far_lot_lines():
+    """José's Civil 3D sheet, as measured on his DWG (30/12): thousands of entities 11,550 wide; on the right, two lot
+    lines and two dimension stubs on C-PROP-LOTS 3,003 away (26% of the width); on the left, two MTEXT and two INSERT
+    441 away. The right group made the plan print small."""
+    doc = ezdxf.new("R2018", setup=["dimstyles"])
+    doc.blocks.new("POSTE").add_circle((0, 0), 50)
+    doc.layers.add("C-PROP-LOTS")
+    msp = doc.modelspace()
+    width, height = 11550, 8000
+    lot_sheet(msp, width, height)
+    lots = {"layer": "C-PROP-LOTS"}
+    msp.add_line((width + 2903, 3000), (width + 3103, 3200), dxfattribs=lots)
+    msp.add_line((width + 3050, 5000), (width + 3250, 5100), dxfattribs=lots)
+    for y in (1000, 6500):
+        msp.add_linear_dim(base=(width + 3010, y - 100), p1=(width + 3010, y), p2=(width + 3210, y), dxfattribs=lots).render()
+    msp.add_blockref("POSTE", (-441, 2000))
+    msp.add_blockref("POSTE", (-600, 6000))
+    for x, y in ((-500, 4000), (-700, 7000)):
+        msp.add_mtext("Nota", dxfattribs={"char_height": 80, "attachment_point": 5}).set_location((x, y))
+    doc.saveas(FOLDER / "lotes-lejanos.dxf")
+
+
+def title_block_beside_plan():
+    """A plan with its title block drawn beside it in model space as one INSERT, 200 units clear: it is part of the
+    sheet and must stay, though its center lies 17% of the plan's width away."""
+    doc = ezdxf.new("R2018")
+    block = doc.blocks.new("CAJETIN")
+    block.add_lwpolyline([(0, 0), (3000, 0), (3000, 7000), (0, 7000)], close=True)
+    for row in range(6):
+        block.add_line((0, row * 800), (3000, row * 800))
+        block.add_text(f"Campo {row}", dxfattribs={"height": 120}).set_placement((150, row * 800 + 300))
+    msp = doc.modelspace()
+    for step in range(60):
+        msp.add_line((step * 10000 / 59, 0), (step * 10000 / 59, 7000))
+    msp.add_lwpolyline([(0, 0), (10000, 0), (10000, 7000), (0, 7000)], close=True)
+    msp.add_blockref("CAJETIN", (10200, 0))
+    doc.saveas(FOLDER / "cajetin-al-lado.dxf")
+
+
 def viewer_entities():
     """One of each entity the plan viewer's detail card knows (José 29/12: «si toco un elemento, ¿no tengo detalle de
     él?»), in meters, with an off layer and a layer with its own color."""
@@ -315,5 +369,5 @@ def scale_plan(entity_count):
 if len(sys.argv) > 2:
     scale_plan(int(sys.argv[2]))
     sys.exit(0)
-for make in (empty_plan, viewer_entities, plan_with_lone_marks, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
+for make in (empty_plan, viewer_entities, plan_with_lone_marks, sheet_with_far_lot_lines, title_block_beside_plan, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
     make()

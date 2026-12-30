@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OFFICE_PDF_TEXT } from '@lilachat/shared';
 import { CadPdfError, convertCad, findCadPython, findDwg2dxf, type CadJob } from './cadPdf.js';
+import { CAD_READ_SCRIPT } from './cadReadScript.js';
 import { findChrome } from './pdfEngines.js';
 
 /**
@@ -24,6 +25,22 @@ const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
 const [python, dwg2dxf, chrome] = await Promise.all([findCadPython(), findDwg2dxf(), findChrome()]);
 const canDraw = Boolean(python && chrome);
 const scaleEntities = Number(process.env.CAD_SCALE_ENTITIES ?? 0);
+/** The fit box the PDF and the viewer use, and how many entities it leaves out, straight from the shared Python. */
+const FIT_PROBE = String.raw`
+doc = read_plan(sys.argv[1])
+repair_references(doc)
+space, boxes = first_drawn_layout(doc)
+extents, strays = plan_extents(boxes)
+print(json.dumps({"box": [extents.extmin.x, extents.extmin.y, extents.extmax.x, extents.extmax.y], "strays": len(strays)}))
+`;
+type Fit = { box: [number, number, number, number]; strays: number };
+const fitOf = async (name: string): Promise<Fit> => {
+  const { stdout } = await promisify(execFile)(python!, ['-I', '-c', CAD_READ_SCRIPT + FIT_PROBE, path.join(FIXTURES, name)]);
+  return JSON.parse(stdout) as Fit;
+};
+const LOT_SHEET_WIDTH = 11_550;
+// The four MTEXT and INSERT 441 away on the left stay (labels that close are the plan's); they cost under 8%.
+const NEAR_LABELS_ALLOWANCE = 0.08;
 
 let workDir: string;
 const jobOf = async (name: string, extension = 'dxf'): Promise<CadJob> => ({
@@ -179,6 +196,37 @@ describe.skipIf(!canDraw)('convertCad with broken plans', () => {
     await convertCad(job);
     // Assert
     expect(await pdfOf(job)).toMatch(A3_LANDSCAPE_PT);
+  }, CONVERT_TIMEOUT_MS);
+});
+
+describe.skipIf(!python)('the fit box of a plan with marks around it', () => {
+  it('José 30/12: two lot lines and two dimension stubs 26% of the width to the right are left out', async () => {
+    // Arrange: a sheet 11,550 wide (610 entities); C-PROP-LOTS strays 3,003 to the right, MTEXT/INSERT 441 to the left.
+    // Act
+    const fit = await fitOf('lotes-lejanos.dxf');
+    // Assert
+    const [minX, minY, maxX, maxY] = fit.box;
+    expect(fit.strays).toBe(4);
+    expect(maxX).toBeCloseTo(LOT_SHEET_WIDTH, 0);
+    expect(minX).toBeGreaterThan(-LOT_SHEET_WIDTH * NEAR_LABELS_ALLOWANCE);
+    expect([minY, maxY]).toEqual([0, 8000]);
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a title block drawn beside the plan as one INSERT, 200 units clear, stays in the fit', async () => {
+    // Arrange: its center lies 17% of the plan's width away, but it nearly touches the plan.
+    // Act
+    const fit = await fitOf('cajetin-al-lado.dxf');
+    // Assert
+    expect(fit).toEqual({ box: [0, 0, 13_200, 7000], strays: 0 });
+  }, CONVERT_TIMEOUT_MS);
+
+  it('a profile 21% of the width beside its plan stays: it has too many entities to be a stray', async () => {
+    // Arrange: plan and profile of 42 entities each; one lone mark far to each side.
+    // Act
+    const fit = await fitOf('marcas-sueltas.dxf');
+    // Assert
+    expect(fit.strays).toBe(2);
+    expect([fit.box[0], fit.box[2]]).toEqual([0, 10_000]);
   }, CONVERT_TIMEOUT_MS);
 });
 

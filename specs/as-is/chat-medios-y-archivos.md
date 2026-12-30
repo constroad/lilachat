@@ -378,15 +378,22 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
     - Encuadre (con 50 entidades o más; lo que se deja fuera se cuenta en `strays`): si un hueco vacío entre los
       centros mide más de 3 veces el grupo más grande, el dibujo se parte ahí y queda el grupo con más trazo (líneas,
       arcos, círculos, polilíneas, sombreados, sólidos…), y así hasta que no haya otro hueco. Después se quitan las
-      marcas sueltas de las puntas: en cada eje, hasta el 0,5 % de las entidades (3 como mínimo) de un extremo que
-      quedan separadas del resto por más del 30 % de lo que mide el resto (con 2d37f34d, dos marcas de José dejaban
-      el plano y el perfil en ~48 % del ancho; fixture `marcas-sueltas.dxf`). Luego, si ese grupo
+      marcas sueltas de las puntas, una punta por vez hasta que no quede otra: en cada eje, un grupo de hasta el 1 %
+      de las entidades (4 como mínimo) de un extremo, de cualquier tipo (líneas, cotas, MTEXT, bloques), cuyos
+      centros quedan a más del 15 % de lo que mide el resto y cuyas cajas quedan a más del 3 % de la caja del resto.
+      Entre todos los grupos nunca se quita más del 2 % (8 como mínimo): más que eso es parte del dibujo. Evidencia:
+      el 29/12 dos marcas de José a ~50 % dejaban el plano y el perfil en ~48 % del ancho (`marcas-sueltas.dxf`); el
+      30/12 su lámina de Civil 3D tenía 4 líneas y cotas de C-PROP-LOTS a 3 003 unidades a la derecha (26 % del
+      ancho, bajo el 30 % de antes) y salía al ~74 % (`lotes-lejanos.dxf`). Los 4 MTEXT e INSERT a 441 unidades a
+      la izquierda (~4 %) se quedan: rótulos tan cerca son del plano y cuestan menos del 8 %. Se quedan también un
+      perfil a 21 % (tiene 42 entidades) y un cajetín dibujado al lado como un solo bloque a 200 unidades
+      (`cajetin-al-lado.dxf`: su centro está a 17 %, pero su caja casi toca el plano). Luego, si ese grupo
       tiene 20 trazos o más, se dejan fuera los textos y bloques cuyo centro cae más allá del trazo más la mitad de
       su lado mayor. Sin trazo, cuenta todo. Las entidades con puntos NaN tampoco entran. Caso real (José 29/12, en
       la mini con 1efe793b): su plano UTM (~7 700 entidades en x≈266 000, y≈8 720 000) salió como tres puntos,
       porque LibreDWG copió ~27 900 MTEXT e INSERT de Civil 3D a y≈−8,7 M y y≈−17,4 M, y el filtro anterior por
       percentiles los dejaba (eran mayoría). Fixture: `utm-etiquetas-espejo.dxf`.
-    - Copia guardada: la clave lleva `PDF_CACHE_VERSION` (`cad-3`); al subirla, ninguna copia vieja se vuelve a
+    - Copia guardada: la clave lleva `PDF_CACHE_VERSION` (`cad-4`, 30/12); al subirla, ninguna copia vieja se vuelve a
       servir (el PDF de los tres puntos se hace de nuevo). Una conversión fallida no deja copia, y un PDF que Chrome
       deja a medias (código de salida distinto de 0) tampoco se guarda.
     - Espacio: si el modelo está vacío, se dibuja la primera presentación que tenga dibujo (`space: "paper"`).

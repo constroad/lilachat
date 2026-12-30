@@ -44,12 +44,19 @@ STRAY_MIN_ENTITIES = 50
 CLUSTER_GAP_RATIO = 3.0
 LINE_WORK = {"LINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE", "LWPOLYLINE", "POLYLINE", "HATCH", "MPOLYGON", "SOLID", "TRACE", "3DFACE", "MLINE"}
 LINE_WORK_MIN = 20
-# A few lone entities at an end of an axis (at most this share of the plan, or LONE_MIN) are dropped when the gap
-# to the rest is wider than LONE_GAP_RATIO of the rest's spread (José 29/12: two marks halved the plan's size).
-LONE_SHARE = 0.005
-LONE_MIN = 3
-LONE_GAP_RATIO = 0.3
-LONE_PASSES = 8
+# Lone entities at an end of an axis are dropped when an empty gap parts them from the rest. A group is lone when it has
+# at most LONE_SHARE of the plan's entities (LONE_MIN at least), the gap between its centers and the rest's is wider
+# than LONE_GAP_RATIO of the rest's spread, and its boxes stay LONE_CLEAR_RATIO of that spread clear of the rest's
+# box. All the groups together never pass LONE_TOTAL_SHARE (twice LONE_MIN at least): more is part of the drawing.
+# Evidence: José's sheet (30/12) had 4 lot lines and stubs 26% of its width away, under the 30% of 29/12, and printed
+# at ~74%; his marks of 29/12 stood 50% away. 15% keeps a profile 21% away (it has too many entities) and a title
+# block beside the plan (17% by its center, but it nearly touches the plan).
+LONE_SHARE = 0.01
+LONE_MIN = 4
+LONE_GAP_RATIO = 0.15
+LONE_CLEAR_RATIO = 0.03
+LONE_TOTAL_SHARE = 0.02
+LONE_PASSES = 16
 # Texts and blocks this far past the line work (share of its bigger side) are labels placed elsewhere.
 LINE_WORK_MARGIN = 0.5
 BINARY_DXF = b"AutoCAD Binary DXF"
@@ -247,39 +254,55 @@ def main_cluster(boxes):
     return cluster
 
 
-def lone_end(centers, other_spread):
-    """How many centers at the low end stand apart from the rest; 0 when none do. The centers come sorted."""
-    count = len(centers)
-    for cut in range(1, max(LONE_MIN, int(count * LONE_SHARE)) + 1):
-        if cut >= count - 1:
-            return 0
+def facing(box, axis, sign):
+    """The box's (near, far) sides along the axis, read from the low end (sign 1) or from the high end (sign -1)."""
+    near, far = sign * box.extmin[axis], sign * box.extmax[axis]
+    return min(near, far), max(near, far)
+
+
+def stands_clear(ordered, cut, axis, sign, spread):
+    """Whether the first cut boxes end well before the rest's box starts: a title block beside the plan does not."""
+    group_end = max(facing(box, axis, sign)[1] for _, box in ordered[:cut])
+    rest_start = min(facing(box, axis, sign)[0] for _, box in ordered[cut:])
+    return rest_start - group_end > LONE_CLEAR_RATIO * spread
+
+
+def lone_end(ordered, axis, sign, other_spread, limit):
+    """How many entities at one end of the axis stand apart from the rest; 0 when none do. They come sorted."""
+    ordered = ordered if sign > 0 else ordered[::-1]
+    centers = [sign * box.center[axis] for _, box in ordered]
+    for cut in range(1, min(limit, len(ordered) - 2) + 1):
         spread = max(centers[-1] - centers[cut], other_spread)
-        if centers[cut] - centers[cut - 1] > LONE_GAP_RATIO * spread:
+        if centers[cut] - centers[cut - 1] > LONE_GAP_RATIO * spread and stands_clear(ordered, cut, axis, sign, spread):
             return cut
     return 0
 
 
-def trim_lone_ends(part):
-    """The part without the few lone entities at either end of either axis; None when there are none."""
+def trim_lone_ends(part, limit):
+    """The part without one group of at most limit lone entities at an end of an axis; None when there is none."""
     for axis in (0, 1):
         ordered = sorted(part, key=lambda pair: pair[1].center[axis])
-        centers = [box.center[axis] for _, box in ordered]
         others = [box.center[1 - axis] for _, box in ordered]
         other_spread = max(others) - min(others)
-        low = lone_end(centers, other_spread)
+        low = lone_end(ordered, axis, 1, other_spread, limit)
         if low:
             return ordered[low:]
-        high = lone_end([-center for center in reversed(centers)], other_spread)
+        high = lone_end(ordered, axis, -1, other_spread, limit)
         if high:
             return ordered[:len(ordered) - high]
     return None
 
 
 def without_lone_marks(cluster):
+    """The cluster without its lone groups, side by side until none is left or the budget is spent."""
+    count = len(cluster)
+    group_limit = max(LONE_MIN, int(count * LONE_SHARE))
+    budget = max(2 * LONE_MIN, int(count * LONE_TOTAL_SHARE))
     for _ in range(LONE_PASSES):
-        trimmed = trim_lone_ends(cluster)
+        trimmed = trim_lone_ends(cluster, min(group_limit, budget))
         if trimmed is None:
             return cluster
+        budget -= len(cluster) - len(trimmed)
         cluster = trimmed
     return cluster
 

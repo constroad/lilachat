@@ -19,8 +19,8 @@ Prototipo: `visor-cad/index.html` (scratchpad de la sesión del 29/12; no está 
   que el PDF: tope de tamaño, 10 conversiones por minuto por persona compartidas con el PDF, la misma cola de una a la
   vez, 202 con `Retry-After: 2` si tarda más de 8 s. Otro archivo da 404; un archivo que no es plano, 415.
 - **Respuesta.** JSON en gzip tal como se guarda (`Content-Encoding: gzip`); si el cliente no acepta gzip, se
-  descomprime. Copia en `<tmp>/obrix-office-pdf/` con su propia versión (`PLAN_CACHE_VERSION = 'plan-1'`,
-  `.plan.json.gz`), 7 días.
+  descomprime. Copia en `<tmp>/obrix-office-pdf/` con su propia versión (`PLAN_CACHE_VERSION = 'plan-2'`, que
+  subió el 30/12 con el encuadre nuevo; `.plan.json.gz`), 7 días.
 - **El Python.** `cadReadScript.ts` es la lectura que comparten el PDF y el visor (reparar, `recover`, encuadre,
   medir). `cadDrawScript.ts` la usa para el SVG del PDF (salida sin cambios). `cadPlanScript.ts` + `cadPlanGeometry.ts`
   arman el modelo: el `Frontend` de dibujo de ezdxf con un backend propio que junta trazos por capa y color.

@@ -8,59 +8,8 @@
 #   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/client-whatsapp-photos.yaml
 appId: ${APP_ID}
 ---
-# Never clearState: it signs in only when the app asks.
-- launchApp
-- extendedWaitUntil:
-    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
-    timeout: 120000
-- waitForAnimationToEnd:
-    timeout: 5000
-# A debug build on a busy Mac draws the sign-in for a moment before it reads the saved session.
-- extendedWaitUntil:
-    visible: "Chats"
-    timeout: 20000
-    optional: true
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - pressKey: Enter
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 60000
-      - inputText: "424242"
-      - extendedWaitUntil:
-          visible: "Dali · Constroad QA"
-          timeout: 60000
-- runFlow:
-    when:
-      visible: "Abrir Dali.*"
-    commands:
-      - tapOn: "Abrir Dali.*"
-- runFlow:
-    when:
-      notVisible: "CONSORCIO QA-DRIVE"
-    commands:
-      - tapOn:
-          id: "titulo-espacio"
-      - tapOn: "Dali · Constroad QA.*"
-- extendedWaitUntil:
-    visible: "CONSORCIO QA-DRIVE"
-    timeout: 60000
-- tapOn: "CONSORCIO QA-DRIVE"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente.yaml }
 - swipe:
     from:
       id: "pestanas-canal"

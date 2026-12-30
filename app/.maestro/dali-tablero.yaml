@@ -2,9 +2,11 @@
 #
 # Before: as `dali.yaml` (a fresh `scripts/e2e-dali.ts`, the build pointing at it) and already signed in to «Dali ·
 # Constroad QA». Afterwards `events.json` must end with prospect 2 open again and its visit still planned.
-appId: com.lilachat.app
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dali-tablero.yaml
+appId: ${APP_ID}
 ---
-- launchApp
+- runFlow: { file: _entrar.yaml }
 - extendedWaitUntil:
     visible:
       id: "vista-dali-board"
@@ -57,3 +59,7 @@ appId: com.lilachat.app
     notVisible:
       id: "aviso-deshacer"
     timeout: 7000
+# The layout is remembered on the phone and no flow clears the app any more: back to «Lista», where the other Dali
+# flows start.
+- tapOn:
+    id: "vista-dali-list"

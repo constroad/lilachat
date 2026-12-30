@@ -2,33 +2,12 @@
 # FIRST opening of a chat with unread messages that fit on the last screen, so each run starts from a fresh harness:
 #
 #   E2E_API_PORT=4033 E2E_HOOK_PORT=4043 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/down-arrow.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/down-arrow.yaml
 #
 # Chats of `scripts/e2eLinks.ts`: «Nelly Ramos» has more unread than a screen, «Aracely…» one, «IA links» none of it read, «Wilson» all read.
-appId: com.lilachat.app
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 180000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Escribe el código"
-    timeout: 30000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible:
-      id: "btn-sin-espacio"
-    timeout: 30000
-- tapOn:
-    id: "btn-sin-espacio"
+- runFlow: { file: _entrar.yaml, env: { SPACE: "" } }
 - runFlow:
     when:
       visible: "Entendido"

@@ -4,46 +4,17 @@
 # Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), the QA build pointing at it
 # (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself.
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/drive-save.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/drive-save.yaml
 #
 # What each Drive holds: `<out>/drive.json` of the harness.
-appId: com.lilachat.app
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 60000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Escribe el código"
-    timeout: 20000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible: "Dali · Constroad QA"
-    timeout: 20000
-- tapOn: "Abrir Dali.*"
-- extendedWaitUntil:
-    visible: "CONSORCIO QA-DRIVE"
-    timeout: 20000
-- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente.yaml }
 - extendedWaitUntil:
     visible:
       id: "burbuja-1"
     timeout: 20000
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-
 # One photo: a long press, the Drive's button, into «Fotos de obra», a new «22 dic», another name, saved.
 - longPressOn:
     id: "burbuja-1"

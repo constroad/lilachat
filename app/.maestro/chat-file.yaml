@@ -3,41 +3,16 @@
 # Before: `npx tsx scripts/e2e-dali.ts` running (it seeds «METRADOS 161126.kml» in Paola Ríos's chat and serves it),
 # Metro with EXPO_PUBLIC_API_URL=http://10.0.2.2:4003 and the debug build installed.
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/chat-file.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/chat-file.yaml
 #
 # Then `adb shell ls /sdcard/Download` lists «METRADOS 161126.kml» (Obrix wrote it there, 25/12).
-appId: com.lilachat.app
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 60000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Escribe el código"
-    timeout: 20000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible: "Dali · Constroad QA"
-    timeout: 20000
-- tapOn: "Abrir Dali.*"
+- runFlow: { file: _entrar.yaml }
 - extendedWaitUntil:
     visible:
       id: "espacio-dali"
-    timeout: 20000
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
+    timeout: 30000
 - tapOn:
     id: "vista-bandeja-all"
 - scrollUntilVisible:

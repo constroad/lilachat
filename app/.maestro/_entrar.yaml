@@ -1,0 +1,197 @@
+# The ONE way in (30/12): opens the app and leaves it in a space, signed in as the harness's José QA, from however it
+# was left: signed out, half way through the sign-in, signed in to another space, or with a session of an older
+# harness that the app drops a few seconds after it draws the chats (each harness signs with a new secret).
+# It never clears the app's data (`clearState` is a `pm clear`: it wipes the debug build's Metro host too).
+#
+#   - runFlow: { file: _entrar.yaml }                          # «Dali · Constroad QA»
+#   - runFlow: { file: _entrar.yaml, env: { SPACE: "" } }     # «Usar sin espacio de trabajo» (Personal)
+#
+# Ends with the space's name in the header (`titulo-espacio`). APP_ID comes from `-e`, as in every flow.
+# Why each wait (26-30/12, ~/.config/constroad/maestro-runs.jsonl: 30 failures in the first 12 steps): the cold bundle
+# took 124-139 s to paint; taps went before their screen; the session was lost after the chats showed.
+# A `when` that is false costs Maestro's lookup (~7 s): what is true when already signed in is asked first, and the
+# rest goes by `output.entrar`, which costs nothing.
+appId: ${APP_ID}
+---
+- evalScript: "${output.entrar = { space: typeof SPACE === 'undefined' ? 'Dali · Constroad QA' : SPACE }}"
+- launchApp
+- retry:
+    maxRetries: 2
+    commands:
+      # The debug build fetches and runs its bundle from Metro first: 10 s to 4 min (30/12, grey and then the logo).
+      - extendedWaitUntil:
+          visible:
+            id: "btn-entrar-telefono|pantalla-telefono|pantalla-otp|pantalla-tus-espacios|titulo-espacio"
+          timeout: 300000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - evalScript: "${output.entrar.inside = false; output.entrar.here = false}"
+      - runFlow:
+          when:
+            visible:
+              id: "titulo-espacio"
+          commands:
+            - evalScript: "${output.entrar.inside = true}"
+      - runFlow:
+          when:
+            true: "${!output.entrar.inside}"
+          commands:
+            # A busy debug build draws the sign-in for a moment before it reads the saved session.
+            - extendedWaitUntil:
+                visible:
+                  id: "titulo-espacio"
+                timeout: 5000
+                optional: true
+            - runFlow:
+                when:
+                  visible:
+                    id: "btn-entrar-telefono"
+                commands:
+                  - tapOn:
+                      id: "btn-entrar-telefono"
+                  - extendedWaitUntil:
+                      visible:
+                        id: "input-telefono"
+                      timeout: 30000
+            # The number, read back before Enter sends it (onSubmitEditing). The field regroups it by threes as it
+            # changes; on the phone (30/12) its cursor then stays one figure short of the end, and the 4th figure typed
+            # ends up last («900 000 990»). Typed whole first; if it reads wrong, figure by figure in the order that
+            # comes out right with that cursor.
+            - runFlow:
+                when:
+                  visible:
+                    id: "pantalla-telefono"
+                commands:
+                  - retry:
+                      maxRetries: 2
+                      commands:
+                        - evalScript: "${output.entrar.phone = false}"
+                        - tapOn:
+                            id: "input-telefono"
+                        - eraseText: 20
+                        - inputText: "900000099"
+                        - runFlow:
+                            when:
+                              visible:
+                                id: "input-telefono"
+                                text: "900 000 099"
+                            commands:
+                              - evalScript: "${output.entrar.phone = true}"
+                        - runFlow:
+                            when:
+                              true: "${!output.entrar.phone}"
+                            commands:
+                              - eraseText: 20
+                              - inputText: "9"
+                              - inputText: "0"
+                              - inputText: "0"
+                              - inputText: "9"
+                              - inputText: "0"
+                              - inputText: "0"
+                              - inputText: "0"
+                              - inputText: "0"
+                              - inputText: "9"
+                        - assertVisible:
+                            id: "input-telefono"
+                            text: "900 000 099"
+                  - pressKey: Enter
+                  - extendedWaitUntil:
+                      visible:
+                        id: "pantalla-otp"
+                      timeout: 60000
+            # The harness stands in for constroad-auth: only 424242 verifies.
+            - runFlow:
+                when:
+                  visible:
+                    id: "pantalla-otp"
+                commands:
+                  - waitForAnimationToEnd:
+                      timeout: 3000
+                  - inputText: "424242"
+                  - extendedWaitUntil:
+                      visible:
+                        id: "pantalla-tus-espacios|titulo-espacio"
+                      timeout: 60000
+            # «Tus espacios» loads its list from the server: the row first, then the tap.
+            - runFlow:
+                when:
+                  visible:
+                    id: "pantalla-tus-espacios"
+                commands:
+                  - runFlow:
+                      when:
+                        true: "${output.entrar.space === ''}"
+                      commands:
+                        - tapOn:
+                            id: "btn-sin-espacio"
+                  - runFlow:
+                      when:
+                        true: "${output.entrar.space !== ''}"
+                      commands:
+                        - extendedWaitUntil:
+                            visible: "Abrir ${output.entrar.space}"
+                            timeout: 60000
+                        - tapOn: "Abrir ${output.entrar.space}"
+                  - extendedWaitUntil:
+                      visible:
+                        id: "titulo-espacio"
+                      timeout: 60000
+            # The first time in a space it greets.
+            - runFlow:
+                when:
+                  visible: "Entendido"
+                commands:
+                  - tapOn: "Entendido"
+      # In the space asked for? Personal is «Obrix» in the header, which can draw its name a moment after the rest.
+      - extendedWaitUntil:
+          visible:
+            text: "${output.entrar.space || 'Obrix'}"
+            childOf:
+              id: "titulo-espacio"
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              text: "${output.entrar.space || 'Obrix'}"
+              childOf:
+                id: "titulo-espacio"
+          commands:
+            - evalScript: "${output.entrar.here = true}"
+      - runFlow:
+          when:
+            true: "${!output.entrar.here}"
+          commands:
+            - runFlow: { file: _avisos-debug.yaml }
+            - tapOn:
+                id: "titulo-espacio"
+            - extendedWaitUntil:
+                visible:
+                  id: "hoja-espacios"
+                timeout: 20000
+            - runFlow:
+                when:
+                  true: "${output.entrar.space === ''}"
+                commands:
+                  - tapOn:
+                      id: "espacio-personal"
+            - runFlow:
+                when:
+                  true: "${output.entrar.space !== ''}"
+                commands:
+                  - tapOn:
+                      text: "${output.entrar.space}"
+                      childOf:
+                        id: "hoja-espacios"
+            - extendedWaitUntil:
+                notVisible:
+                  id: "hoja-espacios"
+                timeout: 20000
+      # Where it must end. A session the app dropped by now left the sign-in here: `retry` signs in.
+      - extendedWaitUntil:
+          visible:
+            text: "${output.entrar.space || 'Obrix'}"
+            childOf:
+              id: "titulo-espacio"
+          timeout: 30000
+- runFlow: { file: _avisos-debug.yaml }

@@ -6,50 +6,11 @@
 # (EXPO_PUBLIC_API_URL=http://10.0.2.2:<E2E_API_PORT>). It signs in itself, as a space admin. What reached the fake
 # Portal is in `<E2E_OUT_DIR>/whatsapp.json`.
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/client-whatsapp-attach.yaml
-appId: com.lilachat.app
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/client-whatsapp-attach.yaml
+appId: ${APP_ID}
 ---
-# Never clearState on lilachat-qa (it keeps its session): it signs in only when the app asks.
-- launchApp
-- extendedWaitUntil:
-    visible: "Chats|Entrar con mi número"
-    timeout: 60000
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - pressKey: Enter
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 60000
-      - inputText: "424242"
-      - extendedWaitUntil:
-          visible: "Dali · Constroad QA"
-          timeout: 60000
-- runFlow:
-    when:
-      visible: "Abrir Dali.*"
-    commands:
-      - tapOn: "Abrir Dali.*"
-- extendedWaitUntil:
-    visible: "CONSORCIO QA-DRIVE"
-    timeout: 60000
-- tapOn: "CONSORCIO QA-DRIVE"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente.yaml }
 # The tab's box: the clip, the camera in the pill, the text and the green send.
 - swipe:
     from:

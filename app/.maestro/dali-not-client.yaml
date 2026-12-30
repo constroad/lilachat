@@ -1,31 +1,12 @@
 # José 16/12: «No es cliente» takes someone who is not a lead out of the inbox without opening the chat. Harness:
 #
 #   E2E_API_PORT=4033 E2E_HOOK_PORT=4043 E2E_OUT_DIR=<tmp>/e2e npx tsx scripts/e2e-dali.ts
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/dali-not-client.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dali-not-client.yaml
 #
 # It writes data, so each run starts from a fresh harness; `<tmp>/e2e/events.json` keeps what agentes received.
-appId: com.lilachat.app
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 180000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Verificar Número"
-    timeout: 30000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible: "Abrir"
-    timeout: 30000
-- tapOn: "Abrir"
+- runFlow: { file: _entrar.yaml }
 - runFlow:
     when:
       visible: "Entendido"

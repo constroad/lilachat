@@ -1,0 +1,19 @@
+# Opens a client's channel from the list of the space `_entrar.yaml` left open, and waits for its tabs.
+#
+#   - runFlow: { file: _cliente.yaml }                                        # «CONSORCIO QA-DRIVE» (E2E_DRIVE=1)
+#   - runFlow: { file: _cliente.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }   # E2E_PLANTA=1
+#
+# Ends in the channel with `pestanas-canal` on the screen and the dev build's warnings toast closed.
+appId: ${APP_ID}
+---
+- evalScript: "${output.cliente = typeof CLIENT === 'undefined' ? 'CONSORCIO QA-DRIVE' : CLIENT}"
+# The list comes from the server after the space opens.
+- extendedWaitUntil:
+    visible: "${output.cliente}"
+    timeout: 60000
+- tapOn: "${output.cliente}"
+- extendedWaitUntil:
+    visible:
+      id: "pestanas-canal"
+    timeout: 60000
+- runFlow: { file: _avisos-debug.yaml }

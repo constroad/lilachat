@@ -8,80 +8,8 @@
 #   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/map-stages.yaml
 appId: ${APP_ID}
 ---
-# Never clearState: it signs in only when the app asks.
-- launchApp
-- extendedWaitUntil:
-    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
-    timeout: 240000
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-# The dev build moves slowly: wait for each screen before typing on it.
-- runFlow:
-    when:
-      visible: "¿Cuál es tu número?"
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "input-telefono"
-          timeout: 30000
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - tapOn:
-          id: "btn-continuar"
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 60000
-      - inputText: "424242"
-      - extendedWaitUntil:
-          visible: "Dali · Constroad QA"
-          timeout: 60000
-- runFlow:
-    when:
-      visible: "Abrir Dali.*"
-    commands:
-      - tapOn: "Abrir Dali.*"
-# It may open in the personal space: switch to the QA space, whose list holds the client's channel.
-- runFlow:
-    when:
-      notVisible: "CORPORACIÓN QA-PLANTA"
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "titulo-espacio"
-          timeout: 60000
-      - tapOn:
-          id: "titulo-espacio"
-      - tapOn: "Dali · Constroad QA"
-- extendedWaitUntil:
-    visible: "CORPORACIÓN QA-PLANTA"
-    timeout: 60000
-- tapOn: "CORPORACIÓN QA-PLANTA"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-- extendedWaitUntil:
-    visible:
-      id: "pestana-canal-services"
-    timeout: 30000
-# On a tablet the chat opens with its keyboard up: it hides the service under it.
-- runFlow:
-    when:
-      visible: "\\?123"
-    commands:
-      - hideKeyboard
-- tapOn:
-    id: "pestana-canal-services"
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
 - extendedWaitUntil:
     visible:
       id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
@@ -102,18 +30,8 @@ appId: ${APP_ID}
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 8000
-# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
-# with the orientation, the inspector's «Dismiss» does not).
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn: "Open debugger to view warnings."
-      - repeat:
-          while:
-            visible: "Dismiss"
-          commands:
-            - tapOn: "Dismiss"
+# The debug build's warning bar sits over the sheet's last rows: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
 - assertVisible:
     id: "capas-etapa-et-qa-1"
 - assertVisible:
@@ -140,18 +58,8 @@ appId: ${APP_ID}
     visible:
       id: "mapa-tramo-st-qa-tramo-2"
     timeout: 10000
-# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
-# with the orientation, the inspector's «Dismiss» does not).
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn: "Open debugger to view warnings."
-      - repeat:
-          while:
-            visible: "Dismiss"
-          commands:
-            - tapOn: "Dismiss"
+# The debug build's warning bar sits over the sheet's last rows: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
 - takeScreenshot: etapas-tramos
 - tapOn:
     id: "mapa-tramo-st-qa-tramo-2"
@@ -171,18 +79,8 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "mapa-tramo"
 - takeScreenshot: etapas-vacia
-# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
-# with the orientation, the inspector's «Dismiss» does not).
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn: "Open debugger to view warnings."
-      - repeat:
-          while:
-            visible: "Dismiss"
-          commands:
-            - tapOn: "Dismiss"
+# The debug build's warning bar sits over the sheet's last rows: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
 - tapOn:
     id: "capas-etapa-todas"
 - tapOn:

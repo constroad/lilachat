@@ -6,33 +6,12 @@
 #
 # The app installed must point at that server (`EXPO_PUBLIC_API_URL=http://10.0.2.2:4033`). Then:
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/notes-by-category.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/notes-by-category.yaml
 #
 # The flow writes data, so each run starts from a fresh harness.
-appId: com.lilachat.app
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "btn-entrar-telefono"
-    timeout: 180000
-- tapOn:
-    id: "btn-entrar-telefono"
-- tapOn:
-    id: "input-telefono"
-- inputText: "900000099"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Escribe el código"
-    timeout: 30000
-- inputText: "424242"
-- extendedWaitUntil:
-    visible:
-      id: "btn-sin-espacio"
-    timeout: 30000
-- tapOn:
-    id: "btn-sin-espacio"
+- runFlow: { file: _entrar.yaml, env: { SPACE: "" } }
 - runFlow:
     when:
       visible: "Entendido"

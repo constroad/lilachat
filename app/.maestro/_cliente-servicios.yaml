@@ -1,0 +1,25 @@
+# A client's channel on its «Servicios» tab: `_cliente.yaml` and then the tab, once it is there.
+#
+#   - runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+#
+# Ends with the list of services drawn (an `abrir-servicio-<id>` on the screen).
+appId: ${APP_ID}
+---
+- runFlow:
+    file: _cliente.yaml
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-services"
+    timeout: 60000
+# On a tablet the chat opens with its keyboard up, and in landscape it can cover the tabs.
+- runFlow:
+    when:
+      visible: "\\?123"
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "pestana-canal-services"
+- extendedWaitUntil:
+    visible:
+      id: "abrir-servicio-.*"
+    timeout: 60000

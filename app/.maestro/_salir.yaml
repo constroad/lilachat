@@ -1,0 +1,83 @@
+# Leaves the app signed out through its own «Cerrar sesión» (Ajustes), never with `clearState`: the flows that test
+# the sign-in itself start here, and so does a check of `_entrar.yaml` from a signed-out app.
+#
+#   - runFlow: { file: _salir.yaml }
+#
+# Ends on the first screen of the sign-in (`btn-entrar-telefono`). APP_ID comes from `-e`, as in every flow.
+appId: ${APP_ID}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono|pantalla-telefono|pantalla-otp|pantalla-tus-espacios|titulo-espacio"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: { file: _avisos-debug.yaml }
+# Signed in but still choosing a space: Personal, to reach Ajustes.
+- runFlow:
+    when:
+      visible:
+        id: "pantalla-tus-espacios"
+    commands:
+      - tapOn:
+          id: "btn-sin-espacio"
+      - extendedWaitUntil:
+          visible:
+            id: "titulo-espacio"
+          timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "titulo-espacio"
+    commands:
+      # Ajustes mounts on its first visit: on a loaded Mac the first tap can go unanswered.
+      - retry:
+          maxRetries: 2
+          commands:
+            - tapOn:
+                id: "btn-perfil"
+            - extendedWaitUntil:
+                visible:
+                  id: "pantalla-ajustes"
+                timeout: 30000
+      # On a wide screen Ajustes is the left column: a swipe in the middle of the screen would miss it.
+      - repeat:
+          times: 6
+          while:
+            notVisible:
+              id: "btn-salir"
+          commands:
+            - swipe:
+                from:
+                  id: "pantalla-ajustes"
+                direction: UP
+            - waitForAnimationToEnd:
+                timeout: 2000
+      - tapOn:
+          id: "btn-salir"
+      # The app's own dialog (`ask-card`): its «Cerrar sesión» is the button under the title of the same words.
+      - extendedWaitUntil:
+          visible:
+            id: "ask-title"
+          timeout: 10000
+      - tapOn:
+          text: "Cerrar sesión"
+          childOf:
+            id: "ask-card"
+          below:
+            id: "ask-title"
+# Half way through the sign-in: back to its first screen (only there: a back anywhere else leaves the app).
+- repeat:
+    times: 3
+    while:
+      visible:
+        id: "pantalla-telefono|pantalla-otp"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: "btn-entrar-telefono"
+    timeout: 60000

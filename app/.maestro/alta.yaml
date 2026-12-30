@@ -9,16 +9,12 @@
 #
 # Antes: el server local corriendo (npm run dev en la raíz) y el emulador
 # `timon` arriba. La app usa EXPO_PUBLIC_API_URL=http://10.0.2.2:4003.
-appId: com.lilachat.app
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/alta.yaml   (it signs out first: _salir.yaml)
+appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-
-# Arranque FRÍO tras el clear: el debug build re-pide el bundle a Metro y eso
-# tarda más que el timeout normal del assert.
-- extendedWaitUntil:
-    visible: "Entra a tu espacio de trabajo"
-    timeout: 60000
+# Signed out through the app's own «Cerrar sesión», never `clearState` (it wipes the debug build's Metro host).
+- runFlow: { file: _salir.yaml }
 - tapOn: "Entrar con mi número"
 - tapOn:
     id: "input-telefono"

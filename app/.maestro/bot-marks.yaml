@@ -8,59 +8,7 @@
 #   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e -e HOOK=http://127.0.0.1:4013 app/.maestro/bot-marks.yaml
 appId: ${APP_ID}
 ---
-# Never clearState: it signs in only when the app asks.
-- launchApp
-- extendedWaitUntil:
-    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
-    timeout: 240000
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-# The dev build moves slowly: wait for each screen before typing on it.
-- runFlow:
-    when:
-      visible: "¿Cuál es tu número?"
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "input-telefono"
-          timeout: 30000
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - tapOn:
-          id: "btn-continuar"
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 60000
-      - inputText: "424242"
-      - extendedWaitUntil:
-          visible: "Dali · Constroad QA"
-          timeout: 60000
-- runFlow:
-    when:
-      visible: "Abrir Dali.*"
-    commands:
-      - tapOn: "Abrir Dali.*"
-# It may open in the personal space: switch to Dali's.
-- runFlow:
-    when:
-      notVisible:
-        id: "pestana-chats"
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: "titulo-espacio"
-          timeout: 60000
-      - tapOn:
-          id: "titulo-espacio"
-      - tapOn: "Dali · Constroad QA"
+- runFlow: { file: _entrar.yaml }
 - extendedWaitUntil:
     visible:
       id: "pestana-chats"
@@ -68,12 +16,7 @@ appId: ${APP_ID}
 - tapOn:
     id: "pestana-chats"
 - tapOn: "cotizaciones-qa"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
+- runFlow: { file: _avisos-debug.yaml }
 
 # José QA (a person) writes the voucher line.
 - waitForAnimationToEnd:

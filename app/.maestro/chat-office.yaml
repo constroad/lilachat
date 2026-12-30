@@ -5,46 +5,16 @@
 # installed; a .docx and a .xlsx sent to José QA's chat with Wilson (the web E2E does it), with their seqs and the
 # name the Excel's PDF will have:
 #
-#   maestro --device "$ANDROID_SERIAL" test -e DOC_SEQ=<n> -e SHEET_SEQ=<m> -e SHEET_PDF="Metrado-APK-QA.pdf" app/.maestro/chat-office.yaml
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e -e DOC_SEQ=<n> -e SHEET_SEQ=<m> -e SHEET_PDF="Metrado-APK-QA.pdf" app/.maestro/chat-office.yaml
 #
 # No `clearState`: it would wipe the debug build's Metro host. It signs in only when the app asks.
-appId: com.lilachat.app.e2e
+appId: ${APP_ID}
 ---
-- launchApp
-# The debug build loads its bundle from Metro first: wait for the sign-in or the chat list.
+- runFlow: { file: _entrar.yaml }
 - extendedWaitUntil:
-    visible: "Entrar con mi número|Wilson|Dali · Constroad QA"
-    timeout: 120000
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - pressKey: Enter
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 20000
-      - inputText: "424242"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-- runFlow:
-    when:
-      visible: "Dali · Constroad QA"
-    commands:
-      - tapOn: "Abrir Dali.*"
-      - extendedWaitUntil:
-          visible:
-            id: "espacio-dali"
-          timeout: 20000
+    visible:
+      id: "espacio-dali"
+    timeout: 30000
 - runFlow:
     when:
       visible:

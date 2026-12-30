@@ -1,0 +1,22 @@
+# The debug build's warnings toast («Open debugger to view warnings.») covers the foot of the screen, the profile
+# button and the bottom bar included. Only its ✕ closes it: a tap on the toast itself asks Metro to open React Native
+# DevTools on the Mac (30/12: it did, 14 times, and the app crashed). The ✕ is the toast's only part right of its text,
+# on any screen. Called by `_entrar.yaml`, `_cliente.yaml` and `_salir.yaml`.
+appId: ${APP_ID}
+---
+# Twice at most, and never a failure: a toast that slid in late or stays is not what any flow tests.
+- repeat:
+    times: 2
+    while:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          childOf:
+            text: "!, Open debugger to view warnings."
+          rightOf:
+            text: "Open debugger to view warnings."
+          optional: true
+      - extendedWaitUntil:
+          notVisible: "Open debugger to view warnings."
+          timeout: 3000
+          optional: true

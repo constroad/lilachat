@@ -145,12 +145,70 @@ cd app && EXPO_PUBLIC_API_URL=http://10.0.2.2:4053 npx expo run:android --port 8
   está escrito en el repo. Si el debug carga un bundle ajeno (otra sesión en 8081): Metro propio
   y `adb reverse` (memoria `rn-smoke-dev-build-loads-foreign-metro`).
 
-**Flujos de Maestro** (`app/.maestro/`, 25 flujos, `appId: com.lilachat.app`):
+**Flujos de Maestro** (`app/.maestro/`, `appId: ${APP_ID}`; el debug del arnés es `com.lilachat.app.e2e`).
+Se corren con `flow.sh` de constroad-gates (dice qué había en pantalla cuando un paso falla):
 
 ```bash
-maestro --device "$S" test app/.maestro/dali.yaml
-maestro --device "$S" test app/.maestro/dispatch.yaml app/.maestro/dispatch-plant.yaml
+bash "${G}scripts/flow.sh" --device "$S" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dali.yaml
+bash "${G}scripts/flow.sh" --device "$S" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dispatch.yaml app/.maestro/dispatch-plant.yaml
 ```
+
+**El ingreso vive en UN subflujo (30/12).** Ningún flujo copia el ingreso ni usa `clearState` (es un `pm clear`:
+borra el host de Metro del debug). Del 26 al 30/12 hubo 30 fallas en los primeros 12 pasos, siempre en la copia
+del ingreso: el bundle frío tardó más que la espera, un toque llegó antes que su pantalla, o la app perdió la sesión
+(cada arnés firma con un secreto nuevo y la app la suelta segundos después de pintar los chats).
+
+| Subflujo | Qué hace | Termina en |
+| --- | --- | --- |
+| `_entrar.yaml` | abre la app, espera la primera pantalla (240 s), ingresa solo si la app lo pide (900000099 / 424242), elige el espacio; con `retry` si la sesión se cae a mitad | el nombre del espacio en `titulo-espacio` |
+| `_cliente.yaml` | abre el canal del cliente `CLIENT` (por defecto «CONSORCIO QA-DRIVE») de la lista del espacio | `pestanas-canal` en pantalla |
+| `_cliente-servicios.yaml` | `_cliente.yaml` y la pestaña «Servicios», cada toque tras su pantalla | un `abrir-servicio-<id>` en pantalla |
+| `_salir.yaml` | «Cerrar sesión» de Ajustes, el camino de la app | la primera pantalla del ingreso |
+| `_avisos-debug.yaml` | cierra el aviso «Open debugger to view warnings.» del debug, que tapa el pie (el botón del perfil, la barra) | — |
+
+Un flujo nuevo empieza donde empieza lo nuevo:
+
+```yaml
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }                                   # «Dali · Constroad QA»
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+# ... desde aquí, solo lo que el flujo prueba
+```
+
+- `env: { SPACE: "" }` en `_entrar.yaml` deja la app en Personal («Usar sin espacio de trabajo»).
+- Un `when` falso cuesta la espera de Maestro (~7 s): `_entrar.yaml` pregunta primero lo que es cierto con la
+  sesión abierta y decide lo demás con `output.entrar`, que no cuesta nada.
+- Un flujo que prueba el ingreso mismo (`alta.yaml`) empieza con `_salir.yaml`.
+- El aviso del debug se cierra SOLO con `_avisos-debug.yaml` (su ✕). Un toque en el aviso mismo (o un `point`
+  que cae en él) le pide a Metro abrir React Native DevTools en la Mac: el 30/12 abrió 14 ventanas y la app se cayó.
+- Sin `clearState`, lo que la app recuerda pasa de un flujo al siguiente (la vista «Lista/Tablero» de Dali, el
+  espacio abierto). Un flujo que cambia una preferencia la deja como la encontró (`dali-tablero.yaml` vuelve a «Lista»).
+- En el teléfono el campo del número reagrupa por tres y su cursor queda una cifra antes del final: `_entrar.yaml`
+  lee el número antes de enviarlo y, si salió mal, lo teclea en el orden que sale bien.
+
+Probado el 30/12 (`_salir` → `_entrar` sin sesión → `_entrar` con sesión → `_cliente-servicios`), verde en tablet
+apaisada, tablet vertical y teléfono vertical (1080x2340, 440 dpi). Ingreso solo, sin contar el arranque del bundle:
+~45 s sin sesión; con sesión, 10-40 s (más si el encabezado tarda en mostrar el espacio).
+
+**Fallas conocidas fuera del ingreso (30/12, tablet apaisada).** Pasan el ingreso y fallan en sus propios pasos;
+la versión de `origin/main` (sin `clearState`, tras `_salir`) ingresa igual hasta ese punto:
+
+| Flujo | Paso | Causa |
+| --- | --- | --- |
+| `dali.yaml` | 8, `scrollUntilVisible` «solo-consultas» | vista dividida: el gesto cae en el panel derecho, no en la lista |
+| `notes-by-category.yaml` | 6, `assertNotVisible` del enlace | vista dividida: la vista previa de la lista muestra el mismo enlace |
+| `own-obrix.yaml` | 3, `scrollUntilVisible` «Inframaq» | vista dividida: el gesto cae en el panel derecho |
+| `chat-file.yaml`, `dali-documents.yaml`, `down-arrow.yaml` | 2 / al abrir | la app se cae (SIGSEGV de Hermes en el debug `com.lilachat.app.e2e`, `logcat -b crash`); al volver a correr ingresan |
+| `dali-not-client.yaml` | 3, «vista-bandeja-all» | estado arrastrado: el flujo anterior dejó Dali en «Tablero» (ya lo deja en «Lista»). En `origin/main` su ingreso ni pasaba: espera «Verificar Número», texto que la app ya no tiene |
+| `dali-tablero.yaml` | 6, «tablero-dali» tras su propio `launchApp` | la app reabre en Personal y no en Dali; en `origin/main` falla igual (paso 2) |
+| `bot-marks.yaml` | 9, «btn-enviar» | el texto tecleado no llega al campo del chat (vista dividida); no se probó en `origin/main` |
+
+No se corrieron el 30/12: los demás flujos de cliente, Drive, mapa y despachos con su arnés (la suite se cortó por
+tiempo y disco), ni `bot-photo-whatsapp`, `chat-office` y `client-whatsapp-locked-*`, que piden datos o pasos a
+mano que el repo no automatiza (`/bot-post`, documentos de la web, red y bloqueo).
+- Lo que cuesta no es el subflujo: el debug vuelve a pedir y evaluar el bundle de Metro en cada `launchApp`
+  (1-3 min con la Mac cargada). Con la sesión abierta, `_entrar.yaml` suma pocos segundos a eso.
 
 `bash "${G}scripts/e2e.sh" apk` necesita `app/e2e/run.sh`, que hoy no existe (sale 3).
 

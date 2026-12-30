@@ -13,54 +13,8 @@
 # «Plano del grupo.pdf» (or «(1)»… when a run already left them), each PDF starting with `%PDF`.
 appId: ${APP_ID}
 ---
-# Never clearState: it signs in only when the app asks.
-- launchApp
-- extendedWaitUntil:
-    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
-    timeout: 120000
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible:
-        id: "btn-entrar-telefono"
-    commands:
-      - tapOn:
-          id: "btn-entrar-telefono"
-      - tapOn:
-          id: "input-telefono"
-      - inputText: "900000099"
-      - pressKey: Enter
-      - extendedWaitUntil:
-          visible: "Escribe el código"
-          timeout: 60000
-      - inputText: "424242"
-      - extendedWaitUntil:
-          visible: "Dali · Constroad QA"
-          timeout: 60000
-- runFlow:
-    when:
-      visible: "Abrir Dali.*"
-    commands:
-      - tapOn: "Abrir Dali.*"
-- runFlow:
-    when:
-      notVisible: "CONSORCIO QA-DRIVE"
-    commands:
-      - tapOn:
-          id: "titulo-espacio"
-      - tapOn: "Dali · Constroad QA.*"
-- extendedWaitUntil:
-    visible: "CONSORCIO QA-DRIVE"
-    timeout: 60000
-- tapOn: "CONSORCIO QA-DRIVE"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
-
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente.yaml }
 # 1. The channel's DWG opens as a PDF; «Descargar» offers the PDF and the original.
 - extendedWaitUntil:
     visible: "Planta típica.dwg"
@@ -141,12 +95,7 @@ appId: ${APP_ID}
     timeout: 30000
     centerElement: true
 - tapOn: "OBRA QA · grupo"
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn:
-          point: "96%,92%"
+- runFlow: { file: _avisos-debug.yaml }
 - extendedWaitUntil:
     visible:
       id: "convertir-pdf-1"

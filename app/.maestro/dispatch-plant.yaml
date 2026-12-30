@@ -2,11 +2,10 @@
 # closing with the order's last unit. It goes after `dispatch.yaml`, on the same harness: there the third of four units
 # left, so the one here is the last.
 #
-#   maestro --device "$ANDROID_SERIAL" test app/.maestro/dispatch.yaml app/.maestro/dispatch-plant.yaml
-appId: com.lilachat.app
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/dispatch.yaml app/.maestro/dispatch-plant.yaml
+appId: ${APP_ID}
 ---
-- launchApp
-# The space stays chosen from the flow before.
+- runFlow: { file: _entrar.yaml }
 - extendedWaitUntil:
     visible:
       id: "btn-acciones-espacio"

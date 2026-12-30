@@ -21,8 +21,8 @@ function chipTextOf(denied: boolean, fix: FollowFix | null, place: PlanPlace | n
  * «Seguirme» (José 30/12): the dot follows her walk with its ±N m and her heading, the camera stays on her until she
  * pans the map herself, and a chip says where she is on the plan («Tramo 3 · 1+326 · a 2 m del eje»).
  */
-export function useFieldFollow(props: { enabled: boolean; streets?: readonly WorkMapStreet[]; camera: RefObject<CameraRef | null> }) {
-  const [mode, setMode] = useState<FollowMode>('off');
+export function useFieldFollow(props: { enabled: boolean; streets?: readonly WorkMapStreet[]; camera: RefObject<CameraRef | null>; /** «Recorrido» opens following her (José 30/12). */ startFollowing?: boolean }) {
+  const [mode, setMode] = useState<FollowMode>(props.startFollowing ? 'follow' : 'off');
   const live = useFollowMe(props.enabled && mode !== 'off');
   const named = useRef<string | null>(null);
   const firstMove = useRef(true);

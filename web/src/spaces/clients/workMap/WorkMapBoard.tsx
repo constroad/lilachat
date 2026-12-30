@@ -33,6 +33,7 @@ import { LayerChips } from './LayerChips';
 import { hasStagePickers, MapStageEmptyNote, MapStagePickers, MapTramoSelect, splitsStagePickers } from './MapStagePickers';
 import { LayerSheet } from './LayerSheet';
 import { CardActions, WorkCarousel, useWorkCards } from './WorkCarousel';
+import { WalkMapWeb } from './WalkMapWeb';
 import { MapTramosContext, useBoardTramos } from './tramoLayers';
 import { useBackCloses } from '../../../pwa/useBackCloses';
 
@@ -208,6 +209,8 @@ export function WorkMapBoard(props: BoardProps) {
   const map = useMemo(() => withPendingOf(props.map, byApprove.list), [props.map, byApprove.list]);
   const [filter, setFilter] = useState<WorkMapFilter>({});
   const [side, setSide] = useState<'export' | 'share' | 'offline' | null>(null);
+  // «Recorrer obra» (José 30/12): the whole window follows her and drops marks where she stands.
+  const [walking, setWalking] = useState(false);
   const toggleSide = (next: 'export' | 'share' | 'offline') => setSide((shown) => (shown === next ? null : next));
   const [streetId, setStreetId] = useState<string | null>(null);
   const [seeingDeleted, setSeeingDeleted] = useState(false);
@@ -298,7 +301,7 @@ export function WorkMapBoard(props: BoardProps) {
   const { summary } = layer;
   const cards = useWorkCards(map, byApprove.list, layer.workId, filter);
   // José 30/12: the works slide in the card under the map, with «Recorrer obra» and «Registrar avance».
-  const cardActions = <CardActions onField={open} onRecord={onLayerRecord} />;
+  const cardActions = <CardActions onField={() => setWalking(true)} onRecord={onLayerRecord} />;
   const carousel = cards.length ? <WorkCarousel cards={cards} onPick={(id) => pickLayer(id)} wide={wide} /> : undefined;
   const sheetTramos = { rows: tramos.rows, picked: tramos.picked, onPick: tramos.pick, onBack: tramos.clear, onRecord: onLayerRecord ? (row: { streetId: string }) => setRecording({ streetId: row.streetId, workId: layer.workId }) : undefined };
   const layerHead = (expanded: boolean) => (summary ? <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={onLayerRecord} expanded={expanded} onExpand={wide ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} carousel={carousel} actions={cardActions} /> : undefined);
@@ -360,6 +363,7 @@ export function WorkMapBoard(props: BoardProps) {
       {photoLayer.viewer}
       {picks.viewer}
       {editMap && croquisOpen ? <ServiceCroquisFrame send={editMap} title={props.title} onClose={() => { setCroquisOpen(false); props.reload?.(); }} /> : null}
+      {walking ? <WalkMapWeb canvas={{ follow: map.streets, view: layered, labels: lines.labels, stations, bare: lines.base, marks: drawn.marks, observations: drawn.observations, selected: picks.selected, onSelect: picks.setSelected, onCardPhoto: (photo, all) => picks.openPhoto(photo, all), pins: photoLayer.shown ? photoPins : unitPins, onPin: photoLayer.shown ? photoLayer.openPin : undefined, stretches }} offline={offline.state} send={editMap} onClose={() => setWalking(false)} /> : null}
       {editMap && recording ? <ManualProgress map={map} streetId={recording.streetId} send={editMap} uploadPhoto={props.uploadPhoto} workId={recording.workId} onDone={() => { setRecording(null); byApprove.reload(); }} /> : null}
     </div>
   );

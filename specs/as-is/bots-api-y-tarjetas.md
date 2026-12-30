@@ -463,6 +463,7 @@ Las cifras entre paréntesis son casos `it(...)` contados el 17/11.
 
 - **22/12 · precisión de la foto de un informe.** `clientReports.ts` toma `precisionM` (metros, ≥ 0, redondeado) junto a `lat`/`lng` y lo pasa en el contexto de la herramienta de foto. Sin punto no viaja. Un valor negativo o no numérico es un 400.
 - **23/12 · etapas desde el campo.** `siteStageForms.ts`: `work_stages`, `work_stage_ends` y `work_stage_progress` por la puerta de los informes abren `etapas_de_obra`, `fijar_extremos_de_etapa` y `marcar_avance_de_etapa` (un extremo por envío, el punto como objeto `{lat, lng, precisionM}` en el contexto; `context` del modelo lo admite). Detalle en `obra-etapas.md`.
+- **30/12 · marcas del plano desde el recorrido.** `siteMarkForms.ts`: `work_mark`, `work_mark_move` y `work_mark_delete` abren `crear_elemento_de_croquis`, `mover_elemento_de_croquis` y `borrar_elemento_de_croquis` de Portal (701d820c). El `entry_id` del teléfono viaja como `entradaId` (es el id de la marca: el reenvío no duplica); la precisión del GPS no viaja (el esquema de Portal es estricto). `work_restore` acepta `mark_id` → `elementoId`. Detalle en `obra-mapa-rediseno.md`.
 
 ## WhatsApp del cliente: el texto, el reintento y el teléfono bloqueado (26/12)
 

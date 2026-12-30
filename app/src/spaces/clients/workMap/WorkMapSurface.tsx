@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Text, View } from 'react-native';
 import { Camera, GeoJSONSource, Images, Layer, Map as MapSurface, VectorSource, ViewAnnotation, type CameraRef, type MapRef, type StyleSpecification, type VectorSourceRef } from '@maplibre/maplibre-react-native';
 import { MapControls } from './MapControls';
@@ -6,6 +6,8 @@ import { MapLoading } from './MapFloating';
 import { useScaleChip, WorkStreetNames } from './WorkMapLabels';
 import { TramoEndLayers, TramoFocusLine, useTramoFrame } from './TramoLayers';
 import { FollowLayers, useFieldFollow } from './FieldFollow';
+import { MARK_IMAGES } from './markImages';
+import type { FollowFix } from './useFollowMe';
 import { useWorkMapStyle } from './useOfflineMap';
 import { useTema } from '../../../ui/tema';
 import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint, type MapStyle, type WorkMapStreet } from '@lilachat/shared';
@@ -95,20 +97,6 @@ function StationLayers(props: { stations?: StationMark[]; labels?: StationMark[]
   );
 }
 
-/** The elements' glyphs (`scripts/mark-glyphs.mts` makes them from Portal's paths), named as `markIconId` says. */
-const MARK_IMAGES = {
-  'mark-giba': require('../../../../assets/map/marks/giba.png') as number,
-  'mark-bache': require('../../../../assets/map/marks/bache.png') as number,
-  'mark-buzon': require('../../../../assets/map/marks/buzon.png') as number,
-  'mark-sumidero': require('../../../../assets/map/marks/sumidero.png') as number,
-  'mark-poste': require('../../../../assets/map/marks/poste.png') as number,
-  'mark-arbol': require('../../../../assets/map/marks/arbol.png') as number,
-  'mark-bocacalle': require('../../../../assets/map/marks/bocacalle.png') as number,
-  'mark-sardinel': require('../../../../assets/map/marks/sardinel.png') as number,
-  'mark-tapa': require('../../../../assets/map/marks/tapa.png') as number,
-  'mark-cono': require('../../../../assets/map/marks/cono.png') as number,
-  'mark-otro': require('../../../../assets/map/marks/otro.png') as number,
-};
 const PIN_IMAGES = { 'pin-photo': require('../../../../assets/map/camera.png') as number, 'pin-video': require('../../../../assets/map/video.png') as number, ...MARK_IMAGES };
 
 /** The photo spots as a source: their icon, how many they hold and the color of where they are. */
@@ -198,7 +186,7 @@ function PinSources(props: { pins?: DischargePin[]; onPin?: (id: string) => void
 }
 
 /** `onTap` draws a street (o-02): each tap is a bend. `near` frames where the phone is when there is nothing drawn yet. */
-export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; near?: WorkMapPoint | null; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: (handle: StreetEnd, point: WorkMapPoint) => void; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Room for the system bar under a full-screen map. */ controlsInset?: number; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** A tap on a drawing or an observation: its card. */ onPick?: (pick: MapPick) => void; /** Where the map opens when a list item opened it. */ startAt?: WorkMapPoint | null; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[] }) {
+export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; near?: WorkMapPoint | null; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: (handle: StreetEnd, point: WorkMapPoint) => void; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Room for the system bar under a full-screen map. */ controlsInset?: number; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** A tap on a drawing or an observation: its card. */ onPick?: (pick: MapPick) => void; /** Where the map opens when a list item opened it. */ startAt?: WorkMapPoint | null; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFix | null) => ReactNode }) {
   const { view, moves } = props;
   const map = useRef<MapRef>(null);
   const tiles = useRef<VectorSourceRef>(null);
@@ -210,7 +198,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   const [tilesId, tilesSource] = style ? Object.entries(style.sources)[0] ?? [] : [];
   const camera = useRef<CameraRef>(null);
   useTramoFrame(camera);
-  const field = useFieldFollow({ enabled: Boolean(props.follow), streets: props.follow, camera });
+  const field = useFieldFollow({ enabled: Boolean(props.follow), streets: props.follow, camera, startFollowing: props.followFirst });
   const [me, setMe] = useState<LocatedPoint | null>(null);
   const scale = useScaleChip(Boolean(props.marking));
   // The map takes seconds to draw on a slow phone (20-30 s on the emulator): a placeholder until then, never a blank panel.
@@ -258,7 +246,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
     </MapSurface>
     {drawn ? null : <MapLoading />}
     {scale.chip}
-    {field.chip ? <View pointerEvents="none" className="absolute left-3 items-start" style={{ bottom: CHIP_BOTTOM + inset, right: CHIP_RIGHT }}>{field.chip}</View> : null}
+    {field.chip || props.foot ? <View pointerEvents="box-none" className="absolute left-3 items-start gap-2" style={{ bottom: CHIP_BOTTOM + inset, right: CHIP_RIGHT }}>{props.foot?.(field.fix)}{field.chip}</View> : null}
     <MapControls map={map} camera={camera} bottomInset={props.controlsInset} onLocated={setMe} locateTop={props.marking} follow={props.follow ? { mode: field.mode, denied: field.denied, onTap: field.tap } : undefined} />
     </View>
   );

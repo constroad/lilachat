@@ -42,8 +42,8 @@ export type WorkMapFormInput =
   | { kind: 'work_import'; mediaId: string; entryId: string | null }
   | { kind: 'work_map_in_report'; include: boolean; stageId: string | null; until: string | null }
   | { kind: 'work_progress_pdf'; stageId: string | null; until: string | null; format: 'cliente' | 'plano'; size: 'A3' | 'A1' | null; workIds: string[] | null };
-/** What `restaurar_de_obra` brings back: exactly one of the four (Portal c1c35c58). */
-type RestoreTarget = 'calleId' | 'tramoId' | 'etapaId' | 'etiquetaId';
+/** What `restaurar_de_obra` brings back: exactly one of the five (Portal c1c35c58; a plan mark since 701d820c). */
+type RestoreTarget = 'calleId' | 'tramoId' | 'etapaId' | 'etiquetaId' | 'elementoId';
 export type WorkMapFormContext = Record<string, string | number | boolean | string[] | null>;
 
 const idOf = (raw: unknown): string => (typeof raw === 'string' && raw.trim().length <= ID_MAX ? raw.trim() : '');
@@ -103,7 +103,7 @@ function progressPhotoInputOf(raw: Record<string, unknown>): WorkMapFormInput | 
   return photoIds.length && photoIds.length <= RECORD_PHOTOS_MAX ? { kind: 'work_progress_photo', progressId, photoIds } : null;
 }
 
-const RESTORE_KEYS: Array<[string, RestoreTarget]> = [['street_id', 'calleId'], ['scope_id', 'tramoId'], ['stage_id', 'etapaId'], ['tag_id', 'etiquetaId']];
+const RESTORE_KEYS: Array<[string, RestoreTarget]> = [['street_id', 'calleId'], ['scope_id', 'tramoId'], ['stage_id', 'etapaId'], ['tag_id', 'etiquetaId'], ['mark_id', 'elementoId']];
 
 function restoreInputOf(raw: Record<string, unknown>): WorkMapFormInput | null {
   const sent = RESTORE_KEYS.flatMap(([key, target]) => (idOf(raw[key]) ? [{ target, id: idOf(raw[key]) }] : []));

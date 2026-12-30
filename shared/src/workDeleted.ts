@@ -14,7 +14,7 @@ export type DeletedScope = { id: string; streetId: string; fromM: number; toM: n
 export type DeletedLayer = { id: string; name: string; deletedAt: string; deletedBy: string | null };
 export type DeletedWork = { streets: DeletedStreet[]; scopes: DeletedScope[]; stages: DeletedLayer[]; tags: DeletedLayer[] };
 export type DeletedRow = { kind: 'street' | 'scope' | 'stage' | 'tag'; id: string; title: string; detail: string };
-export type WorkRestoreRequest = { kind: 'work_restore'; street_id?: string; scope_id?: string; stage_id?: string; tag_id?: string; forms: number };
+export type WorkRestoreRequest = { kind: 'work_restore'; street_id?: string; scope_id?: string; stage_id?: string; tag_id?: string; mark_id?: string; forms: number };
 export type WorkDeletedRequest = { kind: 'work_deleted'; forms: number };
 
 export const NOTHING_DELETED = 'No hay nada borrado en el mapa.';

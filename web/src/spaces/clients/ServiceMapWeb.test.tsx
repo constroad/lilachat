@@ -69,9 +69,10 @@ describe('ServiceMapWeb', () => {
     expect(await screen.findByTestId('mapa-lienzo')).toBeInTheDocument();
     expect(map).toHaveBeenCalledWith(target);
     expect(askServer).toHaveBeenCalledWith('/service-work-map', { jwt: 'jwt-1', body: { link: url, serviceId } });
-    // Design ma01: the head is the first layer's sheet; without widths it counts metres.
-    expect(screen.getByTestId('mapa-avance')).toHaveTextContent('67 %');
-    expect(screen.getByTestId('mapa-avance')).toHaveTextContent('400 de 600 m');
+    // José 30/12: the head is the works' carousel with the first work picked; without widths it counts metres.
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveTextContent('67 %');
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveTextContent('400 de 600 m');
   });
 
   it('lists the streets under their stage, says where each stage is and where the map is cut (design o-01)', async () => {
@@ -82,8 +83,8 @@ describe('ServiceMapWeb', () => {
     const first = await screen.findByText('Etapa 1 · En ejecución');
     expect(first.closest('section')).toContainElement(screen.getByTestId('mapa-calle-s1'));
     expect(screen.getByText('Etapa 2 · Por iniciar').closest('section')).toContainElement(screen.getByTestId('mapa-calle-s2'));
-    expect(screen.getByTestId('mapa-capa-hoja')).toHaveTextContent('BASE');
-    expect(screen.getByTestId('mapa-capa-base')).toHaveTextContent('Base 67 %');
+    expect(screen.getByTestId('mapa-capa-hoja')).toContainElement(screen.getByTestId('mapa-carrusel'));
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveTextContent(/Base.*67 %/);
     expect(screen.getByTestId('mapa-corte-pie')).toHaveTextContent('Corte: Hasta hoy');
   });
 
@@ -131,15 +132,16 @@ describe('ServiceMapWeb', () => {
     // Arrange
     showMap(undefined, { editMap: vi.fn<MapEditSend>() });
     await screen.findByTestId('mapa-lienzo');
-    // Design ma01: with layers the peek opens with the map; its ✕ folds it to the one action (José 28/11).
-    expect(screen.getByTestId('mapa-avance')).toBeInTheDocument();
+    // With layers the peek opens with the map; its ✕ folds it to the card's two actions (José 28/11 and 30/12).
+    expect(screen.getByTestId('mapa-carrusel')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('mapa-hoja-cerrar'));
-    expect(screen.queryByTestId('mapa-avance')).toBeNull();
+    expect(screen.queryByTestId('mapa-carrusel')).toBeNull();
     expect(screen.queryByTestId('mapa-hoja-cerrar')).toBeNull();
-    expect(screen.getByTestId('capa-registrar')).toHaveTextContent('Registrar avance de Base');
+    expect(screen.getByTestId('mapa-recorrer')).toHaveTextContent('Recorrer obra');
+    expect(screen.getByTestId('capa-registrar')).toHaveTextContent('Registrar avance');
     // The grip grows it back to the peek
     fireEvent.click(screen.getByTestId('mapa-hoja-asa'));
-    expect(screen.getByTestId('mapa-avance')).toBeInTheDocument();
+    expect(screen.getByTestId('mapa-carrusel')).toBeInTheDocument();
     // Act
     fireEvent.click(screen.getByTestId('mapa-capas-abrir'));
     // Assert
@@ -150,11 +152,12 @@ describe('ServiceMapWeb', () => {
     expect(screen.getByTestId('capa-registrar')).toBeInTheDocument();
   });
 
-  it('who only looks: the X closes the peek, there is no action to keep', async () => {
+  it('who only looks: the X folds the peek to «Recorrer obra», with no «Registrar avance» (José 30/12)', async () => {
     showMap();
     await screen.findByTestId('mapa-lienzo');
     fireEvent.click(screen.getByTestId('mapa-hoja-cerrar'));
-    expect(screen.getByTestId('mapa-panel')).toHaveAttribute('data-open', 'false');
+    expect(screen.getByTestId('mapa-recorrer')).toBeInTheDocument();
+    expect(screen.queryByTestId('capa-registrar')).toBeNull();
   });
 
   it('on a phone «Capas y leyenda» is closed until its floating button opens it, legend inside (José 28/11)', async () => {
@@ -214,8 +217,8 @@ describe('ServiceMapWeb', () => {
     const canvas = await screen.findByTestId('mapa-lienzo');
     // Assert: no second row of filters, no legend, no pills at the foot
     for (const gone of ['mapa-corte', 'mapa-trabajo', 'mapa-leyenda', 'mapa-capas', 'mapa-editar-croquis', 'mapa-modo-avance', 'mapa-registrar-avance']) expect(screen.queryByTestId(gone)).toBeNull();
-    expect(screen.getByTestId('capa-registrar')).toHaveTextContent('Registrar avance de Base');
-    // The peek: figure, bar and the action only; the grip grows it to the streets.
+    expect(screen.getByTestId('capa-registrar')).toHaveTextContent('Registrar avance');
+    // The peek: the carousel and the two actions only; the grip grows it to the streets.
     expect(screen.queryByTestId('capa-calle-s1')).toBeNull();
     expect(screen.queryByTestId('capa-ver-calles')).toBeNull();
     fireEvent.click(screen.getByTestId('mapa-hoja-asa'));
@@ -246,15 +249,20 @@ describe('ServiceMapWeb', () => {
     fireEvent.click(await screen.findByTestId('mapa-capas-abrir'));
     fireEvent.click(screen.getByTestId('mapa-trabajo'));
     fireEvent.click(screen.getByTestId('mapa-trabajo-asfalto'));
-    // The picked work is the active layer too (ma01): a chip shows its peek.
-    fireEvent.click(screen.getByTestId('mapa-capa-asfalto'));
-    expect(screen.getByTestId('mapa-avance')).toHaveTextContent('0 de 400 m');
+    // The picked work is the active layer too (ma01): closing «Capas» folds the card; the grip shows it.
+    fireEvent.click(screen.getByTestId('mapa-capas-abrir'));
+    fireEvent.click(screen.getByTestId('mapa-hoja-asa'));
+    expect(screen.getByTestId('mapa-tarjeta-asfalto')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mapa-tarjeta-asfalto')).toHaveTextContent('0 de 400 m');
     fireEvent.click(screen.getByTestId('mapa-capas-abrir'));
     fireEvent.click(screen.getByTestId('mapa-trabajo'));
     expect(within(screen.getByTestId('mapa-trabajo-lista')).getAllByRole('option')).toHaveLength(3);
     fireEvent.click(screen.getByTestId('mapa-trabajo-todos'));
-    fireEvent.click(screen.getByTestId('mapa-capa-base'));
-    expect(screen.getByTestId('mapa-avance')).toHaveTextContent('400 de 600 m');
+    fireEvent.click(screen.getByTestId('mapa-capas-abrir'));
+    fireEvent.click(screen.getByTestId('mapa-hoja-asa'));
+    fireEvent.click(screen.getByTestId('mapa-tarjeta-base'));
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mapa-tarjeta-base')).toHaveTextContent('400 de 600 m');
   });
 
   it('a stage narrows the streets', async () => {
@@ -478,7 +486,7 @@ describe('ServiceMapWeb', () => {
     expect(draft).toMatchObject({ name: 'Jr. Los Pinos', widthM: 6 });
     expect(draft.points).toHaveLength(2);
     expect(entryId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(await screen.findByTestId('mapa-avance')).toBeInTheDocument();
+    expect(await screen.findByTestId('mapa-carrusel')).toBeInTheDocument();
     expect(screen.queryByTestId('editor-calle')).not.toBeInTheDocument();
     // The editor closed saying nothing (tutorial recording 08/11): the answer now stays over the map.
     expect(screen.getByTestId('mapa-aviso')).toHaveTextContent('Calle guardada.');

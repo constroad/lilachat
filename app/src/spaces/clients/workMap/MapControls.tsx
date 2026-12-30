@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LocateFixed, LocateOff, Minus, Navigation, Plus } from 'lucide-react-native';
+import { LocateFixed, LocateOff, Minus, Plus } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import { useCurrentLocation } from '../../../chat/location/useCurrentLocation';
@@ -54,7 +54,7 @@ function FollowButton(props: { follow: FollowControl }) {
   const label = following ? 'Dejar de seguirme' : 'Seguirme';
   return (
     <Pressable testID="mapa-seguirme" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: mode !== 'off' }} onPress={props.follow.onTap} className={`${BUTTON} rounded-xl border ${following ? 'border-primary bg-primary' : mode === 'loose' ? 'border-primary/60' : 'border-outline/20'}`}>
-      {denied ? <LocateOff size={18} color={colors.error} /> : following ? <Navigation size={18} color={colors['on-primary']} fill={colors['on-primary']} /> : <Navigation size={18} color={colors.primary} />}
+      {denied ? <LocateOff size={18} color={colors.error} /> : following ? <LocateFixed size={18} color={colors['on-primary']} /> : <LocateFixed size={18} color={colors.primary} />}
     </Pressable>
   );
 }

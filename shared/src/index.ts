@@ -399,6 +399,7 @@ export * from './mapScale.js';
 export * from './myLocationDot.js';
 export * from './fieldFollow.js';
 export * from './offlineMapArea.js';
+export * from './workCarousel.js';
 export * from './stickerLinks.js';
 export * from './stickerLinkLayout.js';
 export * from './debts.js';

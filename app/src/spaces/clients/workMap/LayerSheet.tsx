@@ -50,7 +50,27 @@ function Legend(props: { color: string }) {
 
 /** The layer's streets as tramos with where they start and end (José 26/12, pm-04), and the one picked (pm-05). */
 export type SheetTramos = { rows: TramoRow[]; picked: TramoRow | null; onPick: (streetId: string) => void; onBack: () => void; onRecord?: (row: TramoRow) => void };
-type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void; tramos?: SheetTramos };
+type SheetProps = { summary: LayerSummary; latest: LayerLatest | null; badge?: ReactNode; onRecord?: () => void; /** The phone's peek (José 28/11): figure, bar and the action; the streets on demand. */ expanded?: boolean; onExpand?: () => void; tramos?: SheetTramos; /** The works' carousel (José 30/12): in place of the one layer's figure. */ carousel?: ReactNode; /** «Recorrer obra» and «Registrar avance» (José 30/12): in place of the one button. */ actions?: ReactNode };
+
+/** The one layer's kicker, figure and bar (design ma01), where there is no carousel. */
+function LayerFigure(props: { summary: LayerSummary; expanded: boolean; badge?: ReactNode }) {
+  const { summary, expanded } = props;
+  return (
+    <>
+      <View className="flex-row items-center justify-between gap-2">
+        <Text numberOfLines={1} className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{summary.kicker}</Text>
+        {expanded ? props.badge : null}
+      </View>
+      <View testID="mapa-avance" className="gap-2">
+        <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+          <Text className={`${expanded ? 'text-[22px]' : 'text-[18px]'} font-extrabold text-on-surface`}>{summary.headline}</Text>
+          {summary.streets.length ? <Text className={`${expanded ? 'text-[30px]' : 'text-[22px]'} font-extrabold text-on-surface`}>{summary.percentText}</Text> : null}
+        </View>
+        <LayerBar row={summary} color={summary.color} tall={expanded} />
+      </View>
+    </>
+  );
+}
 
 /** One row per street: as tramos with their stations when the map has them, with their bars otherwise. */
 function StreetList(props: { summary: LayerSummary; tramos?: SheetTramos }) {
@@ -85,23 +105,13 @@ export function LayerSheet(props: SheetProps) {
   }
   return (
     <View testID="mapa-capa-hoja" className={expanded ? 'gap-3' : 'gap-2'}>
-      <View className="flex-row items-center justify-between gap-2">
-        <Text numberOfLines={1} className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-[1.5px] text-on-surface-variant">{summary.kicker}</Text>
-        {expanded ? props.badge : null}
-      </View>
-      <View testID="mapa-avance" className="gap-2">
-        <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
-          <Text className={`${expanded ? 'text-[22px]' : 'text-[18px]'} font-extrabold text-on-surface`}>{summary.headline}</Text>
-          {summary.streets.length ? <Text className={`${expanded ? 'text-[30px]' : 'text-[22px]'} font-extrabold text-on-surface`}>{summary.percentText}</Text> : null}
-        </View>
-        <LayerBar row={summary} color={summary.color} tall={expanded} />
-        {expanded && summary.widthNote ? <Text testID="capa-sin-ancho" className="text-[12px] text-on-surface-variant">{summary.widthNote}</Text> : null}
-      </View>
+      {props.carousel ? <>{expanded && props.badge ? <View className="flex-row justify-end">{props.badge}</View> : null}{props.carousel}</> : <LayerFigure summary={summary} expanded={expanded} badge={props.badge} />}
+      {expanded && summary.widthNote ? <Text testID="capa-sin-ancho" className="text-[12px] text-on-surface-variant">{summary.widthNote}</Text> : null}
       {expanded && props.onExpand && summary.streets.length ? <StreetsToggle count={summary.streets.length} expanded onPress={props.onExpand} /> : null}
       {expanded && summary.streets.length ? <StreetList summary={summary} tramos={tramos} /> : null}
       {expanded ? <Legend color={summary.color} /> : null}
       {expanded && props.latest ? <Latest latest={props.latest} /> : null}
-      {props.onRecord ? <RecordLayerButton label={summary.recordLabel} onPress={props.onRecord} /> : null}
+      {props.actions ?? (props.onRecord ? <RecordLayerButton label={summary.recordLabel} onPress={props.onRecord} /> : null)}
     </View>
   );
 }

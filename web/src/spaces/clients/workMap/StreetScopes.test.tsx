@@ -35,8 +35,9 @@ describe('StreetScopes', () => {
     // Act
     render(<StreetScopes map={mapOf()} streetId="s1" send={sender()} recordDraft={{ workId: 'base', fromM: 80, toM: 150, photoIds: [], note: '' }} onBack={vi.fn()} />);
     // Assert
-    expect(screen.getByTestId('avance-manual-tramo')).toHaveTextContent('0+080 → 0+150');
-    expect(screen.getByTestId('avance-manual-trabajo-base')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('avance-hasta')).toHaveTextContent('0+150');
+    expect(screen.getByTestId('avance-paso-3')).toHaveTextContent('Quedó en 0+080');
+    expect(screen.getByTestId('avance-manual-trabajo-base')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('adds a stretch: the whole street by default, the works tapped and the stage picked', async () => {

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, X } from 'lucide-react';
-import { addPhotoToProgress, layerRecordMap, locateRecordStreet, type RecordLocation, progressPreviewOf, RECORD_LOCATING, RECORD_WHICH_STREET, recordStageOf, recordStreetChoices, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type ProgressPhotoResult, type WorkMap } from '@lilachat/shared';
+import { addPhotoToProgress, layerRecordMap, RECORD_STEP_TEXTS, locateRecordStreet, type RecordLocation, progressPreviewOf, RECORD_LOCATING, RECORD_WHICH_STREET, recordStageOf, recordStreetChoices, type ManualPhotoUpload, type ManualProgressDraft, type MapEditSend, type ProgressPhotoResult, type WorkMap } from '@lilachat/shared';
 import { lazyChunk } from '../../../ui/lazyChunk';
 import { readGpsOnce } from './useGpsWalk';
 import { AddProgressPhoto } from './AddProgressPhoto';
@@ -49,19 +49,37 @@ function StreetChooser(props: { map: WorkMap; problem: string | null; locating: 
   );
 }
 
-/** The answer; a record sent without a photo offers «Agregar foto» right there (José 28/11). */
-function Sent(props: { message: string; addPhoto?: { id: string; add: (file: File) => Promise<ProgressPhotoResult | null> }; onDone: () => void }) {
+/** «Avance registrado» (José 30/12): what was saved, «Deshacer» while Portal has it, and «Agregar foto» if it went without. */
+function Sent(props: { message: string; recorded: RecordAnswer | null; addPhoto?: { id: string; add: (file: File) => Promise<ProgressPhotoResult | null> }; onUndo?: () => Promise<string | null>; onDone: () => void }) {
+  const [undo, setUndo] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const { recorded } = props;
+  const run = async () => {
+    if (!props.onUndo) return;
+    setUndo({ busy: true, said: null });
+    const failure = await props.onUndo();
+    if (!failure) return props.onDone();
+    return setUndo({ busy: false, said: failure });
+  };
   return (
-    <div className="m-auto w-full max-w-md space-y-4 p-6">
-      <p role="status" data-testid="avance-manual-respuesta" className="flex items-start gap-2 text-[16px] font-semibold text-on-surface"><Check size={20} className="shrink-0 text-primary" />{props.message}</p>
+    <div className="m-auto w-full max-w-md space-y-4 p-6 text-center">
+      <span aria-hidden className="mx-auto grid size-14 place-items-center rounded-full bg-primary/15"><Check size={28} className="text-primary" /></span>
+      <h2 data-testid="avance-registrado" className="text-[22px] font-bold text-on-surface">{RECORD_STEP_TEXTS.doneTitle}</h2>
+      {recorded?.workName ? <p className="text-[16px] font-bold text-on-surface">{recorded.workName}</p> : null}
+      {recorded?.detail ? <p data-testid="avance-registrado-detalle" className="text-[14px] text-on-surface-variant">{recorded.detail}</p> : null}
+      <p role="status" data-testid="avance-manual-respuesta" className="text-[14px] text-on-surface-variant">{props.message}</p>
+      {props.onUndo ? <p className="text-[13px] text-on-surface-variant">{RECORD_STEP_TEXTS.doneHint}</p> : null}
       {props.addPhoto ? <AddProgressPhoto id={props.addPhoto.id} photos={0} add={props.addPhoto.add} /> : null}
-      <button type="button" onClick={props.onDone} className="h-11 w-full rounded-xl border border-outline/20 text-[14px] font-semibold">Listo</button>
+      {undo.said ? <p role="alert" className="text-[14px] font-semibold text-error">{undo.said}</p> : null}
+      <div className="flex gap-2">
+        {props.onUndo ? <button type="button" data-testid="avance-deshacer" disabled={undo.busy} onClick={() => void run()} className="h-14 flex-1 rounded-xl border border-outline/25 text-[15px] font-bold text-on-surface disabled:opacity-60">{RECORD_STEP_TEXTS.undo}</button> : null}
+        <button type="button" data-testid="avance-listo" onClick={props.onDone} className="h-14 flex-1 rounded-xl bg-primary text-[15px] font-bold text-on-primary">{RECORD_STEP_TEXTS.ok}</button>
+      </div>
     </div>
   );
 }
 
 /** `streetId`: the street it opens on; null lets the GPS pick it. `initial`: already filled (#253). */
-type Props = { map: WorkMap; streetId: string | null; send: MapEditSend; uploadPhoto?: ManualPhotoUpload<File>; initial?: ManualProgressDraft; /** The layer it opens on (ma01 «Registrar avance de <capa>»). */ workId?: string | null; onDone: () => void };
+type Props = { map: WorkMap; streetId: string | null; send: MapEditSend; uploadPhoto?: ManualPhotoUpload<File>; initial?: ManualProgressDraft; /** The layer it opens on (ma01 «Registrar avance de <capa>»). */ workId?: string | null; /** «Deshacer» on the record just made (José 30/12); a failure says why. */ onUndo?: (progressId: string) => Promise<string | null>; onDone: () => void };
 
 /** «Registrar avance» (design ma04, José 28/11): a full screen over the map; it waits for an admin's approval. */
 export function ManualProgress(props: Props) {
@@ -77,7 +95,8 @@ export function ManualProgress(props: Props) {
   const answered = (answer: RecordAnswer) => { setRecorded(answer); setSent(answer.message); };
   const { uploadPhoto, send } = props;
   const later = recorded?.progressId && !recorded.withPhoto && uploadPhoto ? { id: recorded.progressId, add: (file: File) => addPhotoToProgress({ take: async () => ({ shot: file }), upload: uploadPhoto, send, progressId: recorded.progressId! }) } : undefined;
-  const body = stage.kind === 'sent' ? <Sent message={stage.message} addPhoto={later} onDone={props.onDone} />
+  const undo = recorded?.progressId && props.onUndo ? () => props.onUndo!(recorded.progressId!) : undefined;
+  const body = stage.kind === 'sent' ? <Sent message={stage.message} recorded={recorded} addPhoto={later} onUndo={undo} onDone={props.onDone} />
     : stage.kind === 'record' ? <RecordScreen key={stage.streetId} map={props.map} streetId={stage.streetId} send={props.send} uploadPhoto={props.uploadPhoto} initial={stage.streetId === props.streetId ? props.initial : undefined} located={stage.located} workId={props.workId ?? null} onChangeStreet={() => setChoosing(true)} onClose={props.onDone} onAnswer={answered} />
       : <StreetChooser map={layerMap} problem={stage.problem} locating={stage.locating} onPick={(id) => { setPicked(id); setChoosing(false); }} onClose={props.onDone} />;
   // On the body: a transformed ancestor (the sheet's slide) would trap a fixed layer inside it.

@@ -115,7 +115,11 @@
       "web/src/spaces/clients/workMap/fieldFollowWeb.tsx": "specs/as-is/obra-mapa-campo.md",
       "web/src/spaces/clients/workMap/offlineMapWeb.ts": "specs/as-is/obra-mapa-campo.md",
       "web/src/spaces/clients/workMap/OfflineMapPanel.tsx": "specs/as-is/obra-mapa-campo.md",
-      "web/src/spaces/clients/workMap/keptWorkMap.ts": "specs/as-is/obra-mapa-campo.md"
+      "web/src/spaces/clients/workMap/keptWorkMap.ts": "specs/as-is/obra-mapa-campo.md",
+      "web/src/spaces/clients/workMap/markGlyphsWeb.ts": "specs/as-is/obra-mapa-rediseno.md",
+      "scripts/mark-glyphs.mts": "specs/as-is/obra-mapa-rediseno.md",
+      "app/src/spaces/clients/workMap/": "specs/as-is/obra-mapa-rediseno.md",
+      "web/src/spaces/clients/workMap/": "specs/as-is/obra-mapa-rediseno.md"
     }
   }
 }

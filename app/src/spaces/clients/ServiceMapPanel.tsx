@@ -12,7 +12,7 @@ import { WorkMapBoard } from './workMap/WorkMapBoard';
 import { MapLoading } from './workMap/MapFloating';
 import type { ProgressSend } from './workMap/WorkMapDischarges';
 import { WorkMapFirst } from './workMap/WorkMapFirst';
-import { EMPTY_WORK_MAP } from '@lilachat/shared';
+import { EMPTY_WORK_MAP, streetDraftOf, TRAMO_TEXTS, type WorkMapStreet } from '@lilachat/shared';
 import { ImportTrace } from './workMap/ImportTrace';
 import { ServiceCroquisButton } from './workMap/ServiceCroquis';
 import { WorkStreetEditor } from './workMap/WorkStreetEditor';
@@ -101,6 +101,8 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
   const [drawing, setDrawing] = useState<'area' | 'single' | null>(null);
   /** What the last save answered («Calle guardada…»): the editor closes, so the board says it. */
   const [notice, setNotice] = useState<string | null>(null);
+  // «Editar» the tramo picked in the map's select (José 30/12): the street editor opens with it.
+  const [editing, setEditing] = useState<WorkMapStreet | null>(null);
   const drawWith = (way: 'area' | 'single') => (props.drawStreet ? () => { setNotice(null); setDrawing(way); } : undefined);
   const onDraw = drawWith('single');
   const pageOf = (url: string) => serviceMapPage(url, props.target.serviceId);
@@ -120,15 +122,17 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
       </ScrollView>
     );
   }
-  const saved = (message: string) => { setNotice(message); setDrawing(null); void ask(true); };
+  const saved = (message: string) => { setNotice(message); setDrawing(null); setEditing(null); void ask(true); };
+  const onEditStreet = props.drawStreet ? (streetId: string) => { setNotice(null); setEditing(state.map?.streets.find((one) => one.id === streetId) ?? null); } : undefined;
   const editor = props.drawStreet ? (
     <>
       <WorkStreetEditor open={drawing === 'single'} title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />
+      {editing ? <WorkStreetEditor key={editing.id} open title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} /> : null}
       {drawing === 'area' ? <WorkStreetBatch open title={props.title} map={state.map} send={props.drawStreet} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} onPartial={() => void ask(true)} /> : null}
     </>
   ) : null;
   // Photos or units with a place and no street yet: the map still shows where they are (Portal via José 09/11).
   const media = Boolean(props.mapPhotos?.length || props.discharges?.length);
   if (!state.map && !media) return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={BODY}>{editor}<WorkMapFirst drawUrl={props.drawUrl ?? null} onDraw={onDraw} trace={editMap ? <View className="gap-2">{props.uploadTrace ? <ImportTrace send={editMap} upload={props.uploadTrace} /> : null}<ServiceCroquisButton send={editMap} title={props.title} onDone={() => void ask(true)} /></View> : null} /></ScrollView>;
-  return <>{editor}<WorkMapBoard onLift={props.onLift} map={state.map ?? EMPTY_WORK_MAP} pageUrl={state.url ? pageOf(state.url) : ''} title={props.title} serviceId={props.target.serviceId} badge={props.badge} discharges={props.discharges} mapPhotos={props.mapPhotos} send={props.send} onDraw={onDraw} onArea={drawWith('area')} deleteStreet={deleteStreet} editMap={editMap} admin={props.admin} uploadPhoto={props.uploadPhoto} uploadTrace={props.uploadTrace} mapInReport={props.mapInReport} notice={notice} reload={() => void ask(true)} /></>;
+  return <>{editor}<WorkMapBoard onLift={props.onLift} map={state.map ?? EMPTY_WORK_MAP} pageUrl={state.url ? pageOf(state.url) : ''} title={props.title} serviceId={props.target.serviceId} badge={props.badge} discharges={props.discharges} mapPhotos={props.mapPhotos} send={props.send} onDraw={onDraw} onEditStreet={onEditStreet} onArea={drawWith('area')} deleteStreet={deleteStreet} editMap={editMap} admin={props.admin} uploadPhoto={props.uploadPhoto} uploadTrace={props.uploadTrace} mapInReport={props.mapInReport} notice={notice} reload={() => void ask(true)} /></>;
 }

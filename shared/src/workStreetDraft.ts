@@ -1,3 +1,4 @@
+import type { StreetEditing } from './streetEdit.js';
 import type { StreetPick } from '@constroad/shared/obra';
 import { lineLengthM, sliceLine, type WorkMapLine, type WorkMapPoint } from './workMap.js';
 import type { DischargePin } from './workMapProgress.js';
@@ -15,7 +16,7 @@ export type DrawMode = 'street' | 'gps' | 'hand';
 /** `reversed`: the person marked the start further along the map's road than the end; the line is turned so 0+000 is their start. */
 /** `stageId`: the stage chosen with the street (o-02); it rides on a stretch over the whole street. */
 /** `lengthM`: a length the person typed; it wins over the line's (José 27/11). */
-export type StreetDraft = { name: string; points: WorkMapPoint[]; widthM: number | null; lengthM?: number | null; mode: DrawMode; pick: StreetPick | null; reversed?: boolean; stageId?: string };
+export type StreetDraft = { name: string; points: WorkMapPoint[]; widthM: number | null; lengthM?: number | null; mode: DrawMode; pick: StreetPick | null; reversed?: boolean; stageId?: string; /** «Editar» a saved tramo (José 30/12): what it was, so only the changes go. */ editing?: StreetEditing };
 
 export const STREET_POINTS_MAX = 500;
 export const STREET_NAME_MAX = 80;

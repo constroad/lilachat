@@ -606,4 +606,36 @@ describe('ServiceMapWeb', () => {
     await screen.findByTestId('mapa-lienzo');
     expect(screen.queryByTestId('capa-fotos')).toBeNull();
   });
+  it('«+ Etapa» opens the stages; the picked tramo has «Editar», and «+ Nuevo tramo» ends its list (José 30/12)', async () => {
+    // Arrange
+    // Etapa 1 holds both streets: the tramo select shows once it is picked (Portal's design).
+    askServer.mockResolvedValue({ ok: true, data: { map: { ...workMap, scopes: workMap.scopes.map((scope) => ({ ...scope, stageId: 'e1' })) } } });
+    const drawStreet = vi.fn<StreetSend>(async () => ({ ok: true, message: 'Tramo actualizado. Ya se ve así en el mapa.' }));
+    showMap(undefined, { drawStreet, editMap: vi.fn<MapEditSend>() });
+    await screen.findByTestId('mapa-lienzo');
+    fireEvent.click(screen.getByTestId('capas-etapa-e1'));
+    // Act: pick a tramo, then «Editar»
+    expect(screen.queryByTestId('mapa-tramo-editar')).toBeNull();
+    fireEvent.click(screen.getByTestId('mapa-tramo'));
+    fireEvent.click(screen.getByTestId('mapa-tramo-s1'));
+    fireEvent.click(screen.getByTestId('mapa-tramo-editar'));
+    // Assert: the editor opens with the tramo as it is
+    expect(await screen.findByTestId('editor-calle')).toHaveTextContent('Editar Av. Los Olivos');
+    expect(screen.getByTestId('editor-calle-nombre')).toHaveValue('Av. Los Olivos');
+    fireEvent.click(screen.getByTestId('editor-calle-guardar'));
+    expect(screen.getByTestId('editor-calle-error')).toHaveTextContent('No cambiaste nada del tramo.');
+    fireEvent.change(screen.getByTestId('editor-calle-nombre'), { target: { value: 'Av. Los Olivos Norte' } });
+    fireEvent.click(screen.getByTestId('editor-calle-guardar'));
+    await waitFor(() => expect(drawStreet).toHaveBeenCalledTimes(1));
+    expect(drawStreet.mock.calls[0]![0]).toMatchObject({ name: 'Av. Los Olivos Norte', editing: { streetId: 's1', name: 'Av. Los Olivos' } });
+    // Act: back on the board Etapa 1 is still picked; «+ Nuevo tramo» at the end of the list opens the editor empty
+    fireEvent.click(await screen.findByTestId('mapa-tramo'));
+    fireEvent.click(screen.getByTestId('mapa-tramo-nuevo'));
+    expect(await screen.findByTestId('editor-calle-nombre')).toHaveValue('');
+    fireEvent.click(screen.getByTestId('editor-calle-cancelar'));
+    // Act: «+ Etapa»
+    fireEvent.click(await screen.findByTestId('mapa-etapa-nueva'));
+    // Assert: the stages' panel, where a stage is created, renamed or deleted
+    expect(await screen.findByTestId('etapa-e1')).toBeInTheDocument();
+  });
 });

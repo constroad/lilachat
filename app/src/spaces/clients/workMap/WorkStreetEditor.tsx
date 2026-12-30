@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { Footprints, Pause, Play, Square } from 'lucide-react-native';
-import { dragStreetEnd, pickedStreetFrame, type MapFrame, EMPTY_STREET, nudgeStreetEnd, streetDraftHandles, type StreetEnd, handPointsLabel, modeChangeLoss, setDrawMode, streetDraftHint, streetDraftLines, streetDraftPins, streetDraftProblem, tapStreetDraft, undoStreetDraft, walkedDraft, walkHint, walkPositionPins, workMapView, type DrawMode, type PlaceAsk, type StreetDraft, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
+import { dragStreetEnd, pickedStreetFrame, type MapFrame, EMPTY_STREET, nudgeStreetEnd, streetDraftHandles, type StreetEnd, handPointsLabel, modeChangeLoss, setDrawMode, streetDraftHint, streetDraftLines, streetDraftPins, streetEditProblem, tapStreetDraft, undoStreetDraft, walkedDraft, walkHint, walkPositionPins, workMapView, type DrawMode, type PlaceAsk, type StreetDraft, type TapFeatures, type WorkMap, type WorkMapPoint } from '@lilachat/shared';
 import { useCurrentLocation } from '../../../chat/location/useCurrentLocation';
 import { useColores } from '../../../ui/tema';
 import { useDisposicion } from '../../../ui/useDisposicion';
@@ -19,7 +19,7 @@ const GPS_DENIED = 'Obrix no tiene permiso de ubicación. Actívalo en Ajustes o
 /** A rotated phone or a tablet: the controls go to a side panel this wide and the map keeps the rest (dp). */
 const SIDE_PANEL_WIDTH = 380;
 
-type EditorProps = { open: boolean; title: string; map: WorkMap | null; send: StreetSend; onClose: () => void; onSaved: (message: string) => void; /** «Busca un lugar o pega el enlace» (José 08/11). */ findPlace?: PlaceAsk; /** The service's place (Portal da5382a5): where a map without streets opens. */ start?: WorkMapPoint; /** ma02's «Trazar a mano» opens it by hand. */ mode?: DrawMode; saveLabel?: string };
+type EditorProps = { open: boolean; title: string; map: WorkMap | null; send: StreetSend; onClose: () => void; onSaved: (message: string) => void; /** «Busca un lugar o pega el enlace» (José 08/11). */ findPlace?: PlaceAsk; /** The service's place (Portal da5382a5): where a map without streets opens. */ start?: WorkMapPoint; /** ma02's «Trazar a mano» opens it by hand. */ mode?: DrawMode; saveLabel?: string; /** «Editar» a saved tramo (José 30/12): `streetDraftOf` of it. */ initial?: StreetDraft };
 
 /** «Pausa / Seguir / Terminar» while walking, «Empezar a caminar» before (design o-13). */
 function GpsButtons(props: { walk: ReturnType<typeof useGpsWalk> }) {
@@ -52,7 +52,8 @@ function GpsButtons(props: { walk: ReturnType<typeof useGpsWalk> }) {
  * folds under it; rotated or on a tablet, the band and the form go to a side panel.
  */
 export function WorkStreetEditor(props: EditorProps) {
-  const [draft, setDraft] = useState<StreetDraft>(() => (props.mode ? setDrawMode(EMPTY_STREET, props.mode) : EMPTY_STREET));
+  // «Editar» a tramo opens it as it is (José 30/12); a new one starts empty.
+  const [draft, setDraft] = useState<StreetDraft>(() => props.initial ?? (props.mode ? setDrawMode(EMPTY_STREET, props.mode) : EMPTY_STREET));
   const [entryId] = useState(() => randomUUID());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -87,7 +88,7 @@ export function WorkStreetEditor(props: EditorProps) {
     setError(tapped.problem);
   };
   const save = async () => {
-    const problem = streetDraftProblem(draft);
+    const problem = streetEditProblem(draft);
     if (problem) return setError(problem);
     setSaving(true);
     const sent = await props.send(draft, entryId);

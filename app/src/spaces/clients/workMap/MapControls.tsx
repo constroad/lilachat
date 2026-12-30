@@ -1,11 +1,11 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LocateFixed, LocateOff, Minus, Plus } from 'lucide-react-native';
+import { LocateFixed, LocateOff, Minus, Navigation, Plus } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import type { CameraRef, MapRef } from '@maplibre/maplibre-react-native';
 import { useCurrentLocation } from '../../../chat/location/useCurrentLocation';
 import { useColores } from '../../../ui/tema';
-import { locateIconFor, type LocatedPoint, type LocatePermission } from '@lilachat/shared';
+import { locateIconFor, type FollowMode, type LocatedPoint, type LocatePermission } from '@lilachat/shared';
 
 /** Street level is enough to tell one side of the road from the other; past it the tiles run out. */
 const ZOOM_MIN = 3;
@@ -44,7 +44,22 @@ function useLocatePermission(current: ReturnType<typeof useCurrentLocation>['cur
  * the APK had none). The location is asked only when the person taps it, and only while in use.
  */
 /** `bottomInset` lifts the buttons over the system bar on a full-screen map (APK brush map, 08/11). */
-export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefObject<CameraRef | null>; bottomInset?: number; /** The surface draws the dot where the phone is. */ onLocated?: (point: LocatedPoint) => void; /** ma02: «Mi ubicación» on its card at the top right, the zoom stays at the foot. */ locateTop?: boolean }) {
+/** «Seguirme» (José 30/12): the same button follows her walk instead of taking one reading. */
+export type FollowControl = { mode: FollowMode; denied: boolean; onTap: () => void };
+
+function FollowButton(props: { follow: FollowControl }) {
+  const colors = useColores();
+  const { mode, denied } = props.follow;
+  const following = mode === 'follow';
+  const label = following ? 'Dejar de seguirme' : 'Seguirme';
+  return (
+    <Pressable testID="mapa-seguirme" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: mode !== 'off' }} onPress={props.follow.onTap} className={`${BUTTON} rounded-xl border ${following ? 'border-primary bg-primary' : mode === 'loose' ? 'border-primary/60' : 'border-outline/20'}`}>
+      {denied ? <LocateOff size={18} color={colors.error} /> : following ? <Navigation size={18} color={colors['on-primary']} fill={colors['on-primary']} /> : <Navigation size={18} color={colors.primary} />}
+    </Pressable>
+  );
+}
+
+export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefObject<CameraRef | null>; bottomInset?: number; /** The surface draws the dot where the phone is. */ onLocated?: (point: LocatedPoint) => void; /** ma02: «Mi ubicación» on its card at the top right, the zoom stays at the foot. */ locateTop?: boolean; /** The work map in the field: «Seguirme» in place of the one reading. */ follow?: FollowControl }) {
   const colors = useColores();
   const [locating, setLocating] = useState(false);
   const { current } = useCurrentLocation(locating);
@@ -78,9 +93,9 @@ export function MapControls(props: { map: RefObject<MapRef | null>; camera: RefO
           <Pressable testID="mapa-acercar" accessibilityLabel="Acercar" onPress={() => void zoomBy(1)} className={`${BUTTON} border-b border-outline/15`}><Plus size={18} color={colors['on-surface']} /></Pressable>
           <Pressable testID="mapa-alejar" accessibilityLabel="Alejar" onPress={() => void zoomBy(-1)} className={BUTTON}><Minus size={18} color={colors['on-surface']} /></Pressable>
         </View>
-        {props.locateTop ? null : locate}
+        {props.follow ? <FollowButton follow={props.follow} /> : props.locateTop ? null : locate}
       </View>
-      {props.locateTop ? locate : null}
+      {props.locateTop && !props.follow ? locate : null}
     </>
   );
 }

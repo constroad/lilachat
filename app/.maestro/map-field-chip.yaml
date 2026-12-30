@@ -1,0 +1,11 @@
+# The chip of «Seguirme» after the runner walked the GPS (José 30/12): `CHIP` is the line it must read (a regex).
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e -e CHIP="Tramo 3 · 1\\+3.*" -e SHOT=campo-tramo-3 app/.maestro/map-field-chip.yaml
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ${CHIP}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${SHOT}

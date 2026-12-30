@@ -12,6 +12,9 @@
  * 4. La API y el socket NUNCA pasan por acá: los datos sin red viven en IndexedDB.
  * 5. La versión nueva espera hasta que la página pide `{ tipo: 'activar' }` («Recargar»).
  * 6. Los avisos push abren el chat; si la app ya está abierta, la enfocan.
+ * 7. The work map's base map kept for the field (José 30/12): the page downloads the zone's tiles and fonts into
+ *    `MAP_CACHE` («Bajar mapa para usar sin señal»); here they answer first. The TileJSON goes to the network first
+ *    and, without signal, the kept one names the release that was stored.
  */
 const VERSION = '__VERSION__';
 const CACHE = `lilachat-${VERSION}`;
@@ -29,6 +32,10 @@ const DRIVE_PICTURES_MAX = 300;
 const DRIVE_PICTURE_MAX_BYTES = 1000000;
 /** `/tema-inicial.js`, `/arranque.js`: one level, outside `/assets/`; never the worker itself. */
 const isShellScript = (path) => /^\/[^/]+\.js$/.test(path) && path !== '/sw.js';
+/** Same name as `offlineMapWeb.ts`; it does not start with `lilachat-`, so a new version keeps it. */
+const MAP_CACHE = 'obrix-mapa-sin-senal';
+const MAP_HOST = 'tiles.openfreemap.org';
+const isTileJson = (url) => url.pathname === '/planet';
 
 /**
  * E2E 12/11: a request waited 48 s for this worker to wake up, and the worker does nothing with it.
@@ -73,6 +80,7 @@ self.addEventListener('fetch', (evento) => {
   if (pedido.method !== 'GET') return;
   if (pedido.destination === 'image' && pedido.url.startsWith(LILA_FILES)) return evento.respondWith(keptLilaPicture(pedido));
   const url = new URL(pedido.url);
+  if (url.hostname === MAP_HOST) return evento.respondWith(mapResource(pedido, url));
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
   // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/stickers/')) return evento.respondWith(primeroLaCache(pedido));
@@ -148,6 +156,17 @@ function isKeepable(respuesta) {
   if (/no-store|private/i.test(respuesta.headers.get('Cache-Control') || '')) return false;
   const size = Number(respuesta.headers.get('Content-Length'));
   return size > 0 && size <= DRIVE_PICTURE_MAX_BYTES;
+}
+
+/** A kept tile or font answers at once; the TileJSON tries the network first. Anything not kept goes to the network. */
+async function mapResource(pedido, url) {
+  const kept = await caches.open(MAP_CACHE).then((cache) => cache.match(pedido.url)).catch(() => undefined);
+  if (!isTileJson(url)) return kept ?? fetch(pedido);
+  try {
+    return await fetch(pedido);
+  } catch {
+    return kept ?? Response.error();
+  }
 }
 
 async function networkThenKept(pedido) {

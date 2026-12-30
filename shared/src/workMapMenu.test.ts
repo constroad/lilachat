@@ -107,3 +107,14 @@ describe('when the units of the Control de pista show', () => {
     expect(isPavingWork({ name: 'Bacheo' })).toBe(false);
   });
 });
+
+describe('mapMoreItems · offline', () => {
+  it('«Bajar mapa para usar sin señal» comes right after the full screen, for everyone, where the map can keep it (José 30/12)', () => {
+    // Act
+    const items = mapMoreItems({ draws: false, edits: false, admin: false, share: true, screen: 'open', offline: true });
+    // Assert
+    expect(items.map((item) => item.key)).toEqual(['share', 'screen', 'offline', 'export', 'open']);
+    expect(items.find((item) => item.key === 'offline')?.label).toBe('Bajar mapa para usar sin señal');
+    expect(mapMoreItems({ draws: false, edits: false, admin: false }).map((item) => item.key)).not.toContain('offline');
+  });
+});

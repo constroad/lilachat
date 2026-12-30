@@ -105,7 +105,17 @@
       "app/src/spaces/clients/workMap/TramoList.tsx": "specs/as-is/obra-chofer-y-tramos.md",
       "web/src/spaces/clients/workMap/tramoLayers.ts": "specs/as-is/obra-chofer-y-tramos.md",
       "web/src/spaces/clients/workMap/TramoList.tsx": "specs/as-is/obra-chofer-y-tramos.md",
-      "shared/src/workMapTramos.ts": "specs/as-is/obra-chofer-y-tramos.md"
+      "shared/src/workMapTramos.ts": "specs/as-is/obra-chofer-y-tramos.md",
+      "shared/src/fieldFollow.ts": "specs/as-is/obra-mapa-campo.md",
+      "shared/src/offlineMapArea.ts": "specs/as-is/obra-mapa-campo.md",
+      "app/src/spaces/clients/workMap/FieldFollow.tsx": "specs/as-is/obra-mapa-campo.md",
+      "app/src/spaces/clients/workMap/useFollowMe.ts": "specs/as-is/obra-mapa-campo.md",
+      "app/src/spaces/clients/workMap/useOfflineMap.ts": "specs/as-is/obra-mapa-campo.md",
+      "app/src/spaces/clients/workMap/OfflineMapSheet.tsx": "specs/as-is/obra-mapa-campo.md",
+      "web/src/spaces/clients/workMap/fieldFollowWeb.tsx": "specs/as-is/obra-mapa-campo.md",
+      "web/src/spaces/clients/workMap/offlineMapWeb.ts": "specs/as-is/obra-mapa-campo.md",
+      "web/src/spaces/clients/workMap/OfflineMapPanel.tsx": "specs/as-is/obra-mapa-campo.md",
+      "web/src/spaces/clients/workMap/keptWorkMap.ts": "specs/as-is/obra-mapa-campo.md"
     }
   }
 }

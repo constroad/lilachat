@@ -1,0 +1,135 @@
+# The work map in the field, part 1 of 2 (José 30/12): with signal, «Más» → «Bajar mapa para usar sin señal» keeps the
+# base map of the work's zone on the phone and says when it is ready. Part 2 (`map-field-follow.yaml`) runs with the
+# phone in airplane mode. The runner `app/e2e/map-field-offline.sh` runs both and walks the GPS along a tramo.
+#
+# Before: `E2E_PLANTA=1 E2E_PLANTA_MAP=<folder outside the repo> npx tsx scripts/e2e-dali.ts` (a real map read from
+# Portal, see `scripts/e2ePlanta.ts`), Metro up, the QA build pointing at it.
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 240000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+# The dev build moves slowly: wait for each screen before typing on it.
+- runFlow:
+    when:
+      visible: "¿Cuál es tu número?"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "input-telefono"
+          timeout: 30000
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - tapOn:
+          id: "btn-continuar"
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# It may open in the personal space: switch to the QA space, whose list holds the client's channel.
+- runFlow:
+    when:
+      notVisible: "CORPORACIÓN QA-PLANTA"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "titulo-espacio"
+          timeout: 60000
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible: "CORPORACIÓN QA-PLANTA"
+    timeout: 60000
+- tapOn: "CORPORACIÓN QA-PLANTA"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-services"
+    timeout: 30000
+# On a tablet the chat opens with its keyboard up: it hides the service under it.
+- runFlow:
+    when:
+      visible: "\\?123"
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "pestana-canal-services"
+- extendedWaitUntil:
+    visible:
+      id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+    timeout: 30000
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-map"
+# The chat's keyboard can stay up over the map (phone, 26/12): it hides the layer's sheet.
+- runFlow:
+    when:
+      visible:
+        id: "com.google.android.inputmethod.latin:id/key_pos_shift"
+    commands:
+      - hideKeyboard
+# The map takes seconds to draw on the emulator.
+- extendedWaitUntil:
+    visible:
+      id: "mapa-capa-hoja"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    id: "mapa-mas"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-sin-senal"
+    timeout: 15000
+- tapOn:
+    id: "mapa-sin-senal"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-sin-senal-hoja"
+    timeout: 15000
+- assertVisible: "Zona de .* km alrededor de la obra.*"
+# The sheet slides in: wait for the button itself before tapping it (E2E 30/12).
+- extendedWaitUntil:
+    visible:
+      id: "mapa-sin-senal-bajar"
+    timeout: 15000
+- tapOn:
+    id: "mapa-sin-senal-bajar"
+- extendedWaitUntil:
+    visible: "Listo para usar sin señal"
+    timeout: 180000
+- assertVisible: ".* MB · bajado el .*|.* KB · bajado el .*"
+- takeScreenshot: campo-mapa-listo
+- tapOn:
+    id: "mapa-sin-senal-cerrar"

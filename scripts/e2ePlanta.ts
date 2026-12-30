@@ -5,6 +5,9 @@
  * without phone), the service's link, and the work map behind that link with two tramos that meet (0+702).
  * Everybody and everything is made up; nothing leaves this machine (`e2eDispatchFetch.mjs` sends Portal here).
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 type Raw = Record<string, unknown>;
 type Post = (path: string, body: unknown, method?: string) => Promise<unknown>;
 
@@ -51,6 +54,21 @@ const WORK_STREETS = {
   stages: STAGES,
 };
 
+/**
+ * `E2E_PLANTA_MAP=<folder>` (José 30/12, the field map with no signal): the service's map is a real one read from
+ * Portal into a folder OUTSIDE the repo — `workStreets.json` (as `loadClientWorkStreets` gives it), and optionally
+ * `marks.json` (the drawings) and `partidas.json` (`[{ _id, description }]`). Nothing of it is committed.
+ */
+const PLANTA_MAP_DIR = process.env.E2E_PLANTA_MAP;
+const readJson = (file: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(path.join(PLANTA_MAP_DIR ?? '', file), 'utf8'));
+  } catch {
+    return undefined;
+  }
+};
+const portalDetail = (): Raw => (PLANTA_MAP_DIR ? { workStreets: readJson('workStreets.json'), workMapMarks: readJson('marks.json') ?? [], partidas: readJson('partidas.json') ?? [] } : { workStreets: WORK_STREETS });
+
 const serviceDetail = (): Raw => ({ service: { id: PLANTA_SERVICE, name: SERVICE_NAME, status: 'in_progress', has_map: true }, orders: [ORDER], dispatches: DISPATCHES, reports: [] });
 const serviceLink = (): Raw => ({ response_type: 'ephemeral', text: 'Enlace del servicio listo.', shareable: false, card: { title: 'Enlace del servicio', link: { label: 'Abrir', url: `https://constroad.com/public/service-report/${LINK_TOKEN}`, style: 'button' } } });
 
@@ -65,7 +83,7 @@ export function plantaAnswer(type: string | undefined, data: Raw | undefined): R
 /** Portal's public detail of the service behind its link (`GET /api/public/client-portal/services/:id?token=`); null otherwise. */
 export function plantaPortalAnswer(url: string | undefined): Raw | null {
   if (!PLANTA_ON || !url?.startsWith(`${CLIENT_PORTAL_PATH}${PLANTA_SERVICE}`)) return null;
-  return new URL(url, 'http://stub').searchParams.get('token') === LINK_TOKEN ? { detail: { workStreets: WORK_STREETS } } : null;
+  return new URL(url, 'http://stub').searchParams.get('token') === LINK_TOKEN ? { detail: portalDetail() } : null;
 }
 
 /** The client's channel as Portal opens it, with its one service. */

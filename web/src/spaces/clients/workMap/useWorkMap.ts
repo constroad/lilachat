@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { afterQuietReload, reloadWorkMap, loadWorkMap, type ChannelLinks, type WorkMap, type WorkMapState } from '@lilachat/shared';
 import { api } from '../../../api';
+import { keepWorkMap, keptWorkMap } from './keptWorkMap';
 
 type ServiceTarget = { kind: 'service'; clientId: string; serviceId: string };
 
@@ -17,12 +18,18 @@ export function useWorkMap(jwt: string, links: ChannelLinks, target: ServiceTarg
   const load = useCallback(async (quiet = false) => {
     turn.current += 1;
     const asked = turn.current;
-    if (!quiet) setState({ kind: 'loading' });
+    // The kept copy first, refreshed behind (lilachat 30/12): a new Portal link takes up to 7 s, and without signal
+    // the PWA waited for that failure before showing anything.
+    const kept = quiet ? null : await keptWorkMap(clientId, serviceId).catch(() => null);
+    if (!quiet && asked === turn.current) setState(kept ?? { kind: 'loading' });
     const read = (link: string) => api<{ map: WorkMap | null }>('/service-work-map', { jwt, body: { link, serviceId } });
     const link = () => latestLinks.current.map({ kind: 'service', clientId, serviceId });
     // After an edit the link on screen is read again: a new one is a new public link in Portal.
-    const next = quiet ? await reloadWorkMap(shown.current, link, read) : await loadWorkMap(link, read);
-    if (asked === turn.current) setState((previous) => (quiet ? afterQuietReload(previous, next) : next));
+    const fresh = quiet ? await reloadWorkMap(shown.current, link, read) : await loadWorkMap(link, read);
+    // Without signal the kept copy is shown, with no link to Portal (José 30/12, like the APK).
+    if (fresh.kind === 'ready') void keepWorkMap(clientId, serviceId, fresh.map).catch(() => undefined);
+    const next = fresh.kind === 'failed' ? kept ?? (await keptWorkMap(clientId, serviceId).catch(() => null)) ?? fresh : fresh;
+    if (asked === turn.current) setState((previous) => (quiet || kept ? afterQuietReload(previous, next) : next));
   }, [jwt, clientId, serviceId]);
   useEffect(() => {
     void load();

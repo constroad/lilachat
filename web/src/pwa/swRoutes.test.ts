@@ -238,6 +238,15 @@ describe('lila pictures of the Drive', () => {
   it('only pictures of lila\'s companies files: a PDF read by the page, or another host, is left alone', () => {
     const worker = pictureWorker(undefined, async () => picture());
     expect(ask(worker.handlers, 'https://lila.constroad.com/files/companies/acme/drive/acta.pdf', '')).toBeUndefined();
-    expect(ask(worker.handlers, 'https://tiles.openfreemap.org/x.png')).toBeUndefined();
+    expect(ask(worker.handlers, 'https://example.org/x.png')).toBeUndefined();
+  });
+
+  it('a tile of the base map answers from the pack kept for no signal (José 30/12), the network when it is not kept', async () => {
+    const cut = pictureWorker(new Response('kept tile'), async () => { throw new TypeError('offline'); });
+    expect(await (await ask(cut.handlers, 'https://tiles.openfreemap.org/planet/20261224/14/4700/8500.pbf', '')!).text()).toBe('kept tile');
+    expect(cut.fetchOf).not.toHaveBeenCalled();
+    expect(cut.opened).toEqual(['obrix-mapa-sin-senal']);
+    const fresh = pictureWorker(undefined, async () => new Response('fresh tile'));
+    expect(await (await ask(fresh.handlers, 'https://tiles.openfreemap.org/planet/20261224/14/4700/8501.pbf', '')!).text()).toBe('fresh tile');
   });
 });

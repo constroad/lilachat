@@ -3,7 +3,8 @@
 # opens «Capas» («Trabajos · Metrados», «Programado»), switches the work off and on, and comes back to «Mapa» from
 # «Planta» with the map drawn at once.
 #
-# Then «Editar» on Tramo 2 and «+ Nuevo tramo» open the street editor (closed unsaved), and «+ Etapa» the stages.
+# Then «Editar» on Tramo 2 and «+ Nuevo tramo» open the street editor (closed unsaved; the new one draws from two
+# Google Maps links), and «+ Etapa» the stages.
 #
 # Before: `E2E_PLANTA=1 E2E_PLANTA_STAGES=1` harness, Metro up, the QA build pointing at it.
 #
@@ -193,6 +194,23 @@ appId: ${APP_ID}
       id: "editor-calle-nombre"
     timeout: 10000
 - takeScreenshot: tramo-nuevo
+# «Pegar enlaces de Google Maps»: two long links on Tramo 2's axis; the map reads the roads under them and the line
+# follows the map's road, or stays straight with its note. No hideKeyboard: its BACK would close the empty editor.
+- tapOn:
+    id: "editor-enlaces-abrir"
+- tapOn:
+    id: "editor-enlace-inicio"
+- inputText: "https://www.google.com/maps/@-11.5610,-77.233563,18z"
+- tapOn:
+    id: "editor-enlace-fin"
+- inputText: "https://www.google.com/maps/@-11.5660,-77.233563,18z"
+- tapOn:
+    id: "editor-enlaces-ubicar"
+- extendedWaitUntil:
+    visible:
+      id: "editor-enlaces-nota"
+    timeout: 15000
+- takeScreenshot: tramo-enlaces
 - tapOn:
     id: "editor-calle-cancelar"
 - tapOn:

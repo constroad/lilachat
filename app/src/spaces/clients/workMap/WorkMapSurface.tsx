@@ -10,7 +10,7 @@ import { MARK_IMAGES } from './markImages';
 import type { FollowFix } from './useFollowMe';
 import { useWorkMapStyle } from './useOfflineMap';
 import { useTema } from '../../../ui/tema';
-import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint, type MapStyle, type WorkMapStreet } from '@lilachat/shared';
+import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint, type MapStyle, type WorkMapStreet, linkEndsFrame, type RoadProbe } from '@lilachat/shared';
 
 const LINE_ENDS = { 'line-cap': 'round', 'line-join': 'round' } as const;
 /** Our lines under the street names (José 28/11: «el nombre de la calle siempre por encima»). */
@@ -66,6 +66,25 @@ async function roadsAt(map: MapRef | null, tiles: VectorSourceRef | null, point:
 }
 
 const NO_HANDLES: StreetHandle[] = [];
+/** The native map gives no «idle» to wait on: the jump and the tiles get this long before the roads are read. */
+const PROBE_SETTLE_MS = 2000;
+
+/** «Pegar enlaces» (José 30/12): frames the pasted points, then reads the roads under each, as a tap would. */
+function useRoadProbe(map: RefObject<MapRef | null>, tiles: RefObject<VectorSourceRef | null>, camera: RefObject<CameraRef | null>, probe: RoadProbe | null | undefined) {
+  useEffect(() => {
+    if (!probe?.points.length) return undefined;
+    let live = true;
+    const frame = linkEndsFrame(probe.points[0]!, probe.points.at(-1)!);
+    camera.current?.fitBounds([...frame[0], ...frame[1]], { padding: EDGE, duration: 0 });
+    const read = async (point: WorkMapPoint): Promise<TapFeatures> => {
+      const none = { underFinger: [], nearby: [], tap: point };
+      const at = await map.current?.project([point.lng, point.lat]).catch(() => null);
+      return at ? roadsAt(map.current, tiles.current, at, point).catch(() => none) : none;
+    };
+    const timer = setTimeout(() => void Promise.all(probe.points.map(read)).then((roads) => { if (live) probe.onRoads(roads); }), PROBE_SETTLE_MS);
+    return () => { live = false; clearTimeout(timer); };
+  }, [map, tiles, camera, probe]);
+}
 
 /** A draggable end of a picked street (José 08/11): a ring with its chainage under it. */
 function EndHandle(props: { handle: StreetHandle; onDrop?: (handle: StreetEnd, point: WorkMapPoint) => void }) {
@@ -186,7 +205,7 @@ function PinSources(props: { pins?: DischargePin[]; onPin?: (id: string) => void
 }
 
 /** `onTap` draws a street (o-02): each tap is a bend. `near` frames where the phone is when there is nothing drawn yet. */
-export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; near?: WorkMapPoint | null; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: (handle: StreetEnd, point: WorkMapPoint) => void; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Room for the system bar under a full-screen map. */ controlsInset?: number; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** A tap on a drawing or an observation: its card. */ onPick?: (pick: MapPick) => void; /** Where the map opens when a list item opened it. */ startAt?: WorkMapPoint | null; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFix | null) => ReactNode }) {
+export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; near?: WorkMapPoint | null; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: (handle: StreetEnd, point: WorkMapPoint) => void; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Room for the system bar under a full-screen map. */ controlsInset?: number; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** A tap on a drawing or an observation: its card. */ onPick?: (pick: MapPick) => void; /** Where the map opens when a list item opened it. */ startAt?: WorkMapPoint | null; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFix | null) => ReactNode; /** «Pegar enlaces»: the roads under these points, read once the map shows them. */ probe?: RoadProbe | null }) {
   const { view, moves } = props;
   const map = useRef<MapRef>(null);
   const tiles = useRef<VectorSourceRef>(null);
@@ -214,6 +233,7 @@ export function WorkMapSurface(props: { view: WorkMapView; moves: boolean; /** T
   useEffect(() => {
     if (props.frame) camera.current?.fitBounds([...props.frame[0], ...props.frame[1]], { padding: EDGE, duration: 600 });
   }, [props.frame]);
+  useRoadProbe(map, tiles, camera, props.probe);
   const press = async (lngLat: [number, number], point: [number, number]) => {
     const tap = { lat: lngLat[1], lng: lngLat[0] };
     const [roads, zoom] = await Promise.all([roadsAt(map.current, tiles.current, point, tap).catch(() => ({ underFinger: [], nearby: [], tap })), map.current?.getZoom().catch(() => undefined)]);

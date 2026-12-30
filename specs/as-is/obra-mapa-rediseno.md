@@ -107,6 +107,19 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   tramo.»; al guardar manda a Portal solo lo cambiado (`work_street` con `street_id`: nombre, línea o ancho →
   `guardar_calle_de_obra` con `calleId`) y responde «Tramo actualizado. Ya se ve así en el mapa.».
 - «+ Nuevo tramo» cierra la lista de tramos (`mapa-tramo-nuevo`): abre el editor vacío, el de «Una sola calle».
+- «Pegar enlaces de Google Maps» (`editor-enlaces-abrir`), bajo «Busca un lugar» mientras el editor está vacío y no
+  camina con GPS: «Enlace del inicio» y «Enlace del fin» (`editor-enlace-inicio|fin`, cada uno con «Pegar» del
+  portapapeles) y «Ubicar en el mapa» (`editor-enlaces-ubicar`). Un enlace largo se lee en el teléfono; uno corto
+  (`maps.app.goo.gl`) lo abre el server (`/places`). Avisa «Inicio: …» o «Fin: …» si un enlace no trae punto, y si
+  los dos son el mismo punto o están a más de 5 km (`editor-enlaces-problema`). Con los dos, el mapa se encuadra en
+  ellos y lee las calles bajo cada punto como si fueran toques (`probe`: web al quedar quieto el mapa, APK a los 2 s):
+  sale la calle del mapa entre ambos, en «Tocar la calle», con su nombre y «La línea sigue la calle del mapa…»; si
+  ahí no hay calle del mapa, queda en línea recta «A mano» con los dos aros y su aviso (`editor-enlaces-nota`).
+  Motor `shared/src/streetLinks.ts` (+ test, 7): `linkPointOf`, `linkEndsProblem`, `linkEndsFrame`,
+  `streetFromLinkEnds`, `RoadProbe`. No usa el OSRM de Portal: lo pega a la vía la calle del mapa base.
+  Web E2E 30/12 (Chrome 412 px, mapa COPSAC del arnés): dos enlaces largos sobre un tramo curvo dieron «Tocar la
+  calle», 342 m siguiendo las curvas, inicio y fin en el orden pegado. Falta: que «+ Nuevo tramo» con una etapa
+  elegida traiga esa etapa puesta (hoy «Sin etapa»).
 - En la web el editor ocupa la pantalla del tablero: la etapa y el tramo elegidos los guarda el panel
   (`ServiceMapWeb`) y siguen ahí al volver. En el APK el editor va encima y el tablero no se desmonta.
 - Motor `shared/src/streetEdit.ts` (+ test, 6): `streetDraftOf`, `streetEditProblem`, `streetRequestOf`,
@@ -115,8 +128,7 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
 
 ## Falta (orden de trabajo)
 
-1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos; aún no hay
+1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos (enlaces
+   incluidos); en la web, los enlaces sobre el mapa real. Aún no hay
    flujo para «Recorrido» ni para los 4 pasos de «Registrar avance».
-2. En el editor de tramo, fijar inicio y fin con un enlace de Google Maps (hoy el lugar encontrado solo centra el
-   mapa).
-3. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).
+2. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).

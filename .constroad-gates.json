@@ -119,7 +119,9 @@
       "web/src/spaces/clients/workMap/markGlyphsWeb.ts": "specs/as-is/obra-mapa-rediseno.md",
       "scripts/mark-glyphs.mts": "specs/as-is/obra-mapa-rediseno.md",
       "app/src/spaces/clients/workMap/": "specs/as-is/obra-mapa-rediseno.md",
-      "web/src/spaces/clients/workMap/": "specs/as-is/obra-mapa-rediseno.md"
+      "web/src/spaces/clients/workMap/": "specs/as-is/obra-mapa-rediseno.md",
+      "app/src/spaces/clients/ServiceMapPanel.tsx": "specs/as-is/obra-mapa-rediseno.md",
+      "web/src/spaces/clients/ServiceMapWeb.tsx": "specs/as-is/obra-mapa-rediseno.md"
     }
   }
 }

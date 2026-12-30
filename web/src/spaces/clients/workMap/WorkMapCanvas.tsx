@@ -7,7 +7,7 @@ import { useDarkClass } from '../../../ui/useDarkClass';
 import { addLocateControl, addMyLocationLayers, addStreetNameLayers, foldAttribution, useStreetLabels } from './workMapLabels';
 import { addTramoEndLayers, addTramoFocusLayer, useTramoData } from './tramoLayers';
 import { addFollowLayers, useFieldFollowWeb, type FollowFixWeb } from './fieldFollowWeb';
-import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapStreet, type WorkMapView } from '@lilachat/shared';
+import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapStreet, type WorkMapView, linkEndsFrame, type RoadProbe } from '@lilachat/shared';
 import { addMarkGlyphs } from './markGlyphsWeb';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -168,10 +168,10 @@ const isCoarsePointer = (): boolean => typeof window !== 'undefined' && window.m
  * The roads at a tap (audit 07/11): what is drawn under the finger, and the named roads of the
  * loaded tiles, where the name always is (labels are drawn only every few blocks).
  */
-function roadsAt(map: maplibregl.Map, event: maplibregl.MapMouseEvent): TapFeatures {
+function roadsAt(map: maplibregl.Map, at: maplibregl.Point, tap: WorkMapPoint): TapFeatures {
   const style = map.getStyle();
   const layers = (style?.layers ?? []).filter((layer) => ROAD_SOURCE_LAYERS.includes((layer as { 'source-layer'?: string })['source-layer'] ?? '')).map((layer) => layer.id);
-  const underFinger = layers.length ? (map.queryRenderedFeatures(tapBox(event.point, tapTolerancePx(isCoarsePointer())), { layers }) as unknown as BasemapFeatureLike[]) : [];
+  const underFinger = layers.length ? (map.queryRenderedFeatures(tapBox(at, tapTolerancePx(isCoarsePointer())), { layers }) as unknown as BasemapFeatureLike[]) : [];
   const vectorSources = Object.entries(style?.sources ?? {}).filter(([, source]) => source.type === 'vector').map(([id]) => id);
   const nearby = vectorSources.flatMap((id) => {
     try {
@@ -181,7 +181,28 @@ function roadsAt(map: maplibregl.Map, event: maplibregl.MapMouseEvent): TapFeatu
       return [];
     }
   });
-  return { underFinger, nearby, tap: { lat: event.lngLat.lat, lng: event.lngLat.lng } };
+  return { underFinger, nearby, tap };
+}
+
+const PROBE_WAIT_MS = 4000;
+
+/** «Pegar enlaces» (José 30/12): frames the pasted points, and once the tiles are drawn reads the roads under each, as a tap would. */
+function useRoadProbe(map: maplibregl.Map | null, ready: boolean, probe: RoadProbe | null | undefined) {
+  useEffect(() => {
+    if (!map || !ready || !probe?.points.length) return undefined;
+    const [first, last] = [probe.points[0]!, probe.points.at(-1)!];
+    let done = false;
+    const read = () => {
+      if (done) return;
+      done = true;
+      probe.onRoads(probe.points.map((point) => roadsAt(map, map.project([point.lng, point.lat]), point)));
+    };
+    // Tiles that never finish (no signal) still read what is drawn.
+    const late = setTimeout(read, PROBE_WAIT_MS);
+    map.once('idle', read);
+    map.fitBounds(linkEndsFrame(first, last), { ...FIT, duration: 0, maxZoom: PLACE_ZOOM });
+    return () => { done = true; clearTimeout(late); map.off('idle', read); };
+  }, [map, ready, probe]);
 }
 
 /** Lifts MapLibre's bottom-right controls by `inset` px, over whatever covers the foot of the map. */
@@ -242,7 +263,7 @@ function useLineData(map: maplibregl.Map | null, ready: boolean, props: { stretc
   useObservationData(map, ready, props.observations);
 }
 
-export default function WorkMapCanvas(props: { view: WorkMapView; expanded: boolean; /** The phone's sheet height: the zoom and «Mi ubicación» rise above it (José 28/11). */ controlsInset?: number; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: HandleDrop; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** The drawing or observation whose card stays open. */ selected?: MapPick | null; onSelect?: (pick: MapPick | null) => void; /** A thumbnail of a card: the photo full size. */ onCardPhoto?: (photo: ViewableFile, all: ViewableFile[]) => void; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFixWeb | null) => ReactNode }) {
+export default function WorkMapCanvas(props: { view: WorkMapView; expanded: boolean; /** The phone's sheet height: the zoom and «Mi ubicación» rise above it (José 28/11). */ controlsInset?: number; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: HandleDrop; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** The drawing or observation whose card stays open. */ selected?: MapPick | null; onSelect?: (pick: MapPick | null) => void; /** A thumbnail of a card: the photo full size. */ onCardPhoto?: (photo: ViewableFile, all: ViewableFile[]) => void; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFixWeb | null) => ReactNode; /** «Pegar enlaces»: the roads under these points, read once the map shows them. */ probe?: RoadProbe | null }) {
   const { view, expanded } = props;
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -262,7 +283,7 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
     foldAttribution(created);
     // The field map follows her instead (`useFieldFollowWeb`); the others take one reading.
     if (!following.current) addLocateControl(created, marking.current);
-    created.on('click', (event) => onTap.current?.({ lat: event.lngLat.lat, lng: event.lngLat.lng }, roadsAt(created, event), created.getZoom()));
+    created.on('click', (event) => onTap.current?.({ lat: event.lngLat.lat, lng: event.lngLat.lng }, roadsAt(created, event.point, { lat: event.lngLat.lat, lng: event.lngLat.lng }), created.getZoom()));
     created.on('load', () => {
       addWorkLayers(created);
       setReady(true);
@@ -291,6 +312,7 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   }, [expanded]);
 
   useCameraMoves(map.current, ready, props.focus, props.frame);
+  useRoadProbe(map.current, ready, props.probe);
   useControlsInset(holder.current, props.controlsInset ?? 0);
 
   useLineData(map.current, ready, props);

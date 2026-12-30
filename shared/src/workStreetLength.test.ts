@@ -3,6 +3,7 @@ import { workMapOf, workMapView, type WorkMap } from './workMap.js';
 import { avanceTargetOf } from './workAvanceMode.js';
 import { recordSummary } from './workProgressRecord.js';
 import { layerSummaryOf } from './workLayerSummary.js';
+import { layerPercentOf } from './workLayerPercent.js';
 
 /**
  * Emulator QA 28/11 (Jirón Los Naranjos): the layer's sheet said 239 m, the street card and the forms
@@ -91,5 +92,32 @@ describe('a stretch short of its street (Av. El Sol, 276 m)', () => {
 
   it('the map\'s work percent keeps Portal\'s stretches (workMapPortalParity)', () => {
     expect(workMapView(elSol([{ _id: 'c1', fromM: 0, toM: 260 }])).percent).toBe(21.2);
+  });
+});
+
+/**
+ * José 30/12: «en el tab mapa la imprimación no se muestra en 100 %». The stretch ran to 0+260 of a
+ * 276 m street and the priming was done to 0+260: Portal says 100 %, the map measured 260 of 276 (94 %),
+ * because the stretch is taken up to the street's end and the progress was not.
+ */
+describe('a work done to the end of its stretch (José 30/12)', () => {
+  const doneTo = (toM: number) => ({ ...elSol([{ _id: 'c1', fromM: 0, toM: 260 }]), progress: [{ streetId: 'sol', workId: 'imp', fromM: 0, toM, date: '2026-12-20', rework: false }] });
+
+  it('reads 100 % when the progress reaches the stretch end', () => {
+    // Act
+    const percent = layerPercentOf(doneTo(260), 'imp');
+    // Assert
+    expect(percent).toBe(100);
+    expect(layerSummaryOf(doneTo(260), 'imp', null)?.streets[0]).toMatchObject({ percent: 100, amount: '276 de 276 m' });
+  });
+  it('a progress a few centimetres short of the stretch end also counts it whole', () => {
+    expect(layerPercentOf(doneTo(259.7), 'imp')).toBe(100);
+  });
+  it('a progress short of the stretch end keeps its own metres', () => {
+    expect(layerPercentOf(doneTo(200), 'imp')).toBe(72);
+  });
+  it('rework never fills the stretch', () => {
+    const map = { ...doneTo(260), progress: [{ streetId: 'sol', workId: 'imp', fromM: 0, toM: 260, date: '2026-12-20', rework: true }] };
+    expect(layerPercentOf(map, 'imp')).toBe(0);
   });
 });

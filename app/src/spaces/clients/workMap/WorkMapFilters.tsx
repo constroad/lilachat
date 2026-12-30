@@ -8,11 +8,11 @@ import { KICKER } from './WorkMapPanel';
 import { MAP_SHADOW } from './MapFloating';
 
 type FilterProps = { map: WorkMap; view: WorkMapView; filter: WorkMapFilter; onFilter: (filter: WorkMapFilter) => void };
-type Choice = { testID: string; label: string; on: boolean; pick: () => void; color?: string | null };
+export type Choice = { testID: string; label: string; on: boolean; pick: () => void; color?: string | null };
 
 const FLOATING = 'h-11 flex-row items-center gap-1.5 rounded-full border border-outline/15 bg-surface px-3.5';
 
-function ChoiceSheet(props: { title: string; open: boolean; onClose: () => void; choices: Choice[] }) {
+export function ChoiceSheet(props: { title: string; open: boolean; onClose: () => void; choices: Choice[] }) {
   const colors = useColores();
   return (
     <Sheet visible={props.open} onClose={props.onClose} className="px-4 pt-2">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { ExternalLink, FilePlus } from 'lucide-react-native';
-import { LIFTING_TYPE, AREA_TYPE, savedAnswerLine, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, isObservationType, CLIENT_SERVICE_STATUS_LABELS, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, portalMapTabUrl, type ChannelLinks, type DetailTabKey, type ServiceAskResult, type ServiceTabItem, type ServiceTabKey, type ServiceDetail, type ShownServiceAnswer, type SpaceClientService } from '@lilachat/shared';
+import { withLiveProgress, LIFTING_TYPE, AREA_TYPE, savedAnswerLine, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, isObservationType, CLIENT_SERVICE_STATUS_LABELS, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, portalMapTabUrl, type ChannelLinks, type DetailTabKey, type ServiceAskResult, type ServiceTabItem, type ServiceTabKey, type ServiceDetail, type ShownServiceAnswer, type SpaceClientService } from '@lilachat/shared';
 import { SiteStagesPanel } from './stages/SiteStagesPanel';
 import { StageEndsSlot } from './stages/stageEndsSlot';
 import { useColores } from '../../ui/tema';
@@ -264,7 +264,7 @@ function ServiceRecordsDetail(props: ServiceDetailProps) {
   );
   return (
     <ServiceScopeContext.Provider value={scope}>
-      <ServiceShell service={props.service} clientName={props.clientName} compact={props.compact ?? true} slim={mapOpen} tabs={tabs} tab={tab} onTab={setTab} onBack={props.onBack} onShare={share.onShare} portalUrl={portalUrl}>
+      <ServiceShell service={withLiveProgress(props.service, answer?.ok ? answer.value.service.progress : undefined)} clientName={props.clientName} compact={props.compact ?? true} slim={mapOpen} tabs={tabs} tab={tab} onTab={setTab} onBack={props.onBack} onShare={share.onShare} portalUrl={portalUrl}>
         {mapOpen ? <View testID="detalle-cuerpo" className="flex-1"><SavedCopyLine answer={answer} onRetry={askAgain} /><FieldQueueStrip serviceId={props.service.id} />{body}{extras}</View> : (
           <ScrollView testID="detalle-cuerpo" keyboardShouldPersistTaps="handled" contentContainerStyle={BODY}><SavedCopyLine answer={answer} onRetry={askAgain} /><FieldQueueStrip serviceId={props.service.id} />{body}{extras}</ScrollView>
         )}

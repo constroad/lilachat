@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { channelTabsFor, checklistHoldsPending, SERVICE_SEGMENTS, serviceHeadLine, serviceSegmentsOf, serviceSlimLine, serviceTakesScreen, SHELL_WIDE_MIN_PX } from './serviceShell.js';
+import { channelTabsFor, checklistHoldsPending, SERVICE_SEGMENTS, serviceHeadLine, serviceSegmentsOf, serviceSlimLine, serviceTakesScreen, withLiveProgress, SHELL_WIDE_MIN_PX } from './serviceShell.js';
 
 describe('serviceTakesScreen', () => {
   it('takes the screen on a phone and keeps the channel tabs from a tablet up', () => {
@@ -70,3 +70,13 @@ describe('serviceSegmentsOf', () => {
   });
 });
 
+describe('withLiveProgress', () => {
+  it('the detail Portal answered now wins over the channel record (José 30/12: Aucallama said 58 %, Portal 95 %)', () => {
+    expect(withLiveProgress({ id: 's1', progress: 58 }, 95)).toEqual({ id: 's1', progress: 95 });
+  });
+  it('keeps the record while the detail has no figure, and the same object when nothing changes', () => {
+    const service = { id: 's1', progress: 58 };
+    expect(withLiveProgress(service, undefined)).toBe(service);
+    expect(withLiveProgress(service, 58)).toBe(service);
+  });
+});

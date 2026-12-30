@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { X } from 'lucide-react-native';
-import { addPhotoToProgress, reloadAfterPhotoAdd, definedStreetIdsOf, isShortSheet, expandLayerSheet, initialMapSheet, layerMapLinesOf, sheetForLayerPick, toggleLayersSheet, type LayerStreetSummary, type MapSheet, activeLayerOf, limaDayKey, workMapWorkFilter, viewWithLayers, visibleMarks, visibleObservations, type WorkMapMark, type WorkMapObservation, mapCardOf, mapPickAnchor, mapPickOnMap, type MapPick, type WorkMapPoint, visibleStationMarks, progressTargetOf, type Brush, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, unitPinsOfDay, withMediaBounds, withPendingOf, approvingMapSend, approvingProgressSend, showsUnitPins, type MapMoreKey, stretchLinesOf, suggestDischarges, workMapStageGroups, workMapView, type DischargePin, type StationMark, type StretchRange, type UnitDischarge, type MapPhoto, type ManualProgressDraft, type WorkMapLine, type WorkMap, type WorkMapFilter, type WorkMapView } from '@lilachat/shared';
+import { isLayerOn, layerPillDotsOf, observationsOfShown, pinsNearStreets, shownStreetsOf, addPhotoToProgress, reloadAfterPhotoAdd, definedStreetIdsOf, isShortSheet, expandLayerSheet, initialMapSheet, layerMapLinesOf, sheetForLayerPick, toggleLayersSheet, type LayerStreetSummary, type MapSheet, activeLayerOf, limaDayKey, workMapWorkFilter, viewWithLayers, visibleMarks, visibleObservations, type WorkMapMark, type WorkMapObservation, mapCardOf, mapPickAnchor, mapPickOnMap, type MapPick, type WorkMapPoint, visibleStationMarks, progressTargetOf, type Brush, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, unitPinsOfDay, withMediaBounds, withPendingOf, approvingMapSend, approvingProgressSend, showsUnitPins, type MapMoreKey, stretchLinesOf, suggestDischarges, workMapStageGroups, workMapView, type DischargePin, type StationMark, type StretchRange, type UnitDischarge, type MapPhoto, type ManualProgressDraft, type WorkMapLine, type WorkMap, type WorkMapFilter, type WorkMapView } from '@lilachat/shared';
 import { Modal } from '../../../ui/Modal';
 import { useColores } from '../../../ui/tema';
 import { useMargenes } from '../../../ui/useMargenes';
@@ -33,6 +33,7 @@ import { ServiceCroquisScreen } from './ServiceCroquis';
 import { AvanceMode } from './AvanceMode';
 import { NewLayerSheet } from './NewLayer';
 import { LayerChips } from './LayerChips';
+import { hasStagePickers, MapStageEmptyNote, MapStagePickers } from './MapStagePickers';
 import { LayerSheet, RecordLayerButton } from './LayerSheet';
 import { MapTramosContext, useMapTramos } from './TramoLayers';
 import { useDisposicion } from '../../../ui/useDisposicion';
@@ -118,25 +119,26 @@ function useDischarges(map: WorkMap, discharges: UnitDischarge[], day: string, d
 
 type BoardProps = { /** «Levantar» on an open observation (José 27/11). */ onLift?: (row: LiftRow) => void; map: WorkMap; pageUrl: string; title: string; serviceId: string; /** The service's state beside «Avance de la obra». */ badge?: ReactNode; discharges?: UnitDischarge[]; /** Field photos with their place: the «Fotos» layer (José 08/11). */ mapPhotos?: MapPhoto[]; send?: ProgressSend; /** «Una sola calle» (o-02). */ onDraw?: () => void; /** «Marcar calles» (ma02). */ onArea?: () => void; /** «Borrar calle»: anyone, logical (José 07/11). */ deleteStreet?: StreetDeleteSend; /** Stretches, stages and works (o-03 to o-05). */ editMap?: MapEditSend; /** A space admin: «Borrados» and «Restaurar» (José 07/11). */ admin?: boolean; /** Photos of «Registrar avance» (o-06). */ uploadPhoto?: ManualPhotoUpload<PhotoAsset>; /** KMZ or KML for «Importar» (o-12). */ uploadTrace?: TraceUpload<TraceFile>; /** «Incluir en el informe» as Portal has it. */ mapInReport?: ServiceMapInReport; /** What the last save answered, over the map. */ notice?: string | null; /** Reads the map again (after «Editar croquis»). */ reload?: () => void };
 
-type FloatingProps = { /** The strip of layers (ma01). */ layerChips: ReactNode; notice?: string | null; layersOpen: boolean; onLayers: () => void; onMore: (key: MapMoreKey) => void; draws: boolean; edits: boolean; admin: boolean; /** «Registrar avance» in «Más» only when no layer sheet carries it. */ record: boolean };
+type FloatingProps = { /** The strip of layers (ma01). */ layerChips: ReactNode; /** The stage chips and the tramo select, when the work has them. */ stagePickers: ReactNode | null; /** «X aún sin tramos en el mapa». */ stageNote: ReactNode; notice?: string | null; layersOpen: boolean; onLayers: () => void; /** The works switched on, as dots on «Capas». */ dots: readonly string[]; onMore: (key: MapMoreKey) => void; draws: boolean; edits: boolean; admin: boolean; /** «Registrar avance» in «Más» only when no layer sheet carries it. */ record: boolean };
 
 /**
- * The top of the map (design ma01, José 28/11): ONE row of compact layer chips with «Más» beside
- * it, and the floating «Capas» under «Más». The cut, the work, the days and the legend live in
- * «Capas y leyenda»; «Editar croquis» and «Modo avance» in «Más». Nothing floats at the foot.
+ * The top of the map (José 30/12, as Portal's client link): ONE toolbar with the stage chips and the tramo
+ * select, the «Capas» pill and «Más»; under it the strip of layers (ma01) when the stages took the toolbar.
+ * Without stages the strip of layers goes in the toolbar. The cut, the work and the legend live in «Capas».
  */
 function MapTop(props: FloatingProps) {
+  const strip = props.stagePickers ?? props.layerChips;
   return (
     <View pointerEvents="box-none" className="absolute inset-x-0 top-3 gap-2">
-      {/* The strip takes only the width left of «Más» and clips there, so every chip scrolls clear of it (E2E 28/11). */}
-      <View pointerEvents="box-none" className="flex-row items-center pr-3">
-        <View pointerEvents="box-none" style={STRIP_BESIDE_MORE}>{props.layerChips}</View>
+      {/* The strip takes only the width left of «Capas» and «Más» and clips there (E2E 28/11). */}
+      <View pointerEvents="box-none" className="flex-row items-center gap-2 pr-3">
+        <View pointerEvents="box-none" style={STRIP_BESIDE_MORE}>{strip}</View>
+        <LayersButton open={props.layersOpen} onToggle={props.onLayers} dots={props.dots} />
         <MapMoreMenu onPick={props.onMore} draws={props.draws} edits={props.edits} admin={props.admin} share screen="open" fieldTools record={props.record} />
       </View>
-      <View pointerEvents="box-none" className="flex-row items-start justify-between gap-2 px-3">
-        {props.notice ? <Text testID="mapa-aviso" accessibilityRole="alert" className="min-w-0 flex-1 self-start rounded-xl border border-primary/30 bg-surface px-3 py-2 text-[14px] font-semibold text-on-surface" style={MAP_SHADOW}>{props.notice}</Text> : <View className="flex-1" />}
-        <LayersButton open={props.layersOpen} onToggle={props.onLayers} />
-      </View>
+      {props.stagePickers ? <View pointerEvents="box-none">{props.layerChips}</View> : null}
+      {props.stageNote}
+      {props.notice ? <Text testID="mapa-aviso" accessibilityRole="alert" className="mx-3 self-start rounded-xl border border-primary/30 bg-surface px-3 py-2 text-[14px] font-semibold text-on-surface" style={MAP_SHADOW}>{props.notice}</Text> : null}
     </View>
   );
 }
@@ -176,6 +178,8 @@ export function WorkMapBoard(props: BoardProps) {
   const [chosenLayer, setChosenLayer] = useState<string | null>(null);
   // The work picked in the map's select is the active layer too, so the sheet and the map agree.
   const layer = useMemo(() => activeLayerOf(map, byApprove.list, filter.workId ?? chosenLayer, limaDayKey(new Date()), filter), [map, byApprove.list, filter, chosenLayer]);
+  // A new stage or tramo: the picked tramo of the sheet goes (it may not be in sight any more).
+  const pickFilter = (next: WorkMapFilter) => { tramos.clear(); setFilter(next); };
   const pickLayer = (id: string) => { tramos.clear(); setChosenLayer(id); setSheet(sheetForLayerPick); if (filter.workId) setFilter(workMapWorkFilter(filter, id)); };
   const { amplia } = useDisposicion();
   const [avance, setAvance] = useState<{ workId: string | null } | null>(null);
@@ -188,22 +192,27 @@ export function WorkMapBoard(props: BoardProps) {
   const mapDays = useMapDays(props.mapPhotos ?? NO_MAP_PHOTOS, props.discharges ?? NO_DISCHARGES);
   const pista = useDischarges(map, props.discharges ?? NO_DISCHARGES, mapDays.day, mapDays.days);
   // The units' numbers, plates and stretches only under the paving work (José 09/11).
-  const units = showsUnitPins(map, filter);
-  const unitPins = units ? pista.pins : NO_UNIT_PINS;
+  const mapLayers = useMapLayers();
+  // José 30/12 (as Portal): a stage, then a tramo, cut the observations, the photos and the units to their streets.
+  const shown = useMemo(() => shownStreetsOf(map, filter), [map, filter]);
+  const units = showsUnitPins(map, filter) && isLayerOn(mapLayers.layers, 'field', 'units');
+  const unitPins = useMemo(() => (units ? [...pinsNearStreets(pista.pins, shown)] : NO_UNIT_PINS), [units, pista.pins, shown]);
   const photos = usePhotoLayer(map, mapDays.photos, mapDays.days);
+  const photoPins = useMemo(() => [...pinsNearStreets(photos.pins, shown)], [photos.pins, shown]);
   const stretches = units ? pista.stretches : NO_LINES;
   const picks = useMapPick(map, () => setWide(true), props.onLift);
-  const mapLayers = useMapLayers();
-  const drawn = useMemo(() => ({ view: viewWithLayers(view, mapLayers.layers), marks: visibleMarks(map.marks ?? NO_MARKS, mapLayers.layers), observations: visibleObservations(map.observations ?? NO_OBSERVATIONS, mapLayers.layers) }), [view, map, mapLayers.layers]);
+  const drawn = useMemo(() => ({ view: viewWithLayers(view, mapLayers.layers), marks: visibleMarks(map.marks ?? NO_MARKS, mapLayers.layers), observations: visibleObservations(observationsOfShown(map.observations ?? NO_OBSERVATIONS, shown), mapLayers.layers) }), [view, map, mapLayers.layers, shown]);
   const lines = useMemo(() => layerMapLinesOf({ map, view: drawn.view, filter, workId: layer.workId, rows: layer.summary?.streets ?? NO_ROWS, hidden: Boolean(layer.workId && mapLayers.layers.works.includes(layer.workId)) }), [map, drawn.view, filter, layer, mapLayers.layers]);
-  const layered = useMemo(() => ({ ...drawn.view, planned: lines.planned, done: lines.done }), [drawn.view, lines]);
+  // «Programado» off leaves only what is done (Portal's field layer).
+  const planned = isLayerOn(mapLayers.layers, 'field', 'planned');
+  const layered = useMemo(() => ({ ...drawn.view, planned: planned ? lines.planned : NO_LINES, done: lines.done }), [drawn.view, lines, planned]);
   // José 26/12 (pm-04/pm-05): where each tramo starts and ends; the one picked in the sheet, zoomed in.
   const shownIds = useMemo(() => view.streets.map((street) => street.id), [view]);
   const tramos = useMapTramos(map.streets, shownIds, layer.summary?.streets);
   const surfaceTramos = useMemo(() => ({ ...tramos.map, sheetPx: amplia ? 0 : sheetHeight }), [tramos.map, amplia, sheetHeight]);
   // «Hasta hoy», the work and the days moved here from the top of the map (José 28/11), with the legend.
   const controls = <View className="gap-3 pt-1"><WorkMapFilters map={map} view={view} filter={filter} onFilter={setFilter} /><MapDayChips options={mapDays.options} day={mapDays.day} onDay={mapDays.setDay} /><WorkMapLegend view={view} defined={definedStreetIdsOf(map).size} /></View>;
-  const layersNode = <MapLayersPanel map={map} view={view} filter={filter} onFilter={setFilter} layers={mapLayers.layers} onToggle={mapLayers.toggle} controls={controls} photos={photos.available ? { count: photos.count, shown: photos.shown, onToggle: () => photos.setShown(!photos.shown), reports: photos.reports, onToggleReport: photos.toggleReport } : undefined} />;
+  const layersNode = <MapLayersPanel map={map} view={view} filter={filter} units={showsUnitPins(map, filter) ? pista.pins.length : 0} layers={mapLayers.layers} onToggle={mapLayers.toggle} controls={controls} photos={photos.available ? { count: photos.count, shown: photos.shown, onToggle: () => photos.setShown(!photos.shown), reports: photos.reports, onToggleReport: photos.toggleReport } : undefined} />;
   const closeFull = () => { setWide(false); picks.clearStart(); picks.close(); };
   const discharges = pista.suggestion.units.length ? <WorkMapDischarges map={map} serviceId={props.serviceId} suggestion={pista.suggestion} send={progressSend} ranges={pista.ranges} onRange={pista.onRange} /> : null;
   const primeCoat = editMap && props.mapPhotos?.length ? <PrimeCoatSuggestions map={map} photos={props.mapPhotos} onRecord={(id, draft) => openStreet(id, true, draft)} /> : null;
@@ -250,18 +259,18 @@ export function WorkMapBoard(props: BoardProps) {
       {wide ? null : picks.files.viewer}
       <View className="flex-1 flex-row">
       <View className="flex-1 overflow-hidden bg-surface-variant">
-        {wide ? null : <WorkMapSurface view={layered} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photos.pins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
+        {wide ? null : <WorkMapSurface view={layered} controlsInset={amplia || !isShortSheet(sheet) ? 0 : sheetHeight} moves stations={stations} bare={lines.base} labels={lines.labels} marks={drawn.marks} observations={drawn.observations} onPick={picks.pickOnMap} pins={photos.shown ? photoPins : unitPins} onPin={photos.shown ? photos.openPin : undefined} stretches={stretches} />}
         {picks.card && !wide ? (
           <View className="absolute inset-x-3 bottom-20 items-center">
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}><MapCardView card={picks.card} onClose={picks.close} onPhoto={(photo, all) => picks.files.open(photo, all)} /></View>
           </View>
         ) : null}
-        <MapTop layerChips={<LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} endInset={STRIP_END_ROOM} />} notice={props.notice} layersOpen={sheet === 'layers'} onLayers={() => setSheet((now) => toggleLayersSheet(now, Boolean(action)))} onMore={more} draws={Boolean(props.onDraw)} edits={Boolean(editMap)} admin={Boolean(props.admin)} record={Boolean(record) && !summary} />
+        <MapTop layerChips={<LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} endInset={STRIP_END_ROOM} />} stagePickers={hasStagePickers(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} dots={layerPillDotsOf(map.works, mapLayers.layers)} notice={props.notice} layersOpen={sheet === 'layers'} onLayers={() => setSheet((now) => toggleLayersSheet(now, Boolean(action)))} onMore={more} draws={Boolean(props.onDraw)} edits={Boolean(editMap)} admin={Boolean(props.admin)} record={Boolean(record) && !summary} />
         {amplia ? null : panel}
       </View>
       {amplia ? panel : null}
       </View>
-      <FullMap view={layered} labels={lines.labels} open={wide} onClose={closeFull} pins={unitPins} stretches={stretches} stations={stations} bare={lines.base} photos={photos} marks={drawn.marks} observations={drawn.observations} picks={picks} />
+      <FullMap view={layered} labels={lines.labels} open={wide} onClose={closeFull} pins={unitPins} stretches={stretches} stations={stations} bare={lines.base} photos={{ ...photos, pins: photoPins }} marks={drawn.marks} observations={drawn.observations} picks={picks} />
       {editMap ? <DeletedWork open={seeingDeleted} map={map} send={editMap} onClose={() => setSeeingDeleted(false)} /> : null}
       <StreetScopes map={map} streetId={streetId} send={editMap} uploadPhoto={props.uploadPhoto} startRecording={recordingStart} recordDraft={recordDraft} onClose={() => openStreet(null)} />
       {editMap && recording ? <ManualProgress map={map} streetId={recording.streetId} send={editMap} uploadPhoto={props.uploadPhoto} workId={recording.workId} onDone={() => { setRecording(null); byApprove.reload(); }} /> : null}

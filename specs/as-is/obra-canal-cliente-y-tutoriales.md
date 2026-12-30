@@ -349,7 +349,7 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   primero por `_id`. Cada registro muestra su primera miniatura (`fotosUrl`) en vez del ícono y al tocarla
   abre el visor; tras «Agregar foto» el historial se recarga. «Toda la calle» y el 100 % mandan el
   `lengthM` exacto (275.94, no 276). El «· N %» de la cabecera
-  del servicio es el avance de Portal por informes, no el del mapa.
+  es el `progress` del detalle de Portal (`withLiveProgress`).
 - **Mapa de la obra: dibujos y observaciones** (19/11). Lee `workMapMarks` y `workObservations`
   del detalle de Portal (`shared/src/workMapMarks.ts`, `workMapObservations.ts`: lista blanca,
   solo fotos https, tope 200). Con dibujos u observaciones y sin calles igual hay mapa.

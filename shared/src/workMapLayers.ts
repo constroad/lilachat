@@ -7,11 +7,14 @@ import type { WorkMap, WorkMapFilter, WorkMapView } from './workMap.js';
 import { layerPercentOf } from './workLayerPercent.js';
 import { markColor, type WorkMapMark } from './workMapMarks.js';
 import { markGroupsOf } from './workMapCards.js';
+import { markTypeRowLabel, workMetradoOf } from './workMapLayerCard.js';
 import type { WorkMapObservation, WorkMapObservationStatus } from './workMapObservations.js';
 
-export type MapLayerGroup = 'works' | 'marks' | 'observations';
+/** `field`: Portal's field layers, «Programado» (`planned`, what is still to build) and «Descargas» (`units`). */
+export type MapLayerGroup = 'works' | 'marks' | 'observations' | 'field';
+export type FieldLayer = 'planned' | 'units';
 export type MapLayers = Readonly<Record<MapLayerGroup, readonly string[]>>;
-export const NO_HIDDEN_LAYERS: MapLayers = { works: [], marks: [], observations: [] };
+export const NO_HIDDEN_LAYERS: MapLayers = { works: [], marks: [], observations: [], field: [] };
 
 export const isLayerOn = (layers: MapLayers, group: MapLayerGroup, key: string): boolean => !layers[group].includes(key);
 
@@ -35,8 +38,8 @@ export const visibleObservations = (observations: readonly WorkMapObservation[],
 const OBSERVATION_LABELS: Record<WorkMapObservationStatus, string> = { open: 'Pendientes', resolved: 'Levantadas' };
 
 export type LayerRows = {
-  works: Array<{ id: string; name: string; color: string; percent: number; assigned: boolean }>;
-  marks: Array<{ type: string; label: string; color: string; count: number }>;
+  works: Array<{ id: string; name: string; color: string; percent: number; assigned: boolean; /** «600 m²» or «300 m»; empty without streets. */ metrado: string }>;
+  marks: Array<{ type: string; label: string; color: string; count: number; /** Portal's row: «Gibas 6». */ title: string }>;
   observations: Array<{ key: WorkMapObservationStatus; label: string; count: number }>;
 };
 
@@ -47,9 +50,9 @@ export function layerRowsOf(view: Pick<WorkMapView, 'works'>, marks: readonly Wo
   return {
     works: map.works.map((work) => {
       const assigned = view.works.some((one) => one.id === work.id);
-      return { id: work.id, name: work.name, color: work.color, percent: assigned ? layerPercentOf(map, work.id, filter) : 0, assigned };
+      return { id: work.id, name: work.name, color: work.color, percent: assigned ? layerPercentOf(map, work.id, filter) : 0, assigned, metrado: assigned ? workMetradoOf(map, work.id, filter) : '' };
     }),
-    marks: markGroupsOf(marks).map((group) => ({ type: group.type, label: group.label, color: markColor(group.type), count: group.count })),
+    marks: markGroupsOf(marks).map((group) => ({ type: group.type, label: group.label, color: markColor(group.type), count: group.count, title: markTypeRowLabel(group.type, group.count) })),
     observations: counts.filter((one) => one.count > 0),
   };
 }

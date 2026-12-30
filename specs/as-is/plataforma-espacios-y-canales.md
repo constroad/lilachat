@@ -134,6 +134,7 @@ Carpeta `app/src/spaces/`:
   `currentSpace.ts`, `seenSpaces.ts`, `spaceCache.ts`, `useSpaceChatsLive.ts`.
 - Lista del espacio en vivo (03/12): mensaje nuevo, mi leído y «Eliminar para todos» se aplican con `applyLiveChatEvent` (`shared/src/listaEnVivo.ts`), igual en la app (`useSpaceChatsLive.ts`) y en la web (`useSpacesWeb.tsx`). Un borrado deja «Se eliminó este mensaje» sin recargar. Una edición todavía no actualiza la vista previa.
 - Disco del navegador con límite (17/12): `useCached` y `prefetchSpace` esperan la copia guardada como mucho 1 s (`DISK_WAIT_MS`) y después piden al server igual; un IndexedDB trabado en el teléfono de José dejaba los espacios vacíos hasta deslizar. Las copias en memoria se olvidan solo al cambiar de PERSONA: cambiar la base por una en memoria (misma persona) ya no las borra.
+- Salir de la cuenta (`forgetAllSpaces`) olvida también el mapa de obra y su enlace guardados en memoria (`forgetWorkMaps`, 30/12; ver `obra-mapa-etapas-y-capas.md`).
 - `spaceDiskKey` (26/11): toda copia de un espacio vive bajo `lilachat:space-cache:<spaceId>:`, también el detalle guardado de un servicio (`plataforma-sin-senal.md`).
 - Personas: `DirectoryScreen` (e-08), `MemberProfileScreen` (e-09), `MembersScreen`
   (e-10, pestaña Invitados), `MemberActionsSheet`, `memberUi.tsx`.

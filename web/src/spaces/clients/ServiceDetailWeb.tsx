@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, FilePlus } from 'lucide-react';
-import { LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
+import { withLiveProgress, LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
 import { usePortalFileViewer } from './PortalFileViewer';
 import { useReportQueueState } from './reports/useReportQueueState';
 import { RecordSheetWeb } from './RecordSheetWeb';
@@ -194,7 +194,7 @@ function ServiceRecordsDetail(props: ServiceDetailProps & { compact: boolean }) 
   // The tab counts the reports born here too, as its list shows them.
   const tabs = answer?.ok ? serviceTabs(withUnsentReports(answer.value, unsentReportsOf(queued, { spaceId: props.target.spaceId, clientId: props.target.clientId, serviceId: props.service.id })), Boolean(props.seesDrive), Boolean(props.links)) : [];
   return (
-    <ServiceShellWeb service={props.service} clientName={props.clientName} compact={props.compact} tabs={tabs} tab={tab} onTab={pickTab} onBack={props.onBack} onShare={share.onShare} portalUrl={portalUrl} flush={mapOpen}>
+    <ServiceShellWeb service={withLiveProgress(props.service, answer?.ok ? answer.value.service.progress : undefined)} clientName={props.clientName} compact={props.compact} tabs={tabs} tab={tab} onTab={pickTab} onBack={props.onBack} onShare={share.onShare} portalUrl={portalUrl} flush={mapOpen}>
       <ServiceBody {...props} answer={answer} tab={tab} mapOpen={mapOpen} startOrderId={startOrderId} startReportId={startReportId} askAgain={askAgain} flows={flows} reportPanel={serviceReport.panel} />
       {flows.picker ? <CreateReportDialog portalUrl={portalUrl} people={props.people ?? []} seesMoney={props.seesMoney} onServiceReport={props.seesMoney && serviceReport.offered ? () => { flows.setPicker(false); serviceReport.run(); } : undefined} inEditor={(code) => createsInEmbed(window.innerWidth, code)} onPick={(code, responsible) => { flows.setPicker(false); flows.pickNew(code, responsible); }} onClose={() => flows.setPicker(false)} /> : null}
       {share.sheet}

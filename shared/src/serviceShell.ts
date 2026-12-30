@@ -51,6 +51,14 @@ export function serviceSlimLine(service: Pick<SpaceClientService, 'progress'>, c
   return [client, progress].filter(Boolean).join(' · ');
 }
 
+/**
+ * The head's percent from the detail Portal answered now, not the channel's stored record: that one only changes
+ * with Portal's next notice (José 30/12, Aucallama: the head said 58 % after Portal moved to 95 %).
+ */
+export function withLiveProgress<T extends { progress?: number }>(service: T, liveProgress: number | undefined): T {
+  return liveProgress === undefined || liveProgress === service.progress ? service : { ...service, progress: liveProgress };
+}
+
 export const SERVICE_SEGMENTS: readonly ServiceFilter[] = ['open', 'completed', 'rejected', 'all'];
 const SEGMENT_LABELS: Record<ServiceFilter, string> = { open: 'Abiertos', completed: 'Completados', rejected: 'Rechazados', all: 'Todos' };
 

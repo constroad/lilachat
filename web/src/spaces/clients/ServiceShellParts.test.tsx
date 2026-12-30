@@ -6,6 +6,7 @@ import { ClientServices } from './ClientChannelParts';
 import { DriveFileMenu } from './DriveFileMenu';
 import { useDrivePaste } from './useDrivePaste';
 import { MapLayersPanel } from './workMap/MapLayersPanel';
+import { MapStagePickers } from './workMap/MapStagePickers';
 
 /** José 19/11 (designs cc-01, cc-04, cc-05): the parts of the one grammar of a service. */
 afterEach(() => vi.unstubAllGlobals());
@@ -75,24 +76,37 @@ describe('Ctrl+V in the Drive (design cc-05)', () => {
   });
 });
 
-describe('«Capas y leyenda» (design cc-04)', () => {
-  const map = { streets: [], scopes: [], stages: [{ id: 'e1', name: 'Etapa 1' }], works: [{ id: 'w1', name: 'Imprimación', color: '#3b82f6' }], marks: [{ id: 'm1', type: 'giba', shape: { kind: 'point', point: { lat: -12, lng: -77 } } }], observations: [{ id: 'o1', text: 'Bache', status: 'open', photos: [] }] } as unknown as WorkMap;
+describe('«Capas» (José 30/12, as Portal\'s LayersCard)', () => {
+  const map = { streets: [], scopes: [], stages: [{ id: 'e1', name: 'Etapa 1' }, { id: 'e2', name: 'Etapa 2' }], works: [{ id: 'w1', name: 'Imprimación', color: '#3b82f6' }], marks: [{ id: 'm1', type: 'giba', shape: { kind: 'point', point: { lat: -12, lng: -77 } } }, { id: 'm2', type: 'giba', shape: { kind: 'point', point: { lat: -12, lng: -77 } } }], observations: [{ id: 'o1', text: 'Bache', status: 'open', photos: [] }] } as unknown as WorkMap;
   const view = { works: [{ id: 'w1', name: 'Imprimación', color: '#3b82f6', percent: 0 }] } as unknown as WorkMapView;
 
-  it('a switch per work, drawing type and observation state; a stage chip filters', () => {
+  it('a row per work, drawing type and observation state switches its layer', () => {
     // Arrange
     const onToggle = vi.fn();
-    const onFilter = vi.fn();
-    render(<MapLayersPanel map={map} view={view} filter={{}} onFilter={onFilter} layers={NO_HIDDEN_LAYERS} onToggle={onToggle} />);
+    render(<MapLayersPanel map={map} view={view} filter={{}} layers={NO_HIDDEN_LAYERS} onToggle={onToggle} />);
     // Act
     fireEvent.click(screen.getByTestId('capa-trabajo-w1'));
     fireEvent.click(screen.getByTestId('capa-dibujo-giba'));
     fireEvent.click(screen.getByTestId('capa-observacion-open'));
-    fireEvent.click(screen.getByTestId('capas-etapa-e1'));
     // Assert
     expect(onToggle.mock.calls).toEqual([['works', 'w1'], ['marks', 'giba'], ['observations', 'open']]);
-    expect(onFilter).toHaveBeenCalledWith(expect.objectContaining({ stageId: 'e1' }));
     expect(screen.getByTestId('capa-trabajo-w1')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('capa-dibujo-giba')).toHaveTextContent('Gibas 2');
+    expect(screen.getByTestId('mapa-capas')).toHaveTextContent('Trabajos · Metrados');
+  });
+  it('a work switched off shows unchecked', () => {
+    render(<MapLayersPanel map={map} view={view} filter={{}} layers={{ ...NO_HIDDEN_LAYERS, works: ['w1'] }} onToggle={vi.fn()} />);
+    expect(screen.getByTestId('capa-trabajo-w1')).toHaveAttribute('aria-checked', 'false');
+  });
+  it('the stage chips over the map filter by stage', () => {
+    // Arrange
+    const onFilter = vi.fn();
+    render(<MapStagePickers map={map} filter={{}} onFilter={onFilter} />);
+    // Act
+    fireEvent.click(screen.getByTestId('capas-etapa-e1'));
+    // Assert
+    expect(onFilter).toHaveBeenCalledWith(expect.objectContaining({ stageId: 'e1' }));
+    expect(screen.getByTestId('capas-etapa-todas')).toHaveAttribute('aria-checked', 'true');
   });
 });
 

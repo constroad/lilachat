@@ -27,7 +27,7 @@ describe('the «Fotos» section of «Capas y leyenda»', () => {
     // Arrange
     const onToggleReport = vi.fn();
     const reports = [{ type: 'CTL-PIS', label: 'Control de pista', count: 2, shown: true }, { type: NO_REPORT_LAYER, label: 'Otras fotos de campo', count: 1, shown: false }];
-    render(<MapLayersPanel map={EMPTY_WORK_MAP} view={workMapView(EMPTY_WORK_MAP)} filter={{}} onFilter={vi.fn()} layers={NO_HIDDEN_LAYERS} onToggle={vi.fn()} photos={{ count: 3, shown: true, onToggle: vi.fn(), reports, onToggleReport }} />);
+    render(<MapLayersPanel map={EMPTY_WORK_MAP} view={workMapView(EMPTY_WORK_MAP)} filter={{}} layers={NO_HIDDEN_LAYERS} onToggle={vi.fn()} photos={{ count: 3, shown: true, onToggle: vi.fn(), reports, onToggleReport }} />);
     // Act
     fireEvent.click(screen.getByTestId('capa-fotos-CTL-PIS'));
     // Assert

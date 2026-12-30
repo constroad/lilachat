@@ -1,5 +1,5 @@
 import { mergeIntervals } from '@constroad/shared/obra';
-import type { WorkMap, WorkMapFilter, WorkMapScope, WorkMapStreet } from './workMap.js';
+import type { WorkMap, WorkMapFilter, WorkMapProgress, WorkMapScope, WorkMapStreet } from './workMap.js';
 import type { ByApproveList, ByApproveProgress } from './workByApprove.js';
 
 /**
@@ -99,7 +99,22 @@ function onStreet(scope: WorkMapScope, lengthM: number): WorkMapScope {
  */
 export function streetLengthScopesOf<Shown extends LayerMap>(map: Shown): Shown {
   const lengths = new Map(map.streets.map((street) => [street.id, street.lengthM]));
-  return { ...map, scopes: map.scopes.map((scope) => onStreet(scope, lengths.get(scope.streetId) ?? 0)) };
+  const scopes = map.scopes.map((scope) => onStreet(scope, lengths.get(scope.streetId) ?? 0));
+  const stretched = map.scopes.flatMap((scope, index) => (scopes[index]!.toM > scope.toM ? [{ before: scope, after: scopes[index]! }] : []));
+  return { ...map, scopes, progress: stretched.length ? map.progress.map((record) => toStretchedEnd(record, stretched)) : map.progress };
+}
+
+/** A progress this close to its stretch's end reached it (Portal accepts the street's length + 0.5 m the same way). */
+export const STRETCH_END_TOLERANCE_M = 0.5;
+type Stretched = { before: WorkMapScope; after: WorkMapScope };
+
+/**
+ * José 30/12 (the priming never read 100 %): a stretch taken up to its street's end takes along the progress
+ * that reached the stretch's own end, or the work done to 0+260 of a 0+260 stretch reads 260 of 276 m.
+ */
+function toStretchedEnd(record: WorkMapProgress, stretched: readonly Stretched[]): WorkMapProgress {
+  const reached = stretched.find(({ before }) => before.streetId === record.streetId && before.workIds.includes(record.workId) && record.fromM < before.toM && record.toM >= before.toM - STRETCH_END_TOLERANCE_M && record.toM < before.toM + STRETCH_END_TOLERANCE_M);
+  return reached ? { ...record, toM: Math.max(record.toM, reached.after.toM) } : record;
 }
 
 /**
@@ -108,11 +123,12 @@ export function streetLengthScopesOf<Shown extends LayerMap>(map: Shown): Shown 
  * not narrow it: each layer is measured on its own.
  */
 export function layerScopeOf<Shown extends LayerMap>(map: Shown, filter: WorkMapFilter = {}): Shown {
-  const { stageId, untilDay } = filter;
-  if (!stageId && !untilDay) return map;
+  const { stageId, untilDay, tramoId } = filter;
+  if (!stageId && !untilDay && !tramoId) return map;
   // Days are `YYYY-MM-DD`: they compare as plain text.
   const progress = untilDay ? map.progress.filter((one) => one.date <= untilDay) : map.progress;
-  return { ...map, scopes: stageId ? map.scopes.filter((scope) => scope.stageId === stageId) : map.scopes, progress };
+  const scopes = map.scopes.filter((scope) => (!stageId || scope.stageId === stageId) && (!tramoId || scope.streetId === tramoId));
+  return { ...map, scopes, progress };
 }
 
 /** THE percent of a layer under the board's filter, rounded: the same number in every place that shows it. */

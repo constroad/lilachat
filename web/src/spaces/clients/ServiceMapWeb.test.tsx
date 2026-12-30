@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChannelLinks, MapEditSend, MapPhoto, TraceUpload, UnitDischarge, WorkMap, WorkMapView } from '@lilachat/shared';
-import { STREET_DEFINED_COLOR } from '@lilachat/shared';
+import { forgetWorkMaps, STREET_DEFINED_COLOR } from '@lilachat/shared';
 import { ServiceMapWeb } from './ServiceMapWeb';
 import type { ProgressSend } from './workMap/WorkMapDischarges';
 import type { StreetSend } from './workMap/workProgressSender';
@@ -55,6 +55,7 @@ const discharges = [
 
 describe('ServiceMapWeb', () => {
   beforeEach(() => {
+    forgetWorkMaps();
     askServer.mockReset();
     askServer.mockResolvedValue({ ok: true, data: { map: workMap } });
   });
@@ -106,7 +107,7 @@ describe('ServiceMapWeb', () => {
     });
 
     // Assert
-    expect(screen.getByTestId('mapa-herramientas')).toHaveTextContent('Ver');
+    expect(screen.getByTestId('mapa-herramientas')).toHaveTextContent('Capas');
     expect(screen.getByTestId('mapa-panel')).toHaveAttribute('data-open', 'true');
     act(() => report(600));
     expect(screen.getByTestId('mapa-servicio')).toHaveAttribute('data-wide', 'false');

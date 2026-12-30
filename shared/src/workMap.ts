@@ -27,7 +27,8 @@ export type WorkMapPendingStretch = { streetId: string; workId: string; fromM: n
 /** `marks` and `observations`: Portal's drawings (gibas, manholes…) and what was seen on the work, shown even before there are streets (José 19/11). */
 export type WorkMap = { streets: WorkMapStreet[]; scopes: WorkMapScope[]; progress: WorkMapProgress[]; works: WorkMapWork[]; stages: WorkMapStage[]; marks?: WorkMapMark[]; observations?: WorkMapObservation[]; pending?: WorkMapPendingStretch[] };
 
-export type WorkMapFilter = { stageId?: string; workId?: string; untilDay?: string };
+/** `tramoId`: a street of the stage (Portal's `tramosOf`: one tramo per street), picked in the map's tramo select. */
+export type WorkMapFilter = { stageId?: string; workId?: string; untilDay?: string; tramoId?: string };
 /** A done line also says its stations, so an export can name the stretch. */
 /** `widthM`: the street's (or stretch's) width on the ground; the map paints the line that wide. */
 /** `label`: the street's name and length, written inside the line (design ma02). */
@@ -346,9 +347,9 @@ const cutAt = (map: WorkMap, untilDay?: string): WorkMap =>
 
 /** Figures, street rows and lines of the map; the chips keep every work of the stage in sight. */
 export function workMapView(map: WorkMap, filter: WorkMapFilter = {}): WorkMapView {
-  const stageScopes = map.scopes.filter((scope) => !filter.stageId || scope.stageId === filter.stageId);
+  const stageScopes = map.scopes.filter((scope) => (!filter.stageId || scope.stageId === filter.stageId) && (!filter.tramoId || scope.streetId === filter.tramoId));
   const scopes = stageScopes.filter((scope) => !filter.workId || scope.workIds.includes(filter.workId));
-  const narrowed = Boolean(filter.stageId || filter.workId);
+  const narrowed = Boolean(filter.stageId || filter.workId || filter.tramoId);
   const counted = cutAt(map, filter.untilDay);
   const stretches = workedStretches(counted, scopes, filter.workId);
   const stageStretches = workedStretches(counted, stageScopes);
@@ -406,19 +407,24 @@ export const lineHaloOf = (color: string): string => (colorLuminance(color) < DA
 export const lineCasingPaint = (widthPx: number | unknown[]) => ({ 'line-color': ['get', 'halo'], 'line-gap-width': widthPx, 'line-width': LINE_CASING_WIDTH_PX });
 
 /** A stage may not have the chosen work: the filter drops it instead of showing an empty map. */
-type FilterChange = { stageId?: string | undefined; workId?: string | undefined; untilDay?: string | undefined };
+type FilterChange = { stageId?: string | undefined; workId?: string | undefined; untilDay?: string | undefined; tramoId?: string | undefined };
 
-const tidyFilter = ({ stageId, workId, untilDay }: FilterChange): WorkMapFilter => ({
+const tidyFilter = ({ stageId, workId, untilDay, tramoId }: FilterChange): WorkMapFilter => ({
   ...(stageId ? { stageId } : {}),
   ...(workId ? { workId } : {}),
+  ...(tramoId ? { tramoId } : {}),
   ...(untilDay ? { untilDay } : {}),
 });
 
 export function workMapStageFilter(map: WorkMap, filter: WorkMapFilter, stageId: string): WorkMapFilter {
   const stageWorks = map.scopes.filter((scope) => !stageId || scope.stageId === stageId).flatMap((scope) => scope.workIds);
   const workId = filter.workId && stageWorks.includes(filter.workId) ? filter.workId : undefined;
-  return tidyFilter({ ...filter, stageId, workId });
+  // Another stage has other tramos: the picked one goes.
+  return tidyFilter({ ...filter, stageId, workId, tramoId: undefined });
 }
+
+/** A tramo of the stage; an empty id is «Todos los tramos». */
+export const workMapTramoFilter = (filter: WorkMapFilter, tramoId: string) => tidyFilter({ ...filter, tramoId: tramoId || undefined });
 
 export const workMapWorkFilter = (filter: WorkMapFilter, workId?: string) => tidyFilter({ ...filter, workId });
 export const workMapDayFilter = (filter: WorkMapFilter, untilDay: string) => tidyFilter({ ...filter, untilDay });

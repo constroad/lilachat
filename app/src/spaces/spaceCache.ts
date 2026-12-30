@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { applyMyReads, createSessionCache, requestFor, type ActivityItem, type AgendaEvent, type CallHistoryEntry, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SpaceClient, type SessionCache, type SpaceAppDirectory } from '@lilachat/shared';
+import { forgetWorkMaps, applyMyReads, createSessionCache, requestFor, type ActivityItem, type AgendaEvent, type CallHistoryEntry, type ActivityType, type CacheEntry, type ClientChannel, type ClientWorkspaceMember, type SpaceClient, type SessionCache, type SpaceAppDirectory } from '@lilachat/shared';
 import { entryWhileHeld, type ShownEntry } from './heldEntry';
 import type { JsonResult } from '../api/jsonCall';
 import type { ChatSummary } from '../api/client';
@@ -164,5 +164,6 @@ export async function forgetAllSpaces(): Promise<void> {
   for (const cache of ALL) cache.clear();
   fromDisk.clear();
   spaceChatIds.clear();
+  forgetWorkMaps();
   await removeFromDisk('');
 }

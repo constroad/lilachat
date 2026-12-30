@@ -1,6 +1,6 @@
 import type { LiftRow } from './workMap/WorkMapItems';
-import { useState, type ReactNode } from 'react';
-import { deleteThenReload, editThenReload, noticeOf, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, serviceMapPage, type ChannelLinks, type ServiceMapDeps, type ShortcutRow, type ShortcutValues, type UnitDischarge, type MapPhoto } from '@lilachat/shared';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { keptStateOf, rememberWorkMap, rememberedWorkMap, withKeptMapLink, type WorkMapState, deleteThenReload, editThenReload, noticeOf, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, serviceMapPage, type ChannelLinks, type ServiceMapDeps, type ShortcutRow, type ShortcutValues, type UnitDischarge, type MapPhoto } from '@lilachat/shared';
 import { runShortcut, submitAppForm } from '../../chat/commands/commandsApi';
 import { currentSocket } from '../../useSocket';
 import { useWorkMap } from './workMap/useWorkMap';
@@ -52,15 +52,32 @@ function TraceAndCroquis(props: { send: MapEditSend; upload?: TraceUpload<File>;
   );
 }
 
+/**
+ * José 30/12: each visit to «Mapa» showed «cargando» while a new Portal link was made and the map read again.
+ * The map seen in this session draws at once while it is read behind; its failure keeps it on screen.
+ */
+function useRememberedMap(key: string, asked: WorkMapState): WorkMapState {
+  useEffect(() => {
+    if (asked.kind === 'ready') rememberWorkMap(key, { url: asked.url, map: asked.map, fetchedAt: Date.now() });
+  }, [key, asked]);
+  if (asked.kind === 'ready') return asked;
+  const remembered = rememberedWorkMap(key);
+  return remembered ? keptStateOf(remembered, Date.now()) : asked;
+}
+
 export function ServiceMapWeb(props: MapProps) {
-  const { state, retry, refresh } = useWorkMap(props.jwt, props.links, props.target);
+  const mapKey = `${props.target.clientId}:${props.target.serviceId}`;
+  // The map's link is made once per service and day, not on every visit (`withKeptMapLink`).
+  const links = useMemo(() => withKeptMapLink(props.links, mapKey), [props.links, mapKey]);
+  const { state: asked, retry, refresh } = useWorkMap(props.jwt, links, props.target);
+  const state = useRememberedMap(mapKey, asked);
   /** `area`: ma02's several streets; `single`: the one-street editor (o-02). */
   const [drawing, setDrawing] = useState<'area' | 'single' | null>(null);
   /** What the last save answered («Calle guardada…»): the editor closes, so the board says it. */
   const [notice, setNotice] = useState<string | null>(null);
   const drawWith = (way: 'area' | 'single') => (props.drawStreet ? () => { setNotice(null); setDrawing(way); } : undefined);
   const onDraw = drawWith('single');
-  const saved = (message: string) => { setNotice(message); setDrawing(null); void retry(); };
+  const saved = (message: string) => { setNotice(message); setDrawing(null); void refresh(); };
   const pageOf = (url: string) => serviceMapPage(url, props.target.serviceId);
   const deleteStreet = deleteThenReload(props.deleteStreet, refresh);
   const editMap = editThenReload(props.editMap, refresh);

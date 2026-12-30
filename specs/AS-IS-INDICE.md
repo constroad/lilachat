@@ -56,6 +56,7 @@ técnica, el IAA con AR, el Drive de cada servicio, los gastos y las llamadas.
 ### Obra y canal de cliente
 - [Informes de campo](as-is/obra-informes.md): CTL-PIS, CTL-IMP, FRE-PAV, RCP-CAM, hojas de bloques, editor 2.0.
 - [Mapa de obra](as-is/obra-mapa.md).
+- [Mapa: etapas, tramos y «Capas»](as-is/obra-mapa-etapas-y-capas.md): chips y tramo como Portal, panel «Capas», mapa al instante, imprimación al 100 % (30/12).
 - [Etapas desde el campo](as-is/obra-etapas.md): inicio y fin por GPS, avance por partida (23/12).
 - [Visita técnica e IAA](as-is/obra-visita-e-iaa.md): lv01–lv03, medición con AR y wincha, croquis.
 - [Tanques, materiales y cubicaje](as-is/obra-tanques-materiales-cubicaje.md).

@@ -1,7 +1,7 @@
 import type { LiftRow } from './workMap/WorkMapItems';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { afterQuietReload, reloadWorkMap, deleteThenReload, editThenReload, loadWorkMap, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, serviceMapPage, type ChannelLinks, type UnitDischarge, type MapPhoto, type WorkMap, type WorkMapState } from '@lilachat/shared';
+import { afterQuietReload, keptStateOf, keptWorkMapOf, openWorkMap, refreshWorkMap, rememberWorkMap, rememberedWorkMap, withKeptMapLink, type KeptWorkMap, deleteThenReload, editThenReload, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, serviceMapPage, type ChannelLinks, type UnitDischarge, type MapPhoto, type WorkMap, type WorkMapState } from '@lilachat/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from '../../api/client';
 import { spaceDiskKey } from '../spaceCache';
@@ -25,29 +25,45 @@ const BODY = { padding: 16, gap: 12, paddingBottom: 40 };
 
 type ServiceTarget = { kind: 'service'; clientId: string; serviceId: string };
 
-/** The map of the service, asked when it opens; only the latest question answers. */
+/**
+ * The map of the service (José 30/12: it loaded on every visit and not at all without signal): the kept copy at
+ * once, read again behind only when old (`openWorkMap`); after an edit, quietly with the link on screen. Only the
+ * latest question answers.
+ */
 function useServiceMap(jwt: string, links: ChannelLinks, target: ServiceTarget) {
-  const [state, setState] = useState<WorkMapState>({ kind: 'loading' });
+  const { clientId, serviceId } = target;
+  const memoryKey = `${clientId}:${serviceId}`;
+  const [state, setState] = useState<WorkMapState>(() => {
+    const remembered = rememberedWorkMap(memoryKey);
+    return remembered ? keptStateOf(remembered, Date.now()) : { kind: 'loading' };
+  });
   const shown = useRef(state);
   shown.current = state;
   const latestLinks = useRef(links);
   latestLinks.current = links;
   const turn = useRef(0);
-  const { clientId, serviceId } = target;
+  const read = useCallback((link: string) => jsonCall<{ map: WorkMap | null }>(`${BASE_URL}/api/service-work-map`, jwt, { method: 'POST', body: JSON.stringify({ link, serviceId }) }), [jwt, serviceId]);
+  const link = useCallback(() => latestLinks.current.map({ kind: 'service', clientId, serviceId }), [clientId, serviceId]);
+  const keep = useCallback((kept: KeptWorkMap) => {
+    rememberWorkMap(memoryKey, kept);
+    AsyncStorage.setItem(workMapKey(clientId, serviceId), JSON.stringify(kept)).catch((failure: Error) => console.warn('work map: not kept', failure.name));
+  }, [memoryKey, clientId, serviceId]);
   /** `quiet` after an edit: the map on screen stays while Portal answers (an open street does not close). */
   const ask = useCallback(async (quiet = false) => {
     turn.current += 1;
     const asked = turn.current;
-    if (!quiet) setState({ kind: 'loading' });
-    const read = (link: string) => jsonCall<{ map: WorkMap | null }>(`${BASE_URL}/api/service-work-map`, jwt, { method: 'POST', body: JSON.stringify({ link, serviceId }) });
-    const link = () => latestLinks.current.map({ kind: 'service', clientId, serviceId });
-    // After an edit the link on screen is read again: a new one is a new public link in Portal.
-    const fresh = quiet ? await reloadWorkMap(shown.current, link, read) : await loadWorkMap(link, read);
-    // The map Portal last drew stays on the phone (José 26/11): without signal it is shown, with no link to Portal.
-    if (fresh.kind === 'ready') keepWorkMap(clientId, serviceId, fresh.map);
-    const next = fresh.kind === 'failed' ? (await keptWorkMap(clientId, serviceId)) ?? fresh : fresh;
-    if (asked === turn.current) setState((previous) => (quiet ? afterQuietReload(previous, next) : next));
-  }, [jwt, clientId, serviceId]);
+    const show = (next: WorkMapState) => {
+      if (asked === turn.current) setState((previous) => (quiet ? afterQuietReload(previous, next) : next));
+    };
+    if (quiet) {
+      const fresh = await refreshWorkMap(shown.current, link, read);
+      if (fresh.kind === 'ready') keep({ url: fresh.url, map: fresh.map, fetchedAt: Date.now() });
+      show(fresh);
+      return;
+    }
+    const kept = rememberedWorkMap(memoryKey) ?? await keptWorkMap(clientId, serviceId);
+    await openWorkMap({ kept, now: Date.now(), link, read, show, keep });
+  }, [memoryKey, clientId, serviceId, link, read, keep]);
   useEffect(() => {
     void ask();
     return () => {
@@ -58,13 +74,10 @@ function useServiceMap(jwt: string, links: ChannelLinks, target: ServiceTarget) 
 }
 
 const workMapKey = (clientId: string, serviceId: string) => spaceDiskKey(`work-map:${clientId}:${serviceId}`);
-function keepWorkMap(clientId: string, serviceId: string, map: WorkMap | null): void {
-  if (map) AsyncStorage.setItem(workMapKey(clientId, serviceId), JSON.stringify(map)).catch(() => undefined);
-}
-async function keptWorkMap(clientId: string, serviceId: string): Promise<WorkMapState | null> {
+async function keptWorkMap(clientId: string, serviceId: string): Promise<KeptWorkMap | null> {
   const raw = await AsyncStorage.getItem(workMapKey(clientId, serviceId)).catch(() => null);
   try {
-    return raw ? { kind: 'ready', url: '', map: JSON.parse(raw) as WorkMap } : null;
+    return raw ? keptWorkMapOf(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -81,7 +94,9 @@ const PortalLink = (props: { url: string }) => (
  * client. José 20/11 (design mapa-v2): it takes the rest of the screen under the service's head.
  */
 export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; target: ServiceTarget; title: string; badge?: ReactNode; /** Where the streets are drawn today (Portal's «Mapa» tab). */ drawUrl?: string | null; discharges?: UnitDischarge[]; /** Field photos with their place (José 08/11). */ mapPhotos?: MapPhoto[]; /** The service's place (Portal da5382a5). */ start?: { lat: number; lng: number }; send?: ProgressSend; /** «Guardar calle» (o-02): everyone draws (José 07/11). */ drawStreet?: StreetSend; /** «Borrar calle»: anyone, an admin restores (José 07/11). */ deleteStreet?: StreetDeleteSend; /** Stretches, stages and works (o-03 to o-05). */ editMap?: MapEditSend; /** A space admin: «Borrados» (José 07/11). */ admin?: boolean; /** Photos of «Registrar avance» (o-06). */ uploadPhoto?: ManualPhotoUpload<PhotoAsset>; /** KMZ or KML for «Importar» (o-12). */ uploadTrace?: TraceUpload<TraceFile>; /** «Incluir en el informe» as Portal has it. */ mapInReport?: ServiceMapInReport; /** «Levantar» on an open observation (José 27/11). */ onLift?: (row: LiftRow) => void }) {
-  const { state, ask } = useServiceMap(props.jwt, props.links, props.target);
+  // The map's link is made once per service and day, not on every visit (`withKeptMapLink`).
+  const links = useMemo(() => withKeptMapLink(props.links, `${props.target.clientId}:${props.target.serviceId}`), [props.links, props.target.clientId, props.target.serviceId]);
+  const { state, ask } = useServiceMap(props.jwt, links, props.target);
   /** `area`: ma02's several streets; `single`: the one-street editor (o-02). */
   const [drawing, setDrawing] = useState<'area' | 'single' | null>(null);
   /** What the last save answered («Calle guardada…»): the editor closes, so the board says it. */
@@ -105,7 +120,7 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
       </ScrollView>
     );
   }
-  const saved = (message: string) => { setNotice(message); setDrawing(null); void ask(); };
+  const saved = (message: string) => { setNotice(message); setDrawing(null); void ask(true); };
   const editor = props.drawStreet ? (
     <>
       <WorkStreetEditor open={drawing === 'single'} title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />

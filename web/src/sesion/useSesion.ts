@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forgetWorkMaps } from '@lilachat/shared';
 import { markBoot } from '../boot/bootTrace';
 import {
   borrarCredencialVieja,
@@ -53,6 +54,7 @@ export function useSesion() {
     olvidarCache({ alSalir: true });
     forgetKeptConditions();
     forgetDrafts();
+    forgetWorkMaps();
     if (userId) void borrarBaseDe(userId);
     setPerfil(null);
     setJwt(null);

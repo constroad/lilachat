@@ -31,7 +31,8 @@ import { AvancePanel } from './AvancePanel';
 import { ServiceCroquisFrame } from './ServiceCroquis';
 import { LayerChips } from './LayerChips';
 import { hasStagePickers, MapStageEmptyNote, MapStagePickers, MapTramoSelect, splitsStagePickers } from './MapStagePickers';
-import { LayerSheet, RecordLayerButton } from './LayerSheet';
+import { LayerSheet } from './LayerSheet';
+import { CardActions, WorkCarousel, useWorkCards } from './WorkCarousel';
 import { MapTramosContext, useBoardTramos } from './tramoLayers';
 import { useBackCloses } from '../../../pwa/useBackCloses';
 
@@ -295,8 +296,12 @@ export function WorkMapBoard(props: BoardProps) {
   const sheetHeight = useHeight(sheetRef);
   const canvasTramos = useMemo(() => ({ ...tramos.map, sheetPx: wide ? 0 : sheetHeight }), [tramos.map, wide, sheetHeight]);
   const { summary } = layer;
+  const cards = useWorkCards(map, byApprove.list, layer.workId, filter);
+  // José 30/12: the works slide in the card under the map, with «Recorrer obra» and «Registrar avance».
+  const cardActions = <CardActions onField={open} onRecord={onLayerRecord} />;
+  const carousel = cards.length ? <WorkCarousel cards={cards} onPick={(id) => pickLayer(id)} wide={wide} /> : undefined;
   const sheetTramos = { rows: tramos.rows, picked: tramos.picked, onPick: tramos.pick, onBack: tramos.clear, onRecord: onLayerRecord ? (row: { streetId: string }) => setRecording({ streetId: row.streetId, workId: layer.workId }) : undefined };
-  const layerHead = (expanded: boolean) => (summary ? <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={onLayerRecord} expanded={expanded} onExpand={wide ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} /> : undefined);
+  const layerHead = (expanded: boolean) => (summary ? <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={onLayerRecord} expanded={expanded} onExpand={wide ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} carousel={carousel} actions={cardActions} /> : undefined);
   const peek = !wide && !other && sheet === 'peek' && summary;
   // José 28/11: the X folds the peek down to its one action, which keeps floating over the map.
   const folded = !wide && !other && sheet === 'min' && summary;
@@ -304,7 +309,7 @@ export function WorkMapBoard(props: BoardProps) {
   // The panel stays mounted under the peek, so what waits approval is still drawn (José 20/11).
   const detailHidden = Boolean(peek || folded || (narrowLayers && summary));
   const detail = <div className={detailHidden ? 'hidden' : 'contents'}><WorkMapPanel head={detailHidden ? HEAD_UNDER_PEEK : layerHead(true)} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} layers={wide ? layersNode : summary ? null : narrowLayers} scrolls={wide} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} /></div>;
-  const action = summary && onLayerRecord ? <div className="p-4 pt-1"><RecordLayerButton label={summary.recordLabel} onClick={onLayerRecord} /></div> : null;
+  const action = summary ? <div className="p-4 pt-1">{cardActions}</div> : null;
   const panel = other ?? <>{peek ? <div className="p-4 pt-1">{layerHead(false)}</div> : null}{folded ? action : null}{narrowLayers && summary ? narrowLayers : null}{detail}</>;
   // A new stage or tramo: the picked tramo of the sheet goes (it may not be in sight any more).
   const pickFilter = (next: WorkMapFilter) => { tramos.clear(); setFilter(next); };
@@ -332,7 +337,7 @@ export function WorkMapBoard(props: BoardProps) {
   const openAvance = () => { setSheet(null); setSide(null); closeLayers(); setStreetId(null); setSeeingDeleted(false); avance.open(); };
   const tools: ToolProps = { pageUrl, expanded, dots: layerPillDotsOf(map.works, mapLayers.layers), layersOpen: wide ? mapLayers.open : sheet === 'layers', onLayersPanel: showLayers, onPick: pick, draws: Boolean(props.onDraw), edits: Boolean(editMap), admin: Boolean(props.admin && editMap), record: Boolean(onLayerRecord) && !summary };
   const notice = props.notice ? <p role="status" data-testid="mapa-aviso" className="pointer-events-auto rounded-xl border border-primary/30 bg-surface px-3 py-2 text-[13px] font-semibold text-on-surface shadow-md">{props.notice}</p> : null;
-  const layerChips = <LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} />;
+  const layerChips = carousel ? null : <LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} />;
   return (
     <div ref={holder} data-testid="mapa-servicio" data-expanded={expanded} data-wide={wide} className={`flex flex-col overflow-hidden bg-background ${expanded ? 'fixed inset-0 z-50' : 'min-h-0 flex-1'}`}>
       {props.head ? <header className={`${MAP_HEAD_BAR} relative z-20 pb-3`}><div className="min-w-0 flex-1">{props.head}</div></header> : null}

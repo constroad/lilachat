@@ -34,7 +34,8 @@ import { AvanceMode } from './AvanceMode';
 import { NewLayerSheet } from './NewLayer';
 import { LayerChips } from './LayerChips';
 import { hasStageChips, MapStageEmptyNote, MapStagePickers, MapTramoSelect } from './MapStagePickers';
-import { LayerSheet, RecordLayerButton } from './LayerSheet';
+import { LayerSheet } from './LayerSheet';
+import { CardActions, WorkCarousel, useWorkCards } from './WorkCarousel';
 import { MapTramosContext, useMapTramos } from './TramoLayers';
 import { useDisposicion } from '../../../ui/useDisposicion';
 import { OfflineMapSheet } from './OfflineMapSheet';
@@ -246,8 +247,12 @@ export function WorkMapBoard(props: BoardProps) {
   };
   const record = editMap && target.kind !== 'none' ? () => setRecording({ streetId: target.kind === 'street' ? target.streetId : null, workId: layer.workId }) : undefined;
   const { summary } = layer;
+  const cards = useWorkCards(map, byApprove.list, layer.workId, filter);
+  // José 30/12: the works slide in the card under the map, with «Recorrer obra» and «Registrar avance».
+  const cardActions = <CardActions onField={() => setWide(true)} onRecord={record} />;
+  const carousel = cards.length ? <WorkCarousel cards={cards} onPick={pickLayer} wide={besideMap} /> : undefined;
   const sheetTramos = { rows: tramos.rows, picked: tramos.picked, onPick: tramos.pick, onBack: tramos.clear, onRecord: record ? (row: { streetId: string }) => setRecording({ streetId: row.streetId, workId: layer.workId }) : undefined };
-  const layerSheet = summary ? (expanded: boolean) => <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={record} expanded={expanded} onExpand={besideMap ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} /> : null;
+  const layerSheet = summary ? (expanded: boolean) => <LayerSheet summary={summary} latest={layer.latest} badge={props.badge} onRecord={record} expanded={expanded} onExpand={besideMap ? undefined : () => setSheet(expandLayerSheet)} tramos={sheetTramos} carousel={carousel} actions={cardActions} /> : null;
   // After «Nueva capa» the map shows the new layer alone (ma03); off, the brush paints it first.
   const layerCreated = (id: string, paint: boolean) => {
     setNewLayer(false);
@@ -261,7 +266,7 @@ export function WorkMapBoard(props: BoardProps) {
     else if (from === 'map') setFilter({ workId: brush?.brush.id });
     else if (from) setLayers(from);
   };
-  const action = summary && record ? <RecordLayerButton label={summary.recordLabel} onPress={record} /> : null;
+  const action = summary ? cardActions : null;
   const panel = <BoardSheet sheet={sheet} side={besideMap} onSheet={setSheet} onHeight={setSheetHeight} compact={tramos.picked !== null} action={action} layerSheet={layerSheet} layers={layersNode} panel={(head) => <WorkMapPanel head={head} view={view} groups={groups} filter={filter} badge={props.badge} top={top} items={picks.items} deleteStreet={props.deleteStreet} onOpenStreet={(id) => openStreet(id)} />} />;
   return (
     <MapTramosContext.Provider value={surfaceTramos}>
@@ -275,7 +280,7 @@ export function WorkMapBoard(props: BoardProps) {
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}><MapCardView card={picks.card} onClose={picks.close} onPhoto={(photo, all) => picks.files.open(photo, all)} /></View>
           </View>
         ) : null}
-        <MapTop layerChips={<LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} endInset={STRIP_END_ROOM} />} stagePickers={hasStageChips(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} /> : null} tramoSelect={<MapTramoSelect map={map} filter={filter} onFilter={pickFilter} />} stageNote={<MapStageEmptyNote map={map} filter={filter} />} dots={layerPillDotsOf(map.works, mapLayers.layers)} notice={props.notice} layersOpen={sheet === 'layers'} onLayers={() => setSheet((now) => toggleLayersSheet(now, Boolean(action)))} onMore={more} draws={Boolean(props.onDraw)} edits={Boolean(editMap)} admin={Boolean(props.admin)} record={Boolean(record) && !summary} />
+        <MapTop layerChips={carousel ? null : <LayerChips testPrefix="mapa-capa" chips={layer.chips} onPick={pickLayer} endInset={STRIP_END_ROOM} />} stagePickers={hasStageChips(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} /> : null} tramoSelect={<MapTramoSelect map={map} filter={filter} onFilter={pickFilter} />} stageNote={<MapStageEmptyNote map={map} filter={filter} />} dots={layerPillDotsOf(map.works, mapLayers.layers)} notice={props.notice} layersOpen={sheet === 'layers'} onLayers={() => setSheet((now) => toggleLayersSheet(now, Boolean(action)))} onMore={more} draws={Boolean(props.onDraw)} edits={Boolean(editMap)} admin={Boolean(props.admin)} record={Boolean(record) && !summary} />
         {besideMap ? null : panel}
       </View>
       {besideMap ? panel : null}

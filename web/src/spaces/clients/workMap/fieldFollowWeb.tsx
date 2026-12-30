@@ -23,6 +23,11 @@ export function addFollowLayers(map: maplibregl.Map) {
 type SourceData = Parameters<maplibregl.GeoJSONSource['setData']>[0];
 const setSource = (map: maplibregl.Map, id: string, data: SourceData) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(data);
 
+const LOCATE_PATHS = '<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/>';
+const iconSvg = (inner: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const LOCATE_SVG = iconSvg(`${LOCATE_PATHS}<circle cx="12" cy="12" r="3" fill="currentColor"/>`);
+const LOCATE_OFF_SVG = iconSvg(`${LOCATE_PATHS}<line x1="3" x2="21" y1="3" y2="21"/>`);
+
 /** «Seguirme» as a button of the map's own corner, under the zoom: it sits where «Mi ubicación» sits on other maps. */
 class FollowControl implements maplibregl.IControl {
   private box: HTMLDivElement | null = null;
@@ -51,7 +56,8 @@ class FollowControl implements maplibregl.IControl {
     this.button.title = label;
     this.button.setAttribute('aria-pressed', String(mode !== 'off'));
     this.button.dataset.mode = denied ? 'denied' : mode;
-    this.button.textContent = denied ? '⌀' : '➤';
+    // The crosshair of «Mi ubicación» (José 30/12: the arrow read as a pointer or «compartir»).
+    this.button.innerHTML = denied ? LOCATE_OFF_SVG : LOCATE_SVG;
   }
 }
 

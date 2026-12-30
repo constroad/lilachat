@@ -29,9 +29,12 @@ export async function enqueueMarkWrite(scope: ServiceScope, request: WorkMarkWri
 export function useQueuedMarks(serviceId: string, marks: readonly WorkMapMark[], reload?: () => void): { marks: WorkMapMark[]; waiting: number } {
   const jobs = useSyncExternalStore(subscribeFieldQueue, fieldQueueNow);
   const writes = useMemo(() => fieldMarkWritesOf(jobs.filter((job) => job.kind === 'map_mark' && job.scope.serviceId === serviceId).map((job) => job.payload)), [jobs, serviceId]);
-  useEffect(() => onFieldJobDone((job) => {
-    if (job.kind === 'map_mark' && job.scope.serviceId === serviceId) reload?.();
-  }), [serviceId, reload]);
+  useEffect(() => {
+    const stop = onFieldJobDone((job) => {
+      if (job.kind === 'map_mark' && job.scope.serviceId === serviceId) reload?.();
+    });
+    return stop;
+  }, [serviceId, reload]);
   const drawn = useMemo(() => (writes.length ? withQueuedMarks(marks, writes) : [...marks]), [marks, writes]);
   return { marks: drawn, waiting: writes.length };
 }

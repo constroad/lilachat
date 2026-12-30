@@ -28,7 +28,7 @@ import { NewLayer } from './NewLayer';
 import { AvancePanel } from './AvancePanel';
 import { ServiceCroquisFrame } from './ServiceCroquis';
 import { LayerChips } from './LayerChips';
-import { hasStagePickers, MapStageEmptyNote, MapStagePickers } from './MapStagePickers';
+import { hasStagePickers, MapStageEmptyNote, MapStagePickers, MapTramoSelect, splitsStagePickers } from './MapStagePickers';
 import { LayerSheet, RecordLayerButton } from './LayerSheet';
 import { MapTramosContext, useBoardTramos } from './tramoLayers';
 import { useBackCloses } from '../../../pwa/useBackCloses';
@@ -137,14 +137,14 @@ const WideTools = (props: ToolProps) => (
  * select, «Capas» and «Más»; under it the strip of layers (ma01) when the stages took the toolbar, the empty
  * stage's note and the notice. Without stages the strip of layers goes in the toolbar.
  */
-function MapTop(props: { tools: ToolProps; wide: boolean; chips: ReactNode; stagePickers: ReactNode | null; stageNote: ReactNode; notice: ReactNode }) {
+function MapTop(props: { tools: ToolProps; wide: boolean; chips: ReactNode; stagePickers: ReactNode | null; /** A phone with stage chips: the tramo select opens the second row. */ tramoBelow: ReactNode | null; stageNote: ReactNode; notice: ReactNode }) {
   return (
     <div data-testid="mapa-flotante" className={`pointer-events-none absolute z-10 flex flex-col gap-2 ${props.wide ? 'inset-x-4 top-4' : 'inset-x-3 top-3'}`}>
       <div className="flex min-w-0 items-center gap-2">
         <div className="min-w-0 flex-1">{props.stagePickers ?? props.chips}</div>
         {props.wide ? <WideTools {...props.tools} /> : <><LayersButton open={props.tools.layersOpen} onToggle={props.tools.onLayersPanel} round dots={props.tools.dots} /><More {...props.tools} round className={MAP_ROUND} /></>}
       </div>
-      {props.stagePickers ? props.chips : null}
+      {props.tramoBelow ? <div className="flex min-w-0 items-center gap-2">{props.tramoBelow}<div className="min-w-0 flex-1">{props.chips}</div></div> : props.stagePickers ? props.chips : null}
       {props.stageNote}
       {props.notice ? <div className="min-w-0">{props.notice}</div> : null}
     </div>
@@ -339,7 +339,7 @@ export function WorkMapBoard(props: BoardProps) {
           </MapTramosContext.Provider>
           {brushing.brush ? <BrushBand title={brushTitle(map, brushing.brush)} label={brushing.label} error={brushing.error} canUndo={brushing.canUndo} onUndo={() => void brushing.undo()} onDone={() => brushing.setBrush(null)} /> : null}
           {avance.on && editMap ? <AvanceTop mode={avance} title={props.title} onNewLayer={() => setNewLayer('avance')} /> : null}
-          {brushing.brush || avance.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
+          {brushing.brush || avance.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} withTramo={wide || !splitsStagePickers(map, filter)} /> : null} tramoBelow={!wide && splitsStagePickers(map, filter) ? <MapTramoSelect map={map} filter={filter} onFilter={pickFilter} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
         </div>
         <aside ref={sheetRef} data-testid="mapa-panel" data-open={sheetShown} className={wide ? 'm-3 ml-0 flex w-[380px] shrink-0 flex-col overflow-hidden rounded-2xl border border-outline/15 bg-surface shadow-lg xl:w-[400px]' : `absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t border-outline/15 bg-surface shadow-[0_-8px_24px_rgb(0_0_0/0.12)] ${brushing.brush ? 'max-h-[40%]' : 'max-h-[72%]'} ${sheetShown ? '' : 'hidden'}`}>
           {wide ? null : <SheetTop onClose={folded ? undefined : closeSheet} onGrow={(peek || folded) && !other ? () => setSheet(expandLayerSheet) : undefined} />}

@@ -9,9 +9,11 @@ const PILL = 'pointer-events-auto flex h-10 shrink-0 items-center gap-1.5 whites
 
 /** Whether the map has a stage chip or a tramo select to show (Portal: 2 stages, or 2 tramos, or more). */
 export const hasStagePickers = (map: WorkMap, filter: WorkMapFilter): boolean => stageChipsOf(map, filter).length > 0 || tramoChoicesOf(map, filter).length > 0;
+/** On a phone the chips and the select do not fit one row beside «Capas»: the select goes down a row. */
+export const splitsStagePickers = (map: WorkMap, filter: WorkMapFilter): boolean => stageChipsOf(map, filter).length > 0 && tramoChoicesOf(map, filter).length > 0;
 
 /** «Todos los tramos ▾»: the tramos of the stage in focus, in a list that opens (Portal's `MapTramoSelect`). */
-function TramoSelect(props: PickerProps) {
+export function MapTramoSelect(props: PickerProps) {
   const [open, setOpen] = useState(false);
   const holder = useDismiss(open, () => setOpen(false));
   const choices = tramoChoicesOf(props.map, props.filter);
@@ -47,7 +49,7 @@ function TramoSelect(props: PickerProps) {
  * The stage chips and the tramo select over the map (José 30/12, as Portal's client link): «Todas» and each
  * stage in a radio group, the picked one in the brand colour; the row slides sideways on a phone.
  */
-export function MapStagePickers(props: PickerProps) {
+export function MapStagePickers(props: PickerProps & { /** False on a phone with chips: the select goes down a row. */ withTramo?: boolean }) {
   const chips = stageChipsOf(props.map, props.filter);
   return (
     // The chips slide; the tramo list hangs outside the sliding row, or the row would clip it.
@@ -59,7 +61,7 @@ export function MapStagePickers(props: PickerProps) {
           ))}
         </div>
       ) : null}
-      <TramoSelect {...props} />
+      {props.withTramo === false ? null : <MapTramoSelect map={props.map} filter={props.filter} onFilter={props.onFilter} />}
     </div>
   );
 }

@@ -26,6 +26,12 @@ const DISPATCHES: Raw[] = [
   { id: 'd-qa-planta-2', order_id: ORDER.id, plate: 'C9R-753', driver: 'Rosa Mendoza Ccori', driver_license: 'Q87654321 · A-IIIc', at: '2026-12-26T09:00:00.000Z', quantity: 25, unit: 'm³', status_label: 'En camino', tone: 'info', url: 'https://qa-portal.constroad.com/admin/despachos/d-qa-planta-2' },
 ];
 
+/**
+ * `E2E_PLANTA_STAGES=1` (José 30/12, the stage chips and the tramo select): «Etapa 1» holds both tramos and
+ * «Etapa 2» none yet, so the map shows «Todas · Etapa 1 · Etapa 2», «Todos los tramos» and the empty stage's note.
+ */
+const STAGES = process.env.E2E_PLANTA_STAGES === '1' ? [{ _id: 'et-qa-1', name: 'Etapa 1', order: 1 }, { _id: 'et-qa-2', name: 'Etapa 2', order: 2 }] : [];
+
 /** Two tramos of one road that meet: «Tramo 1» 702 m east, «Tramo 2» 911 m south from its end. */
 const JOINT = { lat: -11.56, lng: -77.233_563 };
 const WORK_STREETS = {
@@ -34,15 +40,15 @@ const WORK_STREETS = {
     { _id: 'st-qa-tramo-2', name: 'Tramo 2', geometry: [JOINT, { lat: -11.568_193, lng: -77.233_563 }], lengthM: 911, widthM: 6 },
   ],
   scopes: [
-    { _id: 'sc-qa-1', streetId: 'st-qa-tramo-1', fromM: 0, toM: 702, tagIds: ['imp'], partidaIds: [] },
-    { _id: 'sc-qa-2', streetId: 'st-qa-tramo-2', fromM: 0, toM: 911, tagIds: ['imp'], partidaIds: [] },
+    { _id: 'sc-qa-1', streetId: 'st-qa-tramo-1', fromM: 0, toM: 702, tagIds: ['imp'], partidaIds: [], stageId: 'et-qa-1' },
+    { _id: 'sc-qa-2', streetId: 'st-qa-tramo-2', fromM: 0, toM: 911, tagIds: ['imp'], partidaIds: [], stageId: 'et-qa-1' },
   ],
   progress: [
     { streetId: 'st-qa-tramo-1', tagId: 'imp', fromM: 0, toM: 702, date: '2026-12-20' },
     { streetId: 'st-qa-tramo-2', tagId: 'imp', fromM: 0, toM: 455, date: '2026-12-22' },
   ],
   tags: [{ _id: 'imp', name: 'Imprimación asfáltica', color: '#2563eb', order: 1 }],
-  stages: [],
+  stages: STAGES,
 };
 
 const serviceDetail = (): Raw => ({ service: { id: PLANTA_SERVICE, name: SERVICE_NAME, status: 'in_progress', has_map: true }, orders: [ORDER], dispatches: DISPATCHES, reports: [] });

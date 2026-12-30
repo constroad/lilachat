@@ -329,6 +329,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   está al final, solo se mueve al principio (`ffmpegIndexFirst`, sin recodificar).
 - Videos YA enviados (13/12, `videoBackfill.ts`): con `VIDEO_BACKFILL_CHAT=<chatId>[,…]` en el entorno, el server al arrancar hace la copia liviana de cada video de 4 MB o más de ese chat, junto al original (`<nombre>_720.mp4`), y el mensaje pasa a apuntarla (url, tamaño, `video/mp4`) en una sola escritura. El original queda: un teléfono con la dirección vieja la sigue viendo. Uno tras otro, tope de 30 min por video. Una copia no se vuelve a copiar. Al terminar, el log dice que se quite la variable.
 - Primera página del PDF (17/11): `pdfThumbnail.ts` con `pdfjs-dist` y `@napi-rs/canvas`. Tope 15 s y 40 MB. Guarda `media.thumbUrl` y `media.pages`.
+  El mismo dibujo sirve la página 1 de un PDF del Drive de un servicio (`pdfPreviewJpeg`, 30/12; ver `obra-drive.md` §2-ter).
 - Relleno de PDF viejos: `pdfThumbnailBackfill.ts`. En la mini, desde la RAÍZ de la release: `node_modules/.bin/tsx server/src/pdfBackfillCli.ts` (sin `--apply` solo cuenta). `npm run pdf:miniaturas -w server` falla allí: corre en `server/` y `env.ts` no encuentra el `.env`, que Torre enlaza en la raíz.
 - PDF por Lilachat con chequeo de membresía: `GET /api/chats/:chatId/files/:seq` (`fileViewRoutes.ts`).
 - **Documento de oficina como PDF (25/12):** `officePdfRoutes.ts`. `GET /api/chats/:chatId/files/:seq/pdf` solo para

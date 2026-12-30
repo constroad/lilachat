@@ -1,0 +1,115 @@
+# The Drive's thumbnails (José 30/12, Aucallama and Pachacamac: PDFs as black boxes). Portal sends the PDF itself as its
+# «thumbnail» when it has none: the tile shows page 1 drawn by our server. A video whose «thumbnail» is the MP4 and a
+# photo whose thumbnail does not answer show their file-type placeholder, never a black box.
+#
+# Before: `E2E_DRIVE=1 npx tsx scripts/e2e-dali.ts` running (from lilachat/), Metro up, the QA build pointing at it.
+#
+#   maestro --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/drive-thumbs.yaml
+appId: ${APP_ID}
+---
+# Never clearState: it signs in only when the app asks.
+- launchApp
+- extendedWaitUntil:
+    visible: "Chats|Entrar con mi número|Dali · Constroad QA"
+    timeout: 240000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "btn-entrar-telefono"
+    commands:
+      - tapOn:
+          id: "btn-entrar-telefono"
+# The dev build moves slowly: wait for each screen before typing on it.
+- runFlow:
+    when:
+      visible: "¿Cuál es tu número?"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "input-telefono"
+          timeout: 30000
+      - tapOn:
+          id: "input-telefono"
+      - inputText: "900000099"
+      - tapOn:
+          id: "btn-continuar"
+      - extendedWaitUntil:
+          visible: "Escribe el código"
+          timeout: 60000
+      - inputText: "424242"
+      - extendedWaitUntil:
+          visible: "Dali · Constroad QA"
+          timeout: 60000
+- runFlow:
+    when:
+      visible: "Abrir Dali.*"
+    commands:
+      - tapOn: "Abrir Dali.*"
+# It may open in the personal space: switch to the QA space, whose list holds the client's channel.
+- runFlow:
+    when:
+      notVisible: "CONSORCIO QA-DRIVE"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "titulo-espacio"
+          timeout: 60000
+      - tapOn:
+          id: "titulo-espacio"
+      - tapOn: "Dali · Constroad QA"
+- extendedWaitUntil:
+    visible: "CONSORCIO QA-DRIVE"
+    timeout: 60000
+- tapOn: "CONSORCIO QA-DRIVE"
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "96%,92%"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-canal-services"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "\\?123"
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "pestana-canal-services"
+- extendedWaitUntil:
+    visible:
+      id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60941"
+    timeout: 30000
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60941"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-drive"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-drive"
+# In landscape the mosaic starts under the folders: scroll to it.
+- extendedWaitUntil:
+    visible:
+      id: "buscar-drive"
+    timeout: 30000
+# The tablet's keyboard can come up over the Drive (the channel's field): it hides the mosaic.
+- runFlow:
+    when:
+      visible: "\\?123"
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element: ".*foto-sin-miniatura\\.jpg.*"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: ".*Formato Control QA\\.pdf.*"
+- assertVisible: ".*riego-qa\\.mp4.*"
+# Page 1 is drawn on the first view: give it a moment, then look.
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: drive-thumbs

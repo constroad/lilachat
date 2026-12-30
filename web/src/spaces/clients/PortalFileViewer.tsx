@@ -4,6 +4,7 @@ import { galleryIndexOf, galleryOf, mimeOf, openingOf, PDF_READINESS_TEXT, until
 import { PhotoViewer } from '../../chat/VisorDeFotos';
 import type { MensajeEnPantalla } from '../../chat/types';
 import { FullscreenFileViewer, FULLSCREEN_FRAME_CLASS, FULLSCREEN_NOTE_CLASS } from '../../media/FullscreenFileViewer';
+import { useThumbCandidate } from './useThumbCandidate';
 
 type Session = { files: ViewableFile[]; url: string; /** Position in the gallery: several files may share an address. */ at: number; action?: ViewerAction; removal?: ViewerRemoval; footerOf?: ViewerFooter };
 /** What goes under the photo on screen, by its url: «Antes / Después» in a service's Drive (José 08/11). */
@@ -131,11 +132,12 @@ export function FileThumb(props: { file: ViewableFile; size?: number }) {
   const size = props.size ?? 44;
   const mime = mimeOf(props.file);
   const box = { width: size, height: size };
-  const preview = mime.startsWith('image/') ? (props.file.thumbUrl ?? props.file.url) : props.file.thumbUrl;
+  const thumb = useThumbCandidate(props.file);
+  const preview = thumb.src;
   if (preview) {
     return (
       <span className="relative block shrink-0 overflow-hidden rounded-lg bg-background" style={box}>
-        <img src={preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        <img key={preview} src={preview} alt="" loading="lazy" decoding="async" onError={thumb.onError} className={`h-full w-full object-cover ${mime === 'application/pdf' ? 'object-top' : ''}`} />
         {mime.startsWith('video/') ? <span className="absolute inset-0 grid place-items-center bg-black/25 text-white"><Play size={16} fill="currentColor" /></span> : null}
       </span>
     );

@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { canManageMembers, canSeeDrive, canSeeTab, CLIENT_ID, EMBED_CREATE_TYPES, EMBED_FAILED, embedLinkOf, RESPONSIBLE_MAX, isFieldReport, needsMoneyToCreate, clientAccountOf, PORTAL_EMBED_ORIGINS, REPORT_PDF_FAILED, reportPdfOf, serviceDetailOf, serviceFilesOf, type ClientAccount, type EmbedLink, type MyClientAccess, type RestrictableTab, type ReportPdf, type ServiceDetail, type ServiceFiles, type ServiceOrder } from '@lilachat/shared';
 import { ChatModel } from '../chatModels.js';
+import { drivePreviewsOn, withDrivePreviews } from '../drivePreview.js';
 import { UserModel } from '../models.js';
 import { actorIn } from '../workspaces.js';
 import { accessOf } from '../stageAccess.js';
@@ -153,7 +154,9 @@ export function clientReportEmbedNew(workspaceId: string, clientId: string, serv
 export async function clientServiceFiles(workspaceId: string, clientId: string, serviceId: string, userId: Types.ObjectId): Promise<FilesOutcome | NotFound> {
   const outcome = await askAboutService(FILES, workspaceId, clientId, serviceId, userId);
   if ('error' in outcome) return outcome;
-  return outcome.ok ? { ok: true, files: outcome.value } : outcome;
+  if (!outcome.ok) return outcome;
+  // José 30/12: a PDF Portal left without a picture gets page 1 drawn by us, never a black box.
+  return { ok: true, files: drivePreviewsOn() ? { ...outcome.value, files: withDrivePreviews(outcome.value.files) } : outcome.value };
 }
 
 /** Its pedidos, despachos and informes (José, 30/10; agentes 77e7782, Portal 1d4072d5). */

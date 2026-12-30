@@ -1,7 +1,8 @@
 /**
  * El service worker de Lilachat Web (W4). Reglas:
  * 1. Lo sirve el server por `/service-worker` sin extensión ni caché; él pone la VERSION.
- * 2. Cache-first ONLY for `/assets/*` (hashed, they never change) and `/stickers/*` (the packs; each version has its own cache).
+ * 2. Cache-first ONLY for `/assets/*` (hashed, they never change), `/stickers/*` (the packs; each version has its own cache)
+ *    and the Drive's PDF previews `/media/drive-preview/*` (their own cache, kept across versions).
  *    The shell's scripts outside `/assets/` (theme, boot watchdog) keep their name: the network first, the kept one without signal.
  * 3. Navigation: the saved app at once, refreshed behind for the next opening (José 17/12: waiting for the network kept
  *    the phone's still icon up to 4 s, before the moving mark). Without a saved one, the network with a 4 s wait.
@@ -13,6 +14,10 @@ const VERSION = '__VERSION__';
 const CACHE = `lilachat-${VERSION}`;
 const SHELL = '/';
 const ESPERA_DE_RED_MS = 4000;
+/** Drive PDF previews (José 30/12): their own cache, not this version's, so a deploy does not drop them. */
+const DRIVE_PREVIEWS_PATH = '/media/drive-preview/';
+const DRIVE_PREVIEWS_CACHE = 'obrix-drive-previews';
+const DRIVE_PREVIEWS_MAX = 400;
 /** `/tema-inicial.js`, `/arranque.js`: one level, outside `/assets/`; never the worker itself. */
 const isShellScript = (path) => /^\/[^/]+\.js$/.test(path) && path !== '/sw.js';
 
@@ -62,8 +67,27 @@ self.addEventListener('fetch', (evento) => {
   // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/stickers/')) return evento.respondWith(primeroLaCache(pedido));
   if (isShellScript(url.pathname)) return evento.respondWith(networkThenKept(pedido));
+  if (url.pathname.startsWith(DRIVE_PREVIEWS_PATH)) return evento.respondWith(keptDrivePreview(pedido));
   if (pedido.mode === 'navigate') evento.respondWith(savedAppFirst(pedido, evento));
 });
+
+/**
+ * Page 1 of a Drive PDF (José 30/12): drawn once by the server and never changed under its link (a new version gets
+ * another), so the kept one opens at once and without signal. Its own cache outlives the app's versions; the oldest
+ * go when it passes the cap.
+ */
+async function keptDrivePreview(pedido) {
+  const cache = await caches.open(DRIVE_PREVIEWS_CACHE);
+  const kept = await cache.match(pedido);
+  if (kept) return kept;
+  const respuesta = await fetch(pedido);
+  if (respuesta.ok) {
+    await cache.put(pedido, respuesta.clone());
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - DRIVE_PREVIEWS_MAX)).map((key) => cache.delete(key)));
+  }
+  return respuesta;
+}
 
 async function networkThenKept(pedido) {
   try {

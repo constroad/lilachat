@@ -105,9 +105,9 @@ export function sharedTestMongo(baseUri: string, drop: (baseUri: string, names: 
  * setup) the file starts its own, as every file did before 29/12.
  */
 export async function startTestMongo(): Promise<TestMongo> {
-  // Imported here: `globalSetup` imports this module outside a test worker, where `vitest` cannot load.
-  const { inject } = await import('vitest');
-  const sharedUri = inject('testMongoUri');
+  // Imported here: `globalSetup` imports this module outside a test worker, where `vitest` cannot load. The E2E
+  // harness (`scripts/e2e-dali.ts`) runs outside vitest too: there it starts its own.
+  const sharedUri = await import('vitest').then(({ inject }) => inject('testMongoUri')).catch(() => undefined);
   if (sharedUri) return sharedTestMongo(sharedUri);
   const own = await launchTestMongo();
   return { getUri: (dbName) => own.getUri(dbName), stop: () => own.stop() };

@@ -35,6 +35,7 @@ import { BotUploadModel } from '../server/src/bots/botUploads.js';
 import { ClientWhatsappEntryModel, tellGroupReaders } from '../server/src/bots/clientWhatsapp.js';
 import { WorkspaceModel } from '../server/src/workspaceModels.js';
 import { QA_PORTAL } from './e2eDispatch.js';
+import { qaPdf } from './e2ePdf.js';
 
 export const DRIVE_ON = process.env.E2E_DRIVE === '1';
 const OLD_PORTAL = process.env.E2E_DRIVE_OLD_PORTAL === '1';
@@ -62,7 +63,8 @@ const DXF_BYTES = 59688;
 const MB = 1_048_576;
 const PHOTO_SIDE = 480;
 
-type DriveFile = { id: string; name: string; mime: string; folder: string };
+/** `thumb`: Portal's `thumb_url` (José 30/12: the PDF itself when it has none); `at`: a fixed `modified_at`. */
+type DriveFile = { id: string; name: string; mime: string; folder: string; thumb?: string; at?: string };
 type Drive = { files: DriveFile[]; folders: Set<string> };
 type Raw = Record<string, unknown>;
 type Post = (path: string, body: unknown, method?: string) => Promise<unknown>;
@@ -96,8 +98,27 @@ function seedDrives(): void {
   const main = drives.get(SERVICES[0]!.id)!;
   ['Fotos de obra/20 dic', 'Fotos de obra/21 dic', 'Ensayos de laboratorio', 'Planos'].forEach((folder) => keepFolder(main, folder));
   main.files.push({ id: `f${nextId++}`, name: 'riego-km1.jpg', mime: 'image/jpeg', folder: 'Fotos de obra / 20 dic' });
+  seedThumbCases(main);
   keepFolder(drives.get(SERVICES[1]!.id)!, 'Fotos de obra');
   writeOut();
+}
+
+/** José 30/12 (Aucallama): what Portal really sends. A report PDF whose «thumbnail» is the PDF itself, a video whose
+ * «thumbnail» is the MP4, and a photo whose thumbnail does not answer. `GET /f/<id>` of the PDF gives real bytes. */
+const QA_PDF_ID = 'f-pdf-qa';
+function seedThumbCases(drive: Drive): void {
+  const at = new Date().toISOString();
+  const own = (id: string) => `${QA_PORTAL}/f/${id}`;
+  drive.files.unshift(
+    { id: QA_PDF_ID, name: 'Formato Control QA.pdf', mime: 'application/pdf', folder: '', thumb: own(QA_PDF_ID), at },
+    { id: 'f-mp4-qa', name: 'riego-qa.mp4', mime: 'video/mp4', folder: '', thumb: `${own('f-mp4-qa')}.mp4`, at },
+    { id: 'f-jpg-qa', name: 'foto-sin-miniatura.jpg', mime: 'image/jpeg', folder: '', thumb: `${QA_PORTAL}/f/.thumbs/no-existe.jpg`, at },
+  );
+}
+
+/** The made-up Portal's file bytes at `/f/<id>` (only the seeded PDF), or null. */
+export function qaDriveFile(pathname: string): Buffer | null {
+  return DRIVE_ON && pathname === `/f/${QA_PDF_ID}` ? qaPdf() : null;
 }
 
 /** A two-second clip of the field for the group's video (ffmpeg's test pattern). */
@@ -308,8 +329,11 @@ function formAnswer(data: Raw): Raw | null {
 export function driveAnswer(type: string | undefined, data: Raw): Raw | null {
   if (!DRIVE_ON) return null;
   if (type === 'form.submitted') return formAnswer(data);
+  // The service's own page, so its «Drive» tab opens on the web too (José 30/12: the thumbnails).
+  const main = SERVICES[0]!;
+  if (type === 'client.service.requested' && data.client_id === DRIVE_CLIENT && data.service_id === main.id) return { service: main, orders: [], dispatches: [], reports: [] };
   if (type !== 'client.files.requested' || data.client_id !== DRIVE_CLIENT) return null;
   const drive = drives.get(String(data.service_id));
   if (!drive) return null;
-  return { files: drive.files.map((one) => ({ id: one.id, name: one.name, mime: one.mime, url: `${QA_PORTAL}/f/${one.id}`, ...(one.folder ? { folder: one.folder } : {}), size_bytes: 1_200_000, modified_at: new Date().toISOString() })), drive_url: null, ...(OLD_PORTAL ? {} : { folders: [...drive.folders] }) };
+  return { files: drive.files.map((one) => ({ id: one.id, name: one.name, mime: one.mime, url: `${QA_PORTAL}/f/${one.id}`, ...(one.thumb ? { thumb_url: one.thumb } : {}), ...(one.folder ? { folder: one.folder } : {}), size_bytes: 1_200_000, modified_at: one.at ?? new Date().toISOString() })), drive_url: null, ...(OLD_PORTAL ? {} : { folders: [...drive.folders] }) };
 }

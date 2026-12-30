@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pdfThumbnail } from './pdfThumbnail.js';
+import { pdfPreviewJpeg, pdfThumbnail } from './pdfThumbnail.js';
 
 /** A real, minimal PDF of `pages` A4 pages with a filled box on each, built by hand (xref offsets included). */
 function tinyPdf(pages: number): Buffer {
@@ -42,5 +42,13 @@ describe('pdfThumbnail (José 17/11: a PDF in the chat shows its first page, lik
     const folder = await mkdtemp(path.join(tmpdir(), 'pdf-thumb-'));
     await writeFile(path.join(folder, 'roto.pdf'), Buffer.from('no soy un pdf'));
     expect(await pdfThumbnail(path.join(folder, 'roto.pdf'), path.join(folder, 'roto.jpg'))).toEqual({ made: false });
+  });
+});
+
+describe('pdfPreviewJpeg (José 30/12: a Drive PDF shows its first page, not a black box)', () => {
+  it('draws page 1 as a JPEG from the bytes, and gives null for what is not a PDF', async () => {
+    const jpeg = await pdfPreviewJpeg(tinyPdf(2));
+    expect([...jpeg!.subarray(0, 3)]).toEqual(JPEG_MAGIC);
+    expect(await pdfPreviewJpeg(Buffer.from('no soy un pdf'))).toBeNull();
   });
 });

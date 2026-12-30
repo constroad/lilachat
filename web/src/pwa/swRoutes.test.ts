@@ -129,3 +129,38 @@ describe('the shell scripts outside /assets/', () => {
     expect(ask(handlers, '/sw.js')).toBeUndefined();
   });
 });
+
+/** José 30/12: a Drive PDF's page 1 opens at once and without signal once seen; a deploy does not drop it. */
+describe('the Drive PDF previews', () => {
+  function previewWorker(kept: Response | undefined, network: () => Promise<Response>) {
+    const handlers: Record<string, Handler> = {};
+    const self = { addEventListener: (type: string, handler: Handler) => { handlers[type] = handler; }, location: { origin: 'https://obrix.constroad.com' }, registration: {}, clients: {} };
+    const put = vi.fn(async () => undefined);
+    const opened: string[] = [];
+    const caches = { open: async (name: string) => { opened.push(name); return { match: async () => kept, put, keys: async () => [], delete: async () => true }; }, keys: async () => [] };
+    const fetchOf = vi.fn(network);
+    new Function('self', 'caches', 'fetch', 'Request', script)(self, caches, fetchOf, class {});
+    return { handlers, put, opened, fetchOf };
+  }
+  const ask = (handlers: Record<string, Handler>) => {
+    let answer: Promise<Response> | undefined;
+    handlers.fetch!({ request: { method: 'GET', url: 'https://obrix.constroad.com/media/drive-preview/0123abcd?u=x', mode: 'no-cors' }, respondWith: (response: Promise<Response>) => (answer = response), waitUntil: () => undefined });
+    return answer!;
+  };
+
+  it('the kept preview answers without the network, from a cache that outlives versions', async () => {
+    const { handlers, opened, fetchOf } = previewWorker(new Response('kept'), async () => { throw new TypeError('offline'); });
+    expect(await (await ask(handlers)).text()).toBe('kept');
+    expect(fetchOf).not.toHaveBeenCalled();
+    expect(opened).toEqual(['obrix-drive-previews']);
+  });
+
+  it('the first view comes from the network and is kept; a failure is not', async () => {
+    const drawn = previewWorker(undefined, async () => new Response('jpeg'));
+    expect(await (await ask(drawn.handlers)).text()).toBe('jpeg');
+    expect(drawn.put).toHaveBeenCalledTimes(1);
+    const failed = previewWorker(undefined, async () => new Response('', { status: 404 }));
+    expect((await ask(failed.handlers)).status).toBe(404);
+    expect(failed.put).not.toHaveBeenCalled();
+  });
+});

@@ -36,7 +36,7 @@ import { LEDGER_ON, LEDGER_SHORTCUTS, ledgerAnswer, ledgerDelayMs, ledgerSwitche
 import { QA_COMMANDS, QA_SHORTCUTS, quickActionAnswer } from './e2eQuickActions.js';
 import { LILA_CLIENT_ID, LILA_EVENTS_PATH, voiceDoor, VOICE_ON } from './e2eVoice.js';
 import { motionDoor, setMotionContext } from './e2eMotion.js';
-import { DRIVE_ON, DRIVE_UPLOAD_PATH, driveAnswer, receiveDriveUpload, seedDriveClient } from './e2eDrive.js';
+import { DRIVE_ON, DRIVE_UPLOAD_PATH, driveAnswer, qaDriveFile, receiveDriveUpload, seedDriveClient } from './e2eDrive.js';
 import { AREA_UPLOAD_PATH, receiveAreaUpload } from './e2eArea.js';
 import { PLANTA_ON, PLANTA_SHORTCUTS, plantaAnswer, plantaPortalAnswer, seedPlantaClient } from './e2ePlanta.js';
 
@@ -274,6 +274,9 @@ function startHook() {
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', ...(name ? { 'Content-Disposition': `attachment; filename="${name}"` } : {}) }).end(KML);
         return;
       }
+      // The made-up Portal's Drive file our server draws page 1 from (José 30/12).
+      const portalFile = req.method === 'GET' ? qaDriveFile(asked.pathname) : null;
+      if (portalFile) return void res.writeHead(200, { 'Content-Type': 'application/pdf' }).end(portalFile);
       // Everything else under /media/ is the server's own disk (the client's uploaded documents).
       if (req.method === 'GET' && asked.pathname.startsWith('/media/')) {
         void fetch(`http://127.0.0.1:${API_PORT}${req.url}`).then(async (upstream) => {

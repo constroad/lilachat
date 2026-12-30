@@ -81,6 +81,28 @@ describe('ServiceDriveWeb', () => {
     expect(await screen.findByTestId('carpeta-Informes')).toBeInTheDocument();
     expect(screen.queryByTestId('volver-a-drive')).toBeNull();
   });
+
+  it('never draws a PDF in an <img>, and a failed thumbnail falls to the photo, then to its icon (José 30/12, Aucallama)', async () => {
+    // Arrange: Portal sends the PDF itself as its «thumbnail» when it has no preview.
+    localStorage.removeItem('lilachat.drive.vista');
+    const pdfUrl = 'https://lila.constroad.com/f/Formato Control.pdf';
+    const photo = { ...file('t1.jpg'), thumbUrl: 'https://lila.constroad.com/f/.thumbs/thumb_t1_0123456789.jpg' };
+    vi.stubGlobal('fetch', reply({ files: [{ name: 'Formato Control.pdf', mime: 'application/pdf', url: pdfUrl, thumbUrl: pdfUrl }, photo], drive_url: null }));
+    // Act
+    render(<ServiceDriveWeb target={target} service={service} chatId="chat-1" />);
+    const [pdfTile, photoTile] = await screen.findAllByTestId('archivo-drive');
+    // Assert: the PDF is its icon at once.
+    expect(pdfTile!.querySelector('img')).toBeNull();
+    expect(pdfTile!.querySelector('svg')).not.toBeNull();
+    // Act: the photo's thumbnail fails, then the photo itself.
+    expect(photoTile!.querySelector('img')).toHaveAttribute('src', photo.thumbUrl);
+    fireEvent.error(photoTile!.querySelector('img')!);
+    expect(photoTile!.querySelector('img')).toHaveAttribute('src', photo.url);
+    fireEvent.error(photoTile!.querySelector('img')!);
+    // Assert: no broken image left, the placeholder instead.
+    expect(photoTile!.querySelector('img')).toBeNull();
+    expect(photoTile!.querySelector('svg')).not.toBeNull();
+  });
 });
 
 describe('sending a file to the service Drive (José 06/11)', () => {

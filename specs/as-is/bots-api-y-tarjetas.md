@@ -79,6 +79,7 @@ Montaje en `server/src/app.ts` (líneas 160–166): `/api/oauth`, `/api/bots/app
 
 **Subidas del bot** (`botUploads.ts`, `shared/src/botUploads.ts`).
 - `POST /api/bots/files`, multipart, campo `file`, hasta 16 MB.
+- `client.files.requested` (Drive del servicio): a un PDF cuya miniatura es el propio PDF (Portal sin vista previa) el server le pone su enlace firmado `/media/drive-preview/…` con la página 1 (30/12, `drivePreview.ts`; ver `obra-drive.md` §2-ter).
 - La foto o el PDF que una persona pone en un formulario sube por `POST …/commands/:commandId/files` (`formFileUpload.ts`),
   hasta 10 MB. Si pasa, responde 413 con el motivo: «El PDF pesa más de 10 MB. Elige uno más liviano.»
   Un PDF va tal cual solo donde el campo lo acepta (`x-accept` con «pdf», el voucher del pago). Donde el formulario

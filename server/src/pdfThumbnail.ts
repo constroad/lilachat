@@ -9,7 +9,7 @@ const THUMB_WIDTH = 480;
 const THUMB_QUALITY = 72;
 const RENDER_TIMEOUT_MS = 15_000;
 /** Beyond this a PDF is a book: the card says its pages, and drawing page 1 still costs the same. */
-const MAX_PDF_BYTES = 40 * 1024 * 1024;
+export const MAX_PDF_BYTES = 40 * 1024 * 1024;
 
 export type PdfThumbnail = { made: true; pages: number } | { made: false };
 
@@ -44,25 +44,32 @@ async function render(pdfPath: string, thumbPath: string): Promise<PdfThumbnail>
 /** A receipt's page 1 is read by its figures: wide enough for the small print of an invoice. */
 const VOUCHER_WIDTH = 1600;
 const VOUCHER_QUALITY = 85;
-/**
- * A PDF voucher as the photo of its first page (José 22/12: «el voucher en foto o archivo pdf»), for a form that takes
- * only photos (Portal's expense). `null` when it does not open (damaged, with a password) or takes too long.
- */
-export async function pdfPagePhoto(bytes: Buffer): Promise<Buffer | null> {
+
+/** Page 1 as a JPEG within the render timeout; `null` when it does not open (damaged, with a password) or takes too long. */
+async function firstPageWithin(bytes: Buffer, width: number, quality: number, label: string): Promise<Buffer | null> {
   if (bytes.length > MAX_PDF_BYTES) return null;
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), RENDER_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([drawFirstPage(bytes, VOUCHER_WIDTH, VOUCHER_QUALITY).then(({ jpeg }) => jpeg), timeout]);
+    return await Promise.race([drawFirstPage(bytes, width, quality).then(({ jpeg }) => jpeg), timeout]);
   } catch (error) {
-    console.warn(`[pdf] voucher page not drawn: ${(error as Error).message}`);
+    console.warn(`[pdf] ${label} not drawn: ${(error as Error).message}`);
     return null;
   } finally {
     clearTimeout(timer);
   }
 }
+
+/**
+ * A PDF voucher as the photo of its first page (José 22/12: «el voucher en foto o archivo pdf»), for a form that takes
+ * only photos (Portal's expense). `null` when it does not open (damaged, with a password) or takes too long.
+ */
+export const pdfPagePhoto = (bytes: Buffer): Promise<Buffer | null> => firstPageWithin(bytes, VOUCHER_WIDTH, VOUCHER_QUALITY, 'voucher page');
+
+/** A Drive PDF's first page for its tile (José 30/12: black boxes in the Drive), the chat card's size. */
+export const pdfPreviewJpeg = (bytes: Buffer): Promise<Buffer | null> => firstPageWithin(bytes, THUMB_WIDTH, THUMB_QUALITY, 'drive preview');
 
 export async function pdfThumbnail(pdfPath: string, thumbPath: string): Promise<PdfThumbnail> {
   let timer: NodeJS.Timeout | undefined;

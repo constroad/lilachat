@@ -84,6 +84,23 @@ describe('the service Drive on demand', () => {
     expect(response.body.files).toHaveLength(200);
   });
 
+  it('a PDF Portal left without a picture (its «thumbnail» is the PDF itself) gets our page-1 preview (José 30/12)', async () => {
+    // Arrange
+    const pdfUrl = 'https://lila.constroad.com/files/companies/acme/service/srv-318/Formato Control.pdf';
+    answer = { status: 200, body: { files: [{ name: 'Formato Control.pdf', mime: 'application/pdf', url: pdfUrl, thumb_url: pdfUrl }], drive_url: null } };
+    const before = process.env.CHAT_STORAGE_ROOT;
+    process.env.CHAT_STORAGE_ROOT = '/tmp/no-importa';
+    try {
+      // Act
+      const response = await filesOf(jose).expect(200);
+      // Assert
+      expect(response.body.files[0].thumbUrl).toMatch(/\/media\/drive-preview\/[a-f0-9]{32}\?u=/);
+    } finally {
+      if (before === undefined) delete process.env.CHAT_STORAGE_ROOT;
+      else process.env.CHAT_STORAGE_ROOT = before;
+    }
+  });
+
   it('a service the app did not list, another client, or someone outside the channel: 404 and no event', async () => {
     expect((await filesOf(jose, 'srv-999')).status).toBe(404);
     expect((await filesOf(jose, 'srv-318', 'otro')).status).toBe(404);

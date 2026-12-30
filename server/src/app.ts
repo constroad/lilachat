@@ -83,6 +83,7 @@ import { buildContactShareRouter } from './contactShareRoutes.js';
 import { buildLocationShareRouter } from './locationShareRoutes.js';
 import { buildStorageRouter } from './storageRoutes.js';
 import { buildMediaServeRouter } from './mediaServeRoutes.js';
+import { buildDrivePreviewRouter } from './drivePreview.js';
 import { mediaDisk } from './mediaDisk.js';
 import { buildOtaRouter } from './ota/otaRoutes.js';
 import { otaCertificate } from './ota/otaCertificate.js';
@@ -263,6 +264,8 @@ export function buildApp(deps: AppDeps = {}): Express {
   app.use('/api/respaldos', buildRespaldoRouter());
   app.use('/api/admin', buildAdminRouter());
   app.use('/api/enlaces', buildVistaPreviaRouter(deps.traerVistaPrevia ?? traerVistaPrevia));
+  // Page 1 of a Drive PDF Portal left without a picture (José 30/12), ahead of the disk's own files.
+  app.use('/media/drive-preview', buildDrivePreviewRouter({ disk: mediaDisk }));
   // Our own media (pending 82), before the web's catch-all.
   app.use('/media', buildMediaServeRouter(mediaDisk));
 

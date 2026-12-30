@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Camera, ClipboardPaste, FileSpreadsheet, FileText, Folder, Image as ImageIcon, LayoutGrid, List, Play, Plus, Video } from 'lucide-react';
-import { DRIVE_KINDS, DRIVE_UPLOAD_OPTIONS, DRIVE_UPLOADING, driveDayGroups, driveFilesLabel, driveKindOf, driveTileLine, driveTypeTag, type DriveKind, type DriveLayout, type DriveUploadOption, type ServiceFile } from '@lilachat/shared';
+import { DRIVE_KINDS, DRIVE_UPLOAD_OPTIONS, DRIVE_UPLOADING, driveDayGroups, driveFilesLabel, driveKindOf, driveTileLine, driveTypeTag, mimeOf, type DriveKind, type DriveLayout, type DriveUploadOption, type ServiceFile } from '@lilachat/shared';
+import { useThumbCandidate } from './useThumbCandidate';
 import { useDismiss } from '../../ui/useDismiss';
 
 const KICKER = 'text-[11px] font-bold uppercase tracking-[0.18em] text-on-surface-variant';
@@ -91,16 +92,20 @@ const DOCUMENT_LOOKS = {
   pdf: { Icon: FileText, tone: 'text-error' },
   other: { Icon: FileText, tone: 'text-primary' },
 } as const;
-const documentLookOf = (file: ServiceFile) => DOCUMENT_LOOKS[/sheet|excel/.test(file.mime) ? 'sheet' : /pdf/.test(file.mime) ? 'pdf' : 'other'];
+const documentLookOf = (file: ServiceFile) => {
+  const mime = mimeOf(file);
+  return DOCUMENT_LOOKS[/sheet|excel/.test(mime) ? 'sheet' : /pdf/.test(mime) ? 'pdf' : 'other'];
+};
 
 /** The square of a tile: the thumbnail, or the file's icon on a plain field, with its type tag (design cc-05). */
 function TilePreview(props: { file: ServiceFile }) {
-  const kind = driveKindOf(props.file.mime);
-  const preview = kind === 'photo' ? (props.file.thumbUrl ?? props.file.url) : props.file.thumbUrl;
+  const kind = driveKindOf(mimeOf(props.file));
+  const thumb = useThumbCandidate(props.file);
+  const preview = thumb.src;
   const look = documentLookOf(props.file);
   return (
     <span className="relative block aspect-square bg-background">
-      {preview ? <img src={preview} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : null}
+      {preview ? <img key={preview} src={preview} alt="" loading="lazy" decoding="async" onError={thumb.onError} className={`h-full w-full object-cover ${kind === 'document' ? 'object-top' : ''}`} /> : null}
       {!preview && kind === 'document' ? <span className="absolute inset-0 grid place-items-center"><look.Icon size={40} className={look.tone} /></span> : null}
       {!preview && kind === 'photo' ? <span className="absolute inset-0 grid place-items-center text-on-surface-variant"><ImageIcon size={34} /></span> : null}
       {kind === 'video' ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-surface text-primary shadow-sm"><Play size={20} fill="currentColor" /></span></span> : null}

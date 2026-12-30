@@ -5,6 +5,7 @@
 > `design/stitch/INVENTARIO.md`.
 
 - **Sin señal (26/11):** toda subida al Drive pasa por la cola de campo y sale sola al volver la red; ver `plataforma-sin-senal.md`.
+- **Miniaturas (30/12, José: «en el tab drive no se están mostrando los thumbnails en la obra de Pachacamac»):** ver §2-ter.
 
 ## 1. Qué es
 
@@ -103,6 +104,7 @@ que Portal guarda en el Drive de ese servicio: fotos, videos y documentos.
   (devuelve el boleto) y kind `photo_phase` → `marcar_foto_antes_despues`
   (`bots/photoPhaseForm.ts`).
 - `POST /api/stamped-forward` (sello y reenvío).
+- `GET /media/drive-preview/<clave>?u=&v=`: página 1 de un PDF del Drive sin miniatura (§2-ter, `drivePreview.ts`).
 - CSP: `connect-src` incluye `https://constroad.com` (sin eso el navegador corta la subida).
 
 ### Shared
@@ -173,6 +175,43 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
   en su EXIF, guardada en «test chosica 2»: el archivo de Portal es igual byte por byte (mismo SHA-256), GPS incluido. La
   ubicación va en el EXIF de la foto, no en los metadatos de Portal. Limpio igual.
 
+## 2-ter. Miniaturas del Drive (José 30/12)
+
+**Causa (con evidencia en el código de Portal):** cuando Portal no tiene miniatura de un archivo guarda el propio
+archivo como `thumbnailUrl` (`Portal/src/server/media/registerLilaMedia.ts`: `persistedThumbnailUrl =
+normalizedThumbnailUrl || url`; los PDF de informe nacen así, `saveReportPdf.ts` con `thumbnailStatus: pending`). Obrix
+pintaba `thumb_url` sin mirar qué era: el PDF (o el MP4 de un video) entraba en un `<img>` / `expo-image`. En la PWA salía
+un cuadro negro con el ícono de imagen rota; en el APK, el cuadro negro. Tampoco había respaldo si una miniatura de lila
+no respondía (`.thumbs/…` de un PDF da 404: lila solo cae al original en fotos).
+
+- **Qué se intenta** (`shared/src/driveThumb.ts`, `thumbCandidates`): solo imágenes. Se descarta un `thumbUrl` igual al
+  archivo (salvo fotos) o que termina en `.pdf`, `.mp4`, `.docx`… Una foto prueba su miniatura y luego la foto. Sin nada
+  que probar, o si todo falla (`nextThumbIndex`), el mosaico muestra el ícono del tipo (PDF rojo, hoja verde, foto, play).
+  Nunca un cuadro negro ni el ícono roto.
+- **Componentes:** `useThumbCandidate` (web `web/src/spaces/clients/useThumbCandidate.ts`, APK
+  `app/src/spaces/clients/useThumbCandidate.ts`) en el mosaico (`DriveParts.tsx` / `DriveGrid.tsx`) y en `FileThumb`
+  (lista, hoja del «⋮», galerías de bots, avance del mapa). `onError` pasa al siguiente.
+- **Primera página del PDF** (`server/src/drivePreview.ts`): la lista del Drive (`clientServiceFiles`) le da a un PDF sin
+  miniatura real el enlace `<CHAT_PUBLIC_URL>/media/drive-preview/<clave>?u=<PDF>&v=<modifiedAt>`. La clave es un HMAC
+  del enlace y su versión (derivado de `JWT_SECRET`): el server solo dibuja lo que él firmó, solo de
+  `https://lila.constroad.com/files/companies/` (fuera de producción también `qa-portal.constroad.com`, el Portal del
+  arnés), sin seguir redirecciones, hasta 40 MB y que empiece con `%PDF-`. La primera vista baja el PDF, dibuja la
+  página 1 con pdf.js (`pdfPreviewJpeg`, 480 px, como la tarjeta de PDF del chat), la guarda en
+  `<CHAT_STORAGE_ROOT>/drive-previews/<clave>.jpg` y la sirve con un año de caché. Dos a la vez como mucho; el mismo
+  pedido dos veces comparte el trabajo; un PDF que no se dibuja (contraseña, dañado) responde 404 sin caché y no se
+  vuelve a bajar en una hora. Sin disco: 503 con `Retry-After`. Un PDF guardado de nuevo trae otro `modifiedAt`, otra
+  clave y otra imagen.
+- **Caché y sin señal:** APK, `expo-image` con `cachePolicy="disk"` y la lista del Drive guardada en el teléfono
+  (`KEPT_KINDS`): lo visto una vez se ve sin señal. PWA: el service worker guarda `/media/drive-preview/*` en su propia
+  caché (`obrix-drive-previews`, 400 como mucho, sobrevive a cada versión). Las miniaturas de fotos de lila quedan en la
+  caché del navegador (lila manda una hora, `immutable`).
+- **Pruebas:** `shared/src/driveThumb.test.ts`, `server/src/drivePreview.test.ts`, `server/src/pdfThumbnail.test.ts`
+  (`pdfPreviewJpeg`), `server/src/bots/clientFiles.test.ts`, `web/src/spaces/clients/ServiceDriveWeb.test.tsx` (PDF sin
+  `<img>`, miniatura rota → foto → ícono), `web/src/pwa/swRoutes.test.ts`. Arnés: con `E2E_DRIVE=1` el servicio
+  «Imprimación Av. Los Pinos» trae «Formato Control QA.pdf» (su `thumb_url` es el PDF; el stub sirve un PDF real en
+  `/f/f-pdf-qa`), «riego-qa.mp4» (su `thumb_url` es un MP4) y «foto-sin-miniatura.jpg» (miniatura que no responde).
+  Maestro: `app/.maestro/drive-thumbs.yaml`.
+
 ## 3. Diferencias APK vs web
 
 | Tema | Web/PWA | APK |
@@ -203,6 +242,9 @@ el nombre que elige la persona; luego se puede mover a otro servicio o carpeta. 
   de varios niveles («‹ Drive › Fotos de obra › Día 1», cada nivel menos el último es un enlace) en
   `ServiceDriveWeb.tsx` y `ServiceDrive.tsx`; BACK del APK sube un nivel a la vez antes de salir del servicio.
 
+- **30/12** Miniaturas (José, Aucallama y Pachacamac): PDF con la página 1 dibujada por el server, ícono del tipo si
+  no hay imagen o falla, nunca el cuadro negro (§2-ter).
+
 ## 5. Diseños de Stitch relacionados
 
 | Diseño | Estado | Evidencia |
@@ -217,6 +259,12 @@ candado del PDF. Portal no manda esos datos.
 
 ## 6. Pendientes y deuda conocida
 
+- **PWA sin señal (30/12):** la web no guarda la lista del Drive (`web/src/spaces/clients/useServiceAsk.ts`, «never
+  stored»): sin señal la pestaña no abre aunque las vistas previas estén guardadas. Las miniaturas de fotos de lila no
+  pasan por el service worker (otro origen, respuesta opaca). El APK sí guarda la lista.
+- **Video sin miniatura:** muestra el ícono de play; Obrix no saca un cuadro del video de Portal (lila lo hace si tiene
+  ffmpeg y Portal guarda su `thumbnailUrl`).
+
 - **Video grande en campo:** puede tardar minutos y no sigue en segundo plano. Si la app
   se cierra, la subida falla y se reintenta a mano (según spec, 06/11).
 - **Miembro sin cuenta de Portal:** pedido a Agentes y Portal que respondan
@@ -227,10 +275,10 @@ candado del PDF. Portal no manda esos datos.
 
 ## 7. Pruebas
 
-- **Shared:** `driveUpload.test.ts`, `driveView.test.ts`, `serviceFiles.test.ts`,
+- **Shared:** `driveUpload.test.ts`, `driveView.test.ts`, `driveThumb.test.ts`, `serviceFiles.test.ts`,
   `photoPhase.test.ts`, `fileViewer.test.ts`, `workFiles.test.ts`.
-- **Server:** `bots/clientFiles.test.ts`.
-- **Web:** `ServiceDriveWeb.test.tsx`, `PortalFileViewer.test.tsx`.
+- **Server:** `bots/clientFiles.test.ts`, `drivePreview.test.ts`.
+- **Web:** `ServiceDriveWeb.test.tsx`, `PortalFileViewer.test.tsx`, `pwa/swRoutes.test.ts`.
 - **APK:** sin tests de render del Drive.
 - **Maestro:** `chat-file.yaml` y `chat-pdf.yaml` prueban archivos del chat, no el Drive
   (no verificado su contenido en detalle). No hay flujo del Drive.

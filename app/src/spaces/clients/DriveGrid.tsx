@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ChevronRight, FileSpreadsheet, FileText, Folder, Image as ImageIcon, MoreVertical, Play } from 'lucide-react-native';
-import { driveDayGroups, driveFilesLabel, driveKindOf, driveTileLine, driveTypeTag, type ServiceFile } from '@lilachat/shared';
+import { driveDayGroups, driveFilesLabel, driveKindOf, driveTileLine, driveTypeTag, mimeOf, type ServiceFile } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
+import { useThumbCandidate } from './useThumbCandidate';
 
 const GAP = 10;
 const WIDE = 600;
@@ -26,13 +27,14 @@ const documentToneOf = (mime: string): Tone => (/sheet|excel/.test(mime) ? 'seco
 /** The square of a tile: the thumbnail, or the file's icon on a plain field, with its type tag (design cc-05). */
 function TilePreview(props: { file: ServiceFile; size: number }) {
   const colors = useColores();
-  const kind = driveKindOf(props.file.mime);
-  const preview = kind === 'photo' ? (props.file.thumbUrl ?? props.file.url) : props.file.thumbUrl;
-  const tone = documentToneOf(props.file.mime);
+  const kind = driveKindOf(mimeOf(props.file));
+  const thumb = useThumbCandidate(props.file);
+  const preview = thumb.src;
+  const tone = documentToneOf(mimeOf(props.file));
   const Icon = tone === 'secondary' ? FileSpreadsheet : FileText;
   return (
     <View style={{ width: props.size, height: props.size }} className="items-center justify-center bg-background">
-      {preview ? <Image recyclingKey={preview} source={{ uri: preview }} style={{ position: 'absolute', width: props.size, height: props.size }} contentFit="cover" /> : null}
+      {preview ? <Image recyclingKey={preview} source={{ uri: preview }} cachePolicy="disk" onError={thumb.onError} style={{ position: 'absolute', width: props.size, height: props.size }} contentFit="cover" contentPosition={kind === 'document' ? 'top' : 'center'} /> : null}
       {!preview && kind === 'document' ? <Icon size={38} color={colors[tone]} /> : null}
       {!preview && kind === 'photo' ? <ImageIcon size={32} color={colors['on-surface-variant']} /> : null}
       {kind === 'video' ? <View className="h-12 w-12 items-center justify-center rounded-full bg-surface"><Play size={20} color={colors.primary} fill={colors.primary} /></View> : null}

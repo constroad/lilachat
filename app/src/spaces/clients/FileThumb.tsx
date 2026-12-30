@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { FileText, Film, Image as ImageIcon, Play } from 'lucide-react-native';
 import { mimeOf, type ViewableFile } from '@lilachat/shared';
 import { useColores } from '../../ui/tema';
+import { useThumbCandidate } from './useThumbCandidate';
 
 /**
  * A Portal file's thumbnail (José 30/10 night asked why it did not show the
@@ -13,12 +14,13 @@ export function FileThumb(props: { file: ViewableFile; size?: number; /** 8 by d
   const colors = useColores();
   const size = props.size ?? 44;
   const mime = mimeOf(props.file);
-  const preview = mime.startsWith('image/') ? (props.file.thumbUrl ?? props.file.url) : props.file.thumbUrl;
+  const thumb = useThumbCandidate(props.file);
+  const preview = thumb.src;
   const box = { width: size, height: size, borderRadius: props.radius ?? 8 };
   if (preview) {
     return (
       <View style={box} className="overflow-hidden bg-background">
-        <Image recyclingKey={preview} source={{ uri: preview }} style={{ width: size, height: size }} contentFit="cover" />
+        <Image recyclingKey={preview} source={{ uri: preview }} cachePolicy="disk" onError={thumb.onError} style={{ width: size, height: size }} contentFit="cover" contentPosition={mime === 'application/pdf' ? 'top' : 'center'} />
         {mime.startsWith('video/') ? <View className="absolute inset-0 items-center justify-center bg-black/25"><Play size={size > 80 ? 30 : 16} color="white" fill="white" /></View> : null}
       </View>
     );

@@ -16,6 +16,7 @@ import { olvidarCache } from '../chat/cacheLocal';
 import { forgetDrafts } from '../chat/chatDrafts';
 import { borrarBaseDe } from '../local/baseLocal';
 import { forgetKeptConditions } from '../chat/commands/keptConditions';
+import { forgetDriveCaches } from '../pwa/driveCaches';
 
 /**
  * La sesión de la web (W1 → W0 endurecida, 19/10):
@@ -56,6 +57,7 @@ export function useSesion() {
     forgetDrafts();
     forgetWorkMaps();
     if (userId) void borrarBaseDe(userId);
+    void forgetDriveCaches();
     setPerfil(null);
     setJwt(null);
   }, [perfil?.userId]);

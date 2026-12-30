@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, FilePlus } from 'lucide-react';
-import { withLiveProgress, LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
+import { withLiveProgress, LIFTING_TYPE, AREA_TYPE, createsInEmbed, draftToContinue, localReportOf, unsentReportsOf, withUnsentReports, embedCreateRequest, opensEmbed, reportTypeLabel, isObservationType, SERVICE_REPORT_ACTION, serviceValuesOf, detailRows, detailSheet, serviceTabs, openingSheets, moreInPortal, type ChannelLinks, type DetailTabKey, type ServiceTabKey, type EmbedCreateRequest, type ServiceAskResult, type ShownServiceAnswer, savedAnswerLine, type ServiceDetail, type ServiceReport, type ServiceTabItem, type SpaceClientService } from '@lilachat/shared';
 import { usePortalFileViewer } from './PortalFileViewer';
 import { useReportQueueState } from './reports/useReportQueueState';
 import { RecordSheetWeb } from './RecordSheetWeb';
@@ -212,7 +212,7 @@ function ReportTakeover(props: ServiceDetailProps & { report: ReportOpen; portal
   return <Takeover><ReportDocumentWeb target={props.target} chatId={props.chatId} service={props.service} type={report.type} {...reportId} {...(report.responsible ? { responsible: report.responsible } : {})} portalUrl={props.portalUrl} links={props.links} onClose={props.onClose} /></Takeover>;
 }
 
-type BodyProps = ServiceDetailProps & { answer: ServiceAskResult<ServiceDetail> | null; tab: ServiceTabKey; mapOpen: boolean; startOrderId?: string; startReportId?: string; askAgain: () => void; flows: ReturnType<typeof useReportFlows>; reportPanel?: ReactNode };
+type BodyProps = ServiceDetailProps & { answer: ShownServiceAnswer<ServiceDetail> | null; tab: ServiceTabKey; mapOpen: boolean; startOrderId?: string; startReportId?: string; askAgain: () => void; flows: ReturnType<typeof useReportFlows>; reportPanel?: ReactNode };
 
 /** The open section under the bar: the map edge to edge, the Drive, or Pedidos / Informes. */
 function ServiceBody(props: BodyProps) {
@@ -222,7 +222,12 @@ function ServiceBody(props: BodyProps) {
   if (props.mapOpen && props.links) return <MapWorkspace onLift={(lift) => flows.setReport({ type: LIFTING_TYPE, lift })} admin={props.seesMoney} detail={answer.value} service={props.service} links={doorMapLinks(props.links, props.target, props.chatId, props.service.id)} target={props.target} chatId={props.chatId} />;
   if (tab === 'drive') return <ServiceDriveWeb target={props.target} service={props.service} chatId={props.chatId} marks={answer.value.photoMarks} />;
   if (tab !== 'orders' && tab !== 'reports') return null;
-  return <ServiceLists detail={answer.value} target={props.target} serviceId={props.service.id} links={props.links} seesMoney={props.seesMoney} admin={Boolean(props.admin)} tab={tab} startOrderId={tab === 'orders' ? props.startOrderId : undefined} startReportId={tab === 'reports' ? props.startReportId : undefined} onReported={props.askAgain} onCreateReport={() => flows.setPicker(true)} reportPanel={props.reportPanel} onContinueReport={flows.setReport} onOpenEmbed={flows.setFramed} />;
+  return (
+    <>
+      {'savedAt' in answer && answer.offline ? <p data-testid="detalle-sin-conexion" className="mb-2 text-[12px] text-on-surface-variant">{savedAnswerLine(answer, 'Sin conexión')}</p> : null}
+      <ServiceLists detail={answer.value} target={props.target} serviceId={props.service.id} links={props.links} seesMoney={props.seesMoney} admin={Boolean(props.admin)} tab={tab} startOrderId={tab === 'orders' ? props.startOrderId : undefined} startReportId={tab === 'reports' ? props.startReportId : undefined} onReported={props.askAgain} onCreateReport={() => flows.setPicker(true)} reportPanel={props.reportPanel} onContinueReport={flows.setReport} onOpenEmbed={flows.setFramed} />
+    </>
+  );
 }
 
 type Failed = Extract<ServiceAskResult<ServiceDetail>, { ok: false }>;

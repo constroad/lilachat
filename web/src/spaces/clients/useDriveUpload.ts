@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { attachUnitVideo, unitVideoLengthRefusal, UNIT_VIDEO_FAILED, unitVideoRequest, type UnitVideoTie, documentTypeOf, stampFieldsOf, type TimemarkStampAsked, DRIVE_UPLOAD_DONE, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type ManualPhotoUpload, type AreaCreateRequest, type AreaRemoveRequest, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps } from '@lilachat/shared';
+import { attachUnitVideo, unitVideoLengthRefusal, UNIT_VIDEO_FAILED, unitVideoRequest, type UnitVideoTie, documentTypeOf, stampFieldsOf, type TimemarkStampAsked, DRIVE_UPLOAD_DONE, DRIVE_UPLOAD_NEEDS_CONNECTION, driveUploadRequest, IMPORT_NOT_A_TRACE, importFileType, manualPhotoOf, type TraceUpload, noticeOf, uploadToDrive, type DriveFileFacts, type DriveUpload, type DriveUploadDeps, type ManualPhotoUpload, type AreaCreateRequest, type AreaRemoveRequest, type ObservationLiftRequest, type ObservationRegisterRequest, type ObservationWriteDeps } from '@lilachat/shared';
 import { submitAppForm } from '../../chat/commands/commandsApi';
 import { shrinkPhotoBlob } from '../../chat/shrinkPhoto';
 import { stampOfFile } from '../../chat/camera/shotStamp';
@@ -108,15 +108,18 @@ const depsOf = ({ target, chatId, serviceId }: Omit<UploadTarget, 'onDone'>): Dr
 /** A photo or a video to the service's Drive (José, 06/11). The list is asked again when it landed. */
 export function useDriveUpload(upload: UploadTarget) {
   const [state, setState] = useState<UploadState>(IDLE);
+  /** The web has no field queue (José 30/12): without a connection it says so instead of failing in silence. */
+  const refuseOffline = () => setState({ sending: false, message: DRIVE_UPLOAD_NEEDS_CONNECTION, failed: true });
   /** Whether it landed. */
   const send = async (file: File): Promise<boolean> => {
+    if (!navigator.onLine) return (refuseOffline(), false);
     setState({ ...IDLE, sending: true });
     const result = await uploadToDrive(depsOf(upload), await prepared(file), crypto.randomUUID());
     setState(result.ok ? { ...IDLE, message: DRIVE_UPLOAD_DONE } : { sending: false, message: result.message, failed: true });
     if (result.ok) upload.onDone();
     return result.ok;
   };
-  return { ...state, send };
+  return { ...state, send, refuseOffline };
 }
 
 /** A photo of «Registrar avance» (o-06): to the service's Drive first, its id rides with the progress. */

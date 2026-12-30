@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudUpload, ExternalLink, Search } from 'lucide-react';
-import { DRIVE_PASTE_HINT, driveNoticeDone, DRIVE_DOCUMENT_ACCEPT, DRIVE_VIDEO_SECONDS, OBSERVATION_VIDEO_SECONDS, filesOfKind, photoMarkOf, withPhotoMark, type DriveKind, type DriveLayout, type DriveUploadOption, type PhotoMark, driveFileLine, driveFolders, driveFoldersLabel, driveKindCounts, filesInFolder, searchServiceFiles, type ServiceFile, type SpaceClientService, type ViewableFile } from '@lilachat/shared';
+import { ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, CloudUpload, ExternalLink, Search } from 'lucide-react';
+import { DRIVE_OPEN_NEEDS_CONNECTION, DRIVE_PASTE_HINT, driveNoticeDone, savedAnswerLine, type ShownServiceAnswer, type ServiceFiles, DRIVE_DOCUMENT_ACCEPT, DRIVE_VIDEO_SECONDS, OBSERVATION_VIDEO_SECONDS, filesOfKind, photoMarkOf, withPhotoMark, type DriveKind, type DriveLayout, type DriveUploadOption, type PhotoMark, driveFileLine, driveFolders, driveFoldersLabel, driveKindCounts, filesInFolder, searchServiceFiles, type ServiceFile, type SpaceClientService, type ViewableFile } from '@lilachat/shared';
 import { FileThumb, usePortalFileViewer } from './PortalFileViewer';
 import { cameraEnvironment } from '../../chat/camera/shotStamp';
 import { inTurns } from '../../chat/camera/inTurns';
@@ -14,6 +14,7 @@ import { PhotoPhaseBar } from './PhotoPhaseBar';
 import { photoPhaseSender } from './workMap/workProgressSender';
 import { useServiceAsk, type ServiceAskTarget } from './useServiceAsk';
 import { useBackCloses } from '../../pwa/useBackCloses';
+import { opensOffline } from './opensOffline';
 
 const RECENT = 6;
 const SEARCH_MIN = 2;
@@ -140,6 +141,8 @@ function useDriveUploads(upload: ReturnType<typeof useDriveUpload>) {
   const shoot = (video: boolean) => void openWebCamera({ title: video ? 'Video al Drive' : 'Foto al Drive', video: { maxSeconds: DRIVE_VIDEO_SECONDS, first: video }, burst: { onShot: (file) => ({ sent: inOrder(() => upload.send(file)) }) } });
   const options: DriveUploadOption['id'][] = camera ? ['photo', 'video', 'gallery', 'document'] : ['gallery', 'document'];
   const pick = (option: DriveUploadOption['id']) => {
+    // No field queue on the web: without a connection it says so before the camera or a picker opens.
+    if (!navigator.onLine) return upload.refuseOffline();
     if (option === 'photo' || option === 'video') return shoot(option === 'video');
     (option === 'gallery' ? media : documents).current?.click();
   };
@@ -177,6 +180,12 @@ function useDropZone(onFile: (file: File) => void) {
     },
   };
   return { over, handlers };
+}
+
+/** A kept list on screen without a connection (José 30/12): small, under the toolbar, with when it was kept. */
+function OfflineNote({ answer }: { answer: ShownServiceAnswer<ServiceFiles> | null }) {
+  if (!answer || !('savedAt' in answer) || !answer.offline) return null;
+  return <p data-testid="drive-sin-conexion" className="flex items-center gap-1.5 text-[12px] text-on-surface-variant"><CloudOff size={14} /> {savedAnswerLine(answer, 'Sin conexión')}</p>;
 }
 
 /** Design cc-05: where to paste or drop, always in sight on a computer. */
@@ -237,7 +246,12 @@ export function ServiceDriveWeb(props: { target: ServiceAskTarget; service: Spac
   const [notice, setNotice] = useFloatingNotice();
   const send = useCallback((file: File) => void upload.send(file), [upload]);
   const paste = useDrivePaste(send, setNotice);
-  const viewerOpen = (file: ServiceFile) => answer?.ok && viewer.open(viewableOf(file), answer.value.files.map(viewableOf), undefined, undefined, phaseOf);
+  const openNow = (file: ServiceFile) => answer?.ok && viewer.open(viewableOf(file), answer.value.files.map(viewableOf), undefined, undefined, phaseOf);
+  // Without a connection only what this browser can still show opens; the rest says so (José 30/12).
+  const viewerOpen = (file: ServiceFile) => {
+    if (navigator.onLine) return void openNow(file);
+    void opensOffline(viewableOf(file)).then((opens) => (opens ? openNow(file) : setNotice(DRIVE_OPEN_NEEDS_CONNECTION)));
+  };
   const menu = (file: ServiceFile) => <DriveFileMenu file={file} onOpen={viewerOpen} onNotice={setNotice} />;
   const driveUrl = answer?.ok ? answer.value.driveUrl : (answer?.portalUrl ?? null);
   return (
@@ -246,6 +260,7 @@ export function ServiceDriveWeb(props: { target: ServiceAskTarget; service: Spac
       <div className="flex flex-wrap items-center justify-end gap-2"><DriveActionsWeb options={uploads.options} sending={upload.sending} onPick={uploads.pick} onPaste={() => { setNotice(''); void paste(); }} /></div>
       {uploads.inputs}
       {drop.over ? <DropHint /> : <PasteHint />}
+      <OfflineNote answer={answer} />
       {upload.message ? <p role="status" className={upload.failed ? 'text-sm text-error' : 'text-sm text-on-surface-variant'}>{upload.message}</p> : null}
       <FloatingNotice text={notice} done={driveNoticeDone(notice)} testId="drive-aviso" />
       {answer === null ? <div data-testid="drive-cargando" className="h-32 animate-pulse rounded-xl bg-surface" /> : null}

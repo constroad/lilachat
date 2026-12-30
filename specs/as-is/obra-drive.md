@@ -1,11 +1,12 @@
 # As-is · Drive del servicio
 
-> Fecha de corte: **20/11/2026**. Fuentes: código de `main`, `git log` desde el 29/10,
+> Fecha de corte: **30/12/2026** (PWA sin conexión, §2-quater; el resto, 20/11). Fuentes: código de `main`, `git log` desde el 29/10,
 > `specs/ARCHITECTURE.spec.md` (§169, §171, §175 y «Drive del servicio», 06/11 y 13/11) y
 > `design/stitch/INVENTARIO.md`.
 
 - **Sin señal (26/11):** toda subida al Drive pasa por la cola de campo y sale sola al volver la red; ver `plataforma-sin-senal.md`.
 - **Miniaturas (30/12, José: «en el tab drive no se están mostrando los thumbnails en la obra de Pachacamac»):** ver §2-ter.
+- **PWA sin conexión (30/12, José: «haz que el Drive abra sin internet en la PWA»):** ver §2-quater.
 
 ## 1. Qué es
 
@@ -203,14 +204,51 @@ no respondía (`.thumbs/…` de un PDF da 404: lila solo cae al original en foto
   clave y otra imagen.
 - **Caché y sin señal:** APK, `expo-image` con `cachePolicy="disk"` y la lista del Drive guardada en el teléfono
   (`KEPT_KINDS`): lo visto una vez se ve sin señal. PWA: el service worker guarda `/media/drive-preview/*` en su propia
-  caché (`obrix-drive-previews`, 400 como mucho, sobrevive a cada versión). Las miniaturas de fotos de lila quedan en la
-  caché del navegador (lila manda una hora, `immutable`).
+  caché (`obrix-drive-previews`, 400 como mucho, sobrevive a cada versión) y, desde el 30/12, las fotos de lila en
+  `obrix-drive-pictures` (§2-quater).
 - **Pruebas:** `shared/src/driveThumb.test.ts`, `server/src/drivePreview.test.ts`, `server/src/pdfThumbnail.test.ts`
   (`pdfPreviewJpeg`), `server/src/bots/clientFiles.test.ts`, `web/src/spaces/clients/ServiceDriveWeb.test.tsx` (PDF sin
   `<img>`, miniatura rota → foto → ícono), `web/src/pwa/swRoutes.test.ts`. Arnés: con `E2E_DRIVE=1` el servicio
   «Imprimación Av. Los Pinos» trae «Formato Control QA.pdf» (su `thumb_url` es el PDF; el stub sirve un PDF real en
   `/f/f-pdf-qa`), «riego-qa.mp4» (su `thumb_url` es un MP4) y «foto-sin-miniatura.jpg» (miniatura que no responde).
   Maestro: `app/.maestro/drive-thumbs.yaml`.
+
+## 2-quater. La PWA sin conexión (José 30/12)
+
+**Antes:** la web no guardaba nada de un servicio (`useServiceAsk`, «never stored», regla del 30/10 de §169 de
+`ARCHITECTURE.spec.md`: las URL de lila no vencen, por eso solo se muestran dentro del canal privado). Sin conexión la
+pestaña Drive no abría, aunque las vistas previas estuvieran en el service worker. El APK ya guardaba la lista desde el 26/11.
+
+- **Qué se guarda y dónde:** lo mismo que el APK, con el mismo motor (`shared/savedServiceAnswer.ts`): `detail` (de él
+  cuelgan las pestañas: sin él no había pestaña Drive que abrir) y `files`; nunca `account` ni `billing`
+  (`web/src/spaces/clients/keptServiceAnswers.ts`, `KEPT_SERVICE_KINDS`). Va en la base local de la persona
+  (`lilachat-<userId>`, tabla `meta`, clave `service-answer:<espacio>:service-<tipo>:<cliente>:<servicio>`), como los
+  clientes del espacio (`useSpaceClients`). Otra persona en el mismo navegador no la lee; cerrar sesión borra la base
+  entera. Sin perfil no se guarda nada. Más de 1,5 M caracteres no se escribe.
+- **Al abrir** (`useServiceAsk`): la copia se pinta al instante y la respuesta fresca la reemplaza sin aviso. Sin
+  conexión (o la PWA en frío sin token) queda la copia con la línea chica «Sin conexión · datos guardados el …»
+  (`drive-sin-conexion` en el Drive, `detalle-sin-conexion` en Pedidos e Informes); al volver la red del navegador
+  (`online`) se pide sola otra vez. Una negativa del server (sin acceso, no existe) gana y borra la copia.
+- **Fotos de lila en el service worker** (`web/public/sw.js`, `keptLilaPicture`): solo `<img>` de
+  `https://lila.constroad.com/files/companies/`. El worker las pide de nuevo con CORS y sin credenciales (lila deja
+  pasar todo origen `*.constroad.com`): una respuesta opaca no se puede medir y el navegador la cuenta como megas.
+  Miniaturas (`/.thumbs/`): primero la guardada. Fotos: primero la red, la guardada sin señal. Se guarda solo lo que
+  llegó entero con su `Content-Length`, hasta 1 MB, y nunca un original protegido (`private, no-store`). 300 como
+  mucho; se van las más viejas. Lo que CORS rechaza va como el pedido propio del navegador, como antes, y no se guarda.
+- **Sin conexión:** «Subir» (y soltar, pegar o la cámara) dice «Sin conexión. Para subir al Drive hace falta
+  conexión.» antes de abrir nada: la web no tiene cola de campo. Abrir un archivo: una foto vista antes abre en el
+  visor (`opensOffline` la prueba con una `Image`, 3 s); un PDF, un video o una foto nunca vista dicen «Sin conexión.
+  Este archivo se abre cuando vuelva la conexión.». Lo que nunca se vio muestra el ícono del tipo (§2-ter).
+- **Cerrar sesión** borra también `obrix-drive-previews` y `obrix-drive-pictures` (`web/src/pwa/driveCaches.ts`, en
+  `useSesion.olvidarAqui`).
+- **Pruebas:** `keptServiceAnswers.test.ts`, `useServiceAsk.test.tsx`, `ServiceDriveWeb.offline.test.tsx`,
+  `pwa/swRoutes.test.ts` («lila pictures of the Drive»), `pwa/driveCaches.test.ts`, `shared/savedServiceAnswer.test.ts`.
+- **E2E 30/12** (arnés `E2E_DRIVE=1`, build de producción servido por el server con el service worker, Chrome headless
+  con Playwright, teléfono 390 px y computadora 1366 px, claro y oscuro): con conexión se abre el Drive de «Imprimación
+  Av. Los Pinos» y una foto en el visor; `setOffline`, recarga en frío y se vuelve a abrir la pestaña: lista, carpetas,
+  chips con conteo, la miniatura vista y la nota «Sin conexión»; «Subir» avisa; la foto vista abre en el visor; el PDF
+  avisa; una carpeta nunca abierta muestra el ícono. Lila la contestó Playwright (`route`) con CORS; la primera página
+  del PDF no se probó en la web porque en el arnés su enlace apunta a `10.0.2.2` (el del emulador).
 
 ## 3. Diferencias APK vs web
 
@@ -220,6 +258,8 @@ no respondía (`.thumbs/…` de un PDF da 404: lila solo cae al original en foto
 | Arrastrar y soltar | Sí | No |
 | Recordar vista | `localStorage` | Solo mientras la app vive |
 | Envío | `fetch` | `subirPorXhr` |
+| Subir sin conexión | Avisa que hace falta conexión | Cola de campo, sube solo |
+| Lista sin conexión | Base local de la persona (30/12) | Disco del teléfono (26/11) |
 
 ## 4. Historia reciente
 
@@ -244,6 +284,8 @@ no respondía (`.thumbs/…` de un PDF da 404: lila solo cae al original en foto
 
 - **30/12** Miniaturas (José, Aucallama y Pachacamac): PDF con la página 1 dibujada por el server, ícono del tipo si
   no hay imagen o falla, nunca el cuadro negro (§2-ter).
+- **30/12** La PWA abre el Drive sin conexión: lista y detalle guardados por persona, fotos de lila en el service
+  worker, avisos de que subir o abrir lo no visto necesita conexión (§2-quater).
 
 ## 5. Diseños de Stitch relacionados
 
@@ -259,9 +301,10 @@ candado del PDF. Portal no manda esos datos.
 
 ## 6. Pendientes y deuda conocida
 
-- **PWA sin señal (30/12):** la web no guarda la lista del Drive (`web/src/spaces/clients/useServiceAsk.ts`, «never
-  stored»): sin señal la pestaña no abre aunque las vistas previas estén guardadas. Las miniaturas de fotos de lila no
-  pasan por el service worker (otro origen, respuesta opaca). El APK sí guarda la lista.
+- **PWA sin conexión:** resuelto el 30/12 (§2-quater). Queda: la web no precarga los servicios abiertos como el APK
+  (solo abre sin conexión lo que se abrió antes en ese navegador), no sube sin conexión (no hay cola de campo) y un PDF
+  no abre sin conexión. La primera página del PDF solo pasa por el service worker si `CHAT_PUBLIC_URL` es el mismo
+  origen que la PWA (no verificado en producción).
 - **Video sin miniatura:** muestra el ícono de play; Obrix no saca un cuadro del video de Portal (lila lo hace si tiene
   ffmpeg y Portal guarda su `thumbnailUrl`).
 
@@ -278,7 +321,8 @@ candado del PDF. Portal no manda esos datos.
 - **Shared:** `driveUpload.test.ts`, `driveView.test.ts`, `driveThumb.test.ts`, `serviceFiles.test.ts`,
   `photoPhase.test.ts`, `fileViewer.test.ts`, `workFiles.test.ts`.
 - **Server:** `bots/clientFiles.test.ts`, `drivePreview.test.ts`.
-- **Web:** `ServiceDriveWeb.test.tsx`, `PortalFileViewer.test.tsx`, `pwa/swRoutes.test.ts`.
+- **Web:** `ServiceDriveWeb.test.tsx`, `ServiceDriveWeb.offline.test.tsx`, `keptServiceAnswers.test.ts`,
+  `useServiceAsk.test.tsx`, `PortalFileViewer.test.tsx`, `pwa/swRoutes.test.ts`, `pwa/driveCaches.test.ts`.
 - **APK:** sin tests de render del Drive.
 - **Maestro:** `chat-file.yaml` y `chat-pdf.yaml` prueban archivos del chat, no el Drive
   (no verificado su contenido en detalle). No hay flujo del Drive.

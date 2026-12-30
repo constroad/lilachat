@@ -4,6 +4,9 @@
  * 2. Cache-first ONLY for `/assets/*` (hashed, they never change), `/stickers/*` (the packs; each version has its own cache)
  *    and the Drive's PDF previews `/media/drive-preview/*` (their own cache, kept across versions).
  *    The shell's scripts outside `/assets/` (theme, boot watchdog) keep their name: the network first, the kept one without signal.
+ *    Lila's pictures (`https://lila.constroad.com/files/companies/*`, only `<img>`): their own bounded cache, so a Drive
+ *    thumbnail or photo seen once shows without signal. Thumbnails cache first; photos the network first.
+ *    Logging out deletes both Drive caches (`web/src/pwa/driveCaches.ts`).
  * 3. Navigation: the saved app at once, refreshed behind for the next opening (José 17/12: waiting for the network kept
  *    the phone's still icon up to 4 s, before the moving mark). Without a saved one, the network with a 4 s wait.
  * 4. La API y el socket NUNCA pasan por acá: los datos sin red viven en IndexedDB.
@@ -18,6 +21,12 @@ const ESPERA_DE_RED_MS = 4000;
 const DRIVE_PREVIEWS_PATH = '/media/drive-preview/';
 const DRIVE_PREVIEWS_CACHE = 'obrix-drive-previews';
 const DRIVE_PREVIEWS_MAX = 400;
+/** Lila's pictures (José 30/12): another origin, so before this they never went through the worker. */
+const LILA_FILES = 'https://lila.constroad.com/files/companies/';
+const DRIVE_PICTURES_CACHE = 'obrix-drive-pictures';
+/** ~40 KB a thumbnail: a few MB in all; a photo of a megabyte at most, so the cache stays under 300 MB even full. */
+const DRIVE_PICTURES_MAX = 300;
+const DRIVE_PICTURE_MAX_BYTES = 1000000;
 /** `/tema-inicial.js`, `/arranque.js`: one level, outside `/assets/`; never the worker itself. */
 const isShellScript = (path) => /^\/[^/]+\.js$/.test(path) && path !== '/sw.js';
 
@@ -62,6 +71,7 @@ self.addEventListener('message', (evento) => {
 self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
   if (pedido.method !== 'GET') return;
+  if (pedido.destination === 'image' && pedido.url.startsWith(LILA_FILES)) return evento.respondWith(keptLilaPicture(pedido));
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io')) return;
   // The packs' stickers keep their name between versions: this version's cache brings them again on each deploy.
@@ -83,10 +93,61 @@ async function keptDrivePreview(pedido) {
   const respuesta = await fetch(pedido);
   if (respuesta.ok) {
     await cache.put(pedido, respuesta.clone());
-    const keys = await cache.keys();
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - DRIVE_PREVIEWS_MAX)).map((key) => cache.delete(key)));
+    await keepNewest(cache, DRIVE_PREVIEWS_MAX);
   }
   return respuesta;
+}
+
+/** A cache past its cap drops its oldest entries (the keys come in the order they were put). */
+async function keepNewest(cache, max) {
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((key) => cache.delete(key)));
+}
+
+/**
+ * A picture of lila (José 30/12, the Drive without signal). Asked again with CORS and without credentials (lila allows
+ * every constroad.com origin): an opaque answer cannot be measured, and the browser counts it as megabytes. A thumbnail
+ * never changes under its address, so the kept one answers first; a photo asks the network first and its copy answers
+ * without signal. Whatever CORS refuses goes as the browser's own request, as before, and is not kept.
+ */
+async function keptLilaPicture(pedido) {
+  const cache = await caches.open(DRIVE_PICTURES_CACHE);
+  const thumb = pedido.url.includes('/.thumbs/');
+  if (thumb) {
+    const kept = await cache.match(pedido.url);
+    if (kept) return kept;
+  }
+  try {
+    const { respuesta, measured } = await lilaWithCors(pedido);
+    if (measured && isKeepable(respuesta)) {
+      await cache.put(pedido.url, respuesta.clone());
+      await keepNewest(cache, DRIVE_PICTURES_MAX);
+    }
+    return respuesta;
+  } catch (error) {
+    const kept = thumb ? undefined : await cache.match(pedido.url);
+    if (kept) return kept;
+    throw error;
+  }
+}
+
+/** The CORS answer (`measured`); a refusal or a server error goes as the page's own request, which is never kept. */
+async function lilaWithCors(pedido) {
+  try {
+    const respuesta = await fetch(pedido.url, { mode: 'cors', credentials: 'omit' });
+    if (respuesta.status < 500) return { respuesta, measured: true };
+  } catch {
+    // Refused by CORS, or no signal: the browser's own request says which.
+  }
+  return { respuesta: await fetch(pedido), measured: false };
+}
+
+/** Kept only when it is whole, measured, small and public: a protected original (`private, no-store`) never. */
+function isKeepable(respuesta) {
+  if (!respuesta.ok || respuesta.type === 'opaque') return false;
+  if (/no-store|private/i.test(respuesta.headers.get('Cache-Control') || '')) return false;
+  const size = Number(respuesta.headers.get('Content-Length'));
+  return size > 0 && size <= DRIVE_PICTURE_MAX_BYTES;
 }
 
 async function networkThenKept(pedido) {

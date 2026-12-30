@@ -209,7 +209,8 @@ describe('ServiceDetailWeb', () => {
     expect(screen.getByText('Mostrando 1 de 148 · el resto está en el Portal')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('servicio-mas'));
     expect(screen.getByTestId('abrir-servicio-portal')).toHaveAttribute('href', 'https://portal.constroad.com/s/318');
-    expect(String((fetchMock.mock.calls[0] as unknown as [string])[0])).toContain('/api/workspaces/s1/clients/cli-cvs/services/srv-318/detail');
+    // The kept copy is read first (30/12), so the detail is not always the first request of the page.
+    expect(fetchMock.mock.calls.map((call) => String((call as unknown as [string])[0])).some((url) => url.includes('/api/workspaces/s1/clients/cli-cvs/services/srv-318/detail'))).toBe(true);
   });
 
   it('a member who is not an admin sees no stages, not even with money marked (José 07/11: «quitar el detalle para los que no son admins»)', async () => {

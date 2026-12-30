@@ -201,6 +201,7 @@ Fuentes: código, `git log`, `specs/PLANES-FLUIDEZ-IOS-PWA.spec.md` §3 y
   - `ui/tema.ts` y `vite.config.ts`: las barras del teléfono (`theme-color`) llevan el fondo de la app en el modo elegido; la app instalada toma `manifest.json` o `manifest-dark.json` según ese modo (16/12).
   - `pwa/conexion.ts`: «Sin conexión» es una franja sobre la app y su espera empieza de nuevo al volver a ella (16/12). `pwa/useBackCloses.ts`: «Atrás» cierra lo que está abierto sobre el chat (detalle en `plataforma-fluidez-y-planes.md` › Plan 3).
   - `viewport-fit=cover` y safe areas; campos a 16 px (Safari no hace zoom).
+  - `pwa/driveCaches.ts` (30/12): cerrar sesión borra las cachés del Drive del service worker (`obrix-drive-previews`, `obrix-drive-pictures`); ver `obra-drive.md` §2-quater.
   - `pwa/touchHold.ts`: toque sostenido de 450 ms muestra lo que el ratón muestra con hover.
   - `pwa/pullToRefresh.tsx`: deslizar para actualizar.
   - `pwa/conexion.ts`: un corte corto no muestra cartel.

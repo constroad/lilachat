@@ -102,4 +102,8 @@ describe('savedAnswerLine', () => {
   it('online says it is refreshing behind', () => {
     expect(savedAnswerLine({ savedAt: SAVED_AT })).toBe('Datos guardados el 24 nov, 9:05 a. m. · actualizando…');
   });
+
+  it('the web names the cut as its own banner does («Sin conexión»)', () => {
+    expect(savedAnswerLine({ savedAt: SAVED_AT, offline: true }, 'Sin conexión')).toBe('Sin conexión · datos guardados el 24 nov, 9:05 a. m.');
+  });
 });

@@ -25,6 +25,10 @@ export type DriveUploadDeps<F> = {
 export const DRIVE_UPLOAD_FAILED = 'No se pudo subir el archivo. Revisa tu señal y vuelve a intentarlo.';
 export const DRIVE_UPLOAD_DONE = 'Archivo subido al Drive.';
 export const DRIVE_UPLOADING = 'Subiendo…';
+/** The web has no field queue (José 30/12): without a connection it says so instead of failing in silence. */
+export const DRIVE_UPLOAD_NEEDS_CONNECTION = 'Sin conexión. Para subir al Drive hace falta conexión.';
+/** A file never seen in this browser cannot open offline; a photo seen before can. */
+export const DRIVE_OPEN_NEEDS_CONNECTION = 'Sin conexión. Este archivo se abre cuando vuelva la conexión.';
 /** José 26/11: at a site without signal the file waits on the phone and goes up by itself. */
 export const DRIVE_QUEUED = 'Guardado en el teléfono. Se sube al Drive solo, apenas haya señal.';
 /** The line of a waiting file in the service's queue. */

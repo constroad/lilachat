@@ -65,8 +65,8 @@ export function shouldPrefetchDetail(input: { status: ClientServiceStatus; saved
   return input.savedAt === null || input.now - input.savedAt > DETAIL_PREFETCH_MAX_AGE_MS;
 }
 
-/** The line over a saved copy: offline says why it is old; otherwise it is being refreshed behind. */
-export function savedAnswerLine(shown: { savedAt: number; offline?: true }): string {
+/** The line over a saved copy: offline says why it is old; otherwise it is being refreshed behind. The web says «Sin conexión», like its banner. */
+export function savedAnswerLine(shown: { savedAt: number; offline?: true }, cut = 'Sin señal'): string {
   const when = dayAndTimeOf(new Date(shown.savedAt).toISOString());
-  return shown.offline ? `Sin señal · datos guardados el ${when}` : `Datos guardados el ${when} · actualizando…`;
+  return shown.offline ? `${cut} · datos guardados el ${when}` : `Datos guardados el ${when} · actualizando…`;
 }

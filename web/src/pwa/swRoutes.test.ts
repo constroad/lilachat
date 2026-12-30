@@ -164,3 +164,80 @@ describe('the Drive PDF previews', () => {
     expect(failed.put).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * José 30/12: «haz que el Drive abra sin internet en la PWA». Lila's pictures came from another origin and never went
+ * through the worker, so a thumbnail seen an hour ago did not show offline. The worker asks lila with CORS (it allows
+ * every constroad.com origin), keeps the answer in a bounded cache of its own and gives it back without signal.
+ */
+describe('lila pictures of the Drive', () => {
+  const THUMB = 'https://lila.constroad.com/files/companies/acme/drive/.thumbs/t1.jpg';
+  const PHOTO = 'https://lila.constroad.com/files/companies/acme/drive/t1.jpg';
+  const picture = (size = 40_000, headers: Record<string, string> = {}) => new Response('jpeg', { status: 200, headers: { 'Content-Length': String(size), 'Content-Type': 'image/jpeg', ...headers } });
+  function pictureWorker(kept: Response | undefined, network: (url: unknown, init?: RequestInit) => Promise<Response>, keys: string[] = []) {
+    const handlers: Record<string, Handler> = {};
+    const self = { addEventListener: (type: string, handler: Handler) => { handlers[type] = handler; }, location: { origin: 'https://obrix.constroad.com' }, registration: {}, clients: {} };
+    const put = vi.fn(async () => undefined);
+    const deleted: string[] = [];
+    const opened: string[] = [];
+    const caches = { open: async (name: string) => { opened.push(name); return { match: async () => kept, put, keys: async () => keys, delete: async (key: string) => (deleted.push(key), true) }; }, keys: async () => [] };
+    const fetchOf = vi.fn(network);
+    new Function('self', 'caches', 'fetch', 'Request', script)(self, caches, fetchOf, class {});
+    return { handlers, put, deleted, opened, fetchOf };
+  }
+  const ask = (handlers: Record<string, Handler>, url: string, destination = 'image') => {
+    let answer: Promise<Response> | undefined;
+    handlers.fetch!({ request: { method: 'GET', url, mode: 'no-cors', destination }, respondWith: (response: Promise<Response>) => (answer = response), waitUntil: () => undefined });
+    return answer;
+  };
+
+  it('a kept thumbnail answers without the network', async () => {
+    const worker = pictureWorker(new Response('kept'), async () => { throw new TypeError('offline'); });
+    expect(await (await ask(worker.handlers, THUMB)!).text()).toBe('kept');
+    expect(worker.fetchOf).not.toHaveBeenCalled();
+    expect(worker.opened).toEqual(['obrix-drive-pictures']);
+  });
+
+  it('the first view asks lila with CORS and no credentials, and keeps it', async () => {
+    const worker = pictureWorker(undefined, async () => picture());
+    expect((await ask(worker.handlers, THUMB)!).status).toBe(200);
+    expect(worker.fetchOf).toHaveBeenCalledWith(THUMB, { mode: 'cors', credentials: 'omit' });
+    expect(worker.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps 300 at most: the oldest go first', async () => {
+    const keys = Array.from({ length: 302 }, (_, index) => `k${index}`);
+    const worker = pictureWorker(undefined, async () => picture(), keys);
+    await ask(worker.handlers, THUMB);
+    await vi.waitFor(() => expect(worker.deleted).toEqual(['k0', 'k1']));
+  });
+
+  it('never keeps a big file, a protected original (private, no-store) nor a failure', async () => {
+    for (const answer of [picture(2_000_000), picture(40_000, { 'Cache-Control': 'private, no-store' }), new Response('', { status: 404 }), new Response('jpeg', { status: 200 })]) {
+      const worker = pictureWorker(undefined, async () => answer.clone());
+      await ask(worker.handlers, THUMB);
+      expect(worker.put).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a CORS refusal falls back to the browser\'s own request, as before', async () => {
+    const own = picture();
+    const worker = pictureWorker(undefined, async (url) => { if (typeof url === 'string') throw new TypeError('cors'); return own; });
+    expect(await ask(worker.handlers, THUMB)).toBe(own);
+    expect(worker.put).not.toHaveBeenCalled();
+  });
+
+  it('a photo (not a thumbnail) asks the network first and its kept copy answers without signal', async () => {
+    const fresh = pictureWorker(new Response('kept'), async () => picture());
+    expect(await (await ask(fresh.handlers, PHOTO)!).text()).toBe('jpeg');
+    expect(fresh.put).toHaveBeenCalledTimes(1);
+    const cut = pictureWorker(new Response('kept'), async () => { throw new TypeError('offline'); });
+    expect(await (await ask(cut.handlers, PHOTO)!).text()).toBe('kept');
+  });
+
+  it('only pictures of lila\'s companies files: a PDF read by the page, or another host, is left alone', () => {
+    const worker = pictureWorker(undefined, async () => picture());
+    expect(ask(worker.handlers, 'https://lila.constroad.com/files/companies/acme/drive/acta.pdf', '')).toBeUndefined();
+    expect(ask(worker.handlers, 'https://tiles.openfreemap.org/x.png')).toBeUndefined();
+  });
+});

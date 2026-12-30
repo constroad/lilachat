@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { lazyChunk } from '../../../ui/lazyChunk';
 import { Paintbrush, Undo2 } from 'lucide-react';
-import { isLayerOn, layerPillDotsOf, observationsOfShown, pinsNearStreets, shownStreetsOf, addPhotoToProgress, reloadAfterPhotoAdd, definedStreetIdsOf, isShortSheet, collapseSheet, expandLayerSheet, initialMapSheet, layerMapLinesOf, sheetForLayerPick, toggleLayersSheet, type LayerStreetSummary, type MapSheet, activeLayerOf, limaDayKey, workMapWorkFilter, viewWithLayers, visibleMarks, visibleObservations, mapCardOf, mapPickAnchor, type MapPick, type WorkMapPoint, visibleStationMarks, brushTitle, progressTargetOf, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, unitPinsOfDay, withMediaBounds, undoableOf, withPendingOf, approvingMapSend, approvingProgressSend, showsUnitPins, type DischargePin, type MapMoreKey, stretchLinesOf, suggestDischarges, workMapStageGroups, workMapView, type UnitDischarge, type WorkMap, type WorkMapFilter, type StretchRange, type MapPhoto, type ManualProgressDraft } from '@lilachat/shared';
+import { offlineAreaOf, isLayerOn, layerPillDotsOf, observationsOfShown, pinsNearStreets, shownStreetsOf, addPhotoToProgress, reloadAfterPhotoAdd, definedStreetIdsOf, isShortSheet, collapseSheet, expandLayerSheet, initialMapSheet, layerMapLinesOf, sheetForLayerPick, toggleLayersSheet, type LayerStreetSummary, type MapSheet, activeLayerOf, limaDayKey, workMapWorkFilter, viewWithLayers, visibleMarks, visibleObservations, mapCardOf, mapPickAnchor, type MapPick, type WorkMapPoint, visibleStationMarks, brushTitle, progressTargetOf, type ManualPhotoUpload, type MapEditSend, type TraceUpload, type ServiceMapInReport, unitPinsOfDay, withMediaBounds, undoableOf, withPendingOf, approvingMapSend, approvingProgressSend, showsUnitPins, type DischargePin, type MapMoreKey, stretchLinesOf, suggestDischarges, workMapStageGroups, workMapView, type UnitDischarge, type WorkMap, type WorkMapFilter, type StretchRange, type MapPhoto, type ManualProgressDraft } from '@lilachat/shared';
 import { WorkMapDischarges, type ProgressSend } from './WorkMapDischarges';
 import { WorkMapExport } from './WorkMapExport';
 import { ShareProgress } from './ShareProgress';
@@ -20,6 +20,8 @@ import { useByApprove } from './PendingProgress';
 import { ProgressFeed } from './ProgressFeed';
 import { ManualProgress } from './ManualProgress';
 import { MapMoreMenu } from './MapMoreMenu';
+import { OfflineMapPanel } from './OfflineMapPanel';
+import { useOfflineMapWeb } from './offlineMapWeb';
 import { usePortalFileViewer } from '../PortalFileViewer';
 import { WorkMapItems, type LiftRow } from './WorkMapItems';
 import { MapCardView } from './MapCardView';
@@ -121,7 +123,7 @@ type ToolProps = { pageUrl: string; expanded: boolean; /** «Capas» opens or fo
 
 /** «Más» with «Compartir avance», the full screen, «Modo avance» and «Editar croquis» inside (José 28/11). */
 const More = (props: ToolProps & { round: boolean; className: string }) => (
-  <MapMoreMenu pageUrl={props.pageUrl} onPick={props.onPick} draws={props.draws} edits={props.edits} admin={props.admin} share screen={props.expanded ? 'close' : 'open'} fieldTools record={props.record} round={props.round} className={props.className} />
+  <MapMoreMenu pageUrl={props.pageUrl} onPick={props.onPick} draws={props.draws} edits={props.edits} admin={props.admin} share screen={props.expanded ? 'close' : 'open'} fieldTools record={props.record} round={props.round} className={props.className} offline />
 );
 
 /** A computer (design mapa-v2 desktop): one segmented group «Capas | Más» beside the chips. */
@@ -204,8 +206,8 @@ export function WorkMapBoard(props: BoardProps) {
   const byApprove = useByApprove(editMap, props.map);
   const map = useMemo(() => withPendingOf(props.map, byApprove.list), [props.map, byApprove.list]);
   const [filter, setFilter] = useState<WorkMapFilter>({});
-  const [side, setSide] = useState<'export' | 'share' | null>(null);
-  const toggleSide = (next: 'export' | 'share') => setSide((shown) => (shown === next ? null : next));
+  const [side, setSide] = useState<'export' | 'share' | 'offline' | null>(null);
+  const toggleSide = (next: 'export' | 'share' | 'offline') => setSide((shown) => (shown === next ? null : next));
   const [streetId, setStreetId] = useState<string | null>(null);
   const [seeingDeleted, setSeeingDeleted] = useState(false);
   const [layers, setLayers] = useState<LayersKind | null>(null);
@@ -223,6 +225,9 @@ export function WorkMapBoard(props: BoardProps) {
   // The work picked in the map's select is the active layer too, so the sheet and the map agree.
   const layer = useMemo(() => activeLayerOf(map, byApprove.list, filter.workId ?? chosenLayer, limaDayKey(new Date()), filter), [map, byApprove.list, filter, chosenLayer]);
   const target = useMemo(() => progressTargetOf(map), [map]);
+  // José 30/12: the base map of the work's zone kept in the browser for the field.
+  const offlineArea = useMemo(() => offlineAreaOf(map), [map]);
+  const offline = useOfflineMapWeb(props.serviceId, offlineArea);
   const openStreet = (id: string | null, record = false, draft?: ManualProgressDraft) => { setRecordingStart(record); setRecordDraft(draft); setStreetId(id); };
   const record = () => setRecording({ streetId: target.kind === 'street' ? target.streetId : null, workId: layer.workId });
   // No street to frame: the map frames the photos and the units (Portal via José 09/11).
@@ -255,7 +260,8 @@ export function WorkMapBoard(props: BoardProps) {
   const deletedPanel = seeingDeleted && editMap ? <DeletedWork map={map} send={editMap} onClose={() => setSeeingDeleted(false)} /> : null;
   const sidePanel = side === 'export'
     ? <WorkMapExport map={map} filter={filter} onFilter={setFilter} title={props.title} pageUrl={pageUrl} send={editMap} uploadTrace={props.uploadTrace} onClose={() => setSide(null)} />
-    : side === 'share' ? <ShareProgress map={map} filter={filter} onFilter={setFilter} send={editMap} mapInReport={props.mapInReport} onClose={() => setSide(null)} /> : null;
+    : side === 'share' ? <ShareProgress map={map} filter={filter} onFilter={setFilter} send={editMap} mapInReport={props.mapInReport} onClose={() => setSide(null)} />
+    : side === 'offline' ? <OfflineMapPanel area={offlineArea} state={offline.state} onDownload={() => void offline.download()} onRemove={() => void offline.remove()} onClose={() => setSide(null)} /> : null;
   const layersPanel = layers && editMap ? <WorkLayers map={map} kind={layers} send={editMap} brush={brushing.brush} onBrush={brushing.setBrush} onNewLayer={() => { closeLayers(); setNewLayer('map'); }} onClose={closeLayers} /> : null;
   const drawn = useMemo(() => ({ view: viewWithLayers(view, mapLayers.layers), marks: visibleMarks(map.marks ?? NO_MARKS, mapLayers.layers), observations: visibleObservations(observationsOfShown(map.observations ?? NO_OBSERVATIONS, shown), mapLayers.layers) }), [view, map, mapLayers.layers, shown]);
   // Modo Avance draws its picked work the same way (José 28/11: no grey dashes there either).
@@ -313,7 +319,7 @@ export function WorkMapBoard(props: BoardProps) {
   };
   const closeSheet = () => { setNewLayer(null); avance.closeStreet(); setSheet(other ? sheet : collapseSheet(sheet, Boolean(action))); setSide(null); closeLayers(); setStreetId(null); setSeeingDeleted(false); };
   const pick = (key: Exclude<MapMoreKey, 'open'>) => {
-    if (key === 'share' || key === 'export') toggleSide(key);
+    if (key === 'share' || key === 'export' || key === 'offline') toggleSide(key);
     else if (key === 'screen') (expanded ? close : open)();
     else if (key === 'draw') props.onDraw?.();
     else if (key === 'area') props.onArea?.();
@@ -334,7 +340,7 @@ export function WorkMapBoard(props: BoardProps) {
         <div className={`relative min-h-[320px] overflow-hidden bg-surface-variant ${wide ? 'min-w-0 flex-1' : 'flex-1'}`}>
           <MapTramosContext.Provider value={canvasTramos}>
           <Suspense fallback={<div data-testid="mapa-cargando-lienzo" className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-            <WorkMapCanvas controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoPins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
+            <WorkMapCanvas follow={map.streets} controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoPins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
           </Suspense>
           </MapTramosContext.Provider>
           {brushing.brush ? <BrushBand title={brushTitle(map, brushing.brush)} label={brushing.label} error={brushing.error} canUndo={brushing.canUndo} onUndo={() => void brushing.undo()} onDone={() => brushing.setBrush(null)} /> : null}

@@ -1,0 +1,36 @@
+# The work map in the field, part 2 of 2 (José 30/12): the phone in airplane mode (the runner switched it), the
+# service's «Mapa» opened again shows the base map from the pack with its tramos, stations and drawings; «Seguirme»
+# follows the GPS the runner walks along a tramo, and the chip names the tramo and its station.
+#
+#   app/e2e/map-field-offline.sh (it walks the GPS with `adb emu geo fix` between the steps)
+appId: ${APP_ID}
+---
+# Back to the channel's services and in again: the service and its map come from the phone, not from the server.
+- repeat:
+    while:
+      notVisible:
+        id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+    times: 4
+    commands:
+      - back
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-map"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-seguirme"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: campo-sin-senal-mapa
+- tapOn:
+    id: "mapa-seguirme"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-donde-estoy"
+    timeout: 20000

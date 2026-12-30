@@ -23,7 +23,8 @@ export type MapStyleLayer = {
 export type MapStyle = {
   version: 8;
   name: string;
-  sources: Record<string, { type: 'vector'; url: string }>;
+  /** `url` (a TileJSON) online; `tiles` when the map reads a pack kept on the phone (`offlineMapArea`). */
+  sources: Record<string, { type: 'vector'; url?: string; tiles?: string[]; minzoom?: number; maxzoom?: number }>;
   glyphs: string;
   layers: MapStyleLayer[];
 };

@@ -13,7 +13,7 @@ import { buildAuthRouter } from './authRoutes.js';
 import { buildChatRouter } from './chatRoutes.js';
 import { buildMediaRouter } from './mediaRoutes.js';
 import { buildResumableUploads } from './mediaTus.js';
-import { RESUMABLE_UPLOAD_PATH } from '@lilachat/shared';
+import { RESUMABLE_UPLOAD_PATH, WORK_MAP_STYLE } from '@lilachat/shared';
 import { buildMediaLibraryRouter } from './mediaLibraryRoutes.js';
 import { buildEventRouter } from './eventRoutes.js';
 import { buildPendientesRouter } from './pendientesRoutes.js';
@@ -184,6 +184,12 @@ export function buildApp(deps: AppDeps = {}): Express {
   // roll back a deploy the base outage has nothing to do with.
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok', service: 'lilachat-server', version, sha: deployedSha, db: isDbConnected() ? 'conectado' : 'desconectado' });
+  });
+
+  // The base map's style by address (José 30/12): MapLibre's offline pack only takes a URL, and reads the tiles and
+  // the fonts to keep from it. Public and before the minimum-build gate: the native downloader sends no build.
+  app.get('/api/work-map-style.json', (_req, res) => {
+    res.status(200).json(WORK_MAP_STYLE);
   });
 
   if (deps.minimumBuild) app.use('/api', requireMinimumBuild(deps.minimumBuild));

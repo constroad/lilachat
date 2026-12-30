@@ -6,7 +6,7 @@ import { STREET_DEFINED_COLOR } from './workLayerLines.js';
  * actions: «Registrar avance», «Compartir» and one more; everything else goes under «Más».
  * The works filter is a select and the legend folds. PURE: the APK and the web draw from here.
  */
-export type MapMoreKey = 'share' | 'screen' | 'record' | 'avance' | 'croquis' | 'area' | 'draw' | 'stages' | 'works' | 'export' | 'open' | 'deleted';
+export type MapMoreKey = 'share' | 'screen' | 'record' | 'avance' | 'croquis' | 'area' | 'draw' | 'stages' | 'works' | 'export' | 'open' | 'deleted' | 'offline';
 /** «Pantalla completa» to enter it, or the way out once inside. */
 export type MapScreenItem = 'open' | 'close';
 export type MapMoreItem = { key: MapMoreKey; label: string };
@@ -15,15 +15,23 @@ export type MapLegendEntry = { key: string; kind: 'work' | 'todo'; label: string
 
 const ALL_WORKS = 'Todos los trabajos';
 
+/** What anyone reaches first: share, the full screen and the map for the field (José 20/11 and 30/12). */
+function firstItems(can: { share?: boolean; screen?: MapScreenItem; offline?: boolean }): Array<MapMoreItem | false> {
+  return [
+    Boolean(can.share) && { key: 'share', label: 'Compartir avance' },
+    Boolean(can.screen) && { key: 'screen', label: can.screen === 'close' ? 'Salir de pantalla completa' : 'Pantalla completa' },
+    Boolean(can.offline) && { key: 'offline', label: 'Bajar mapa para usar sin señal' },
+  ];
+}
+
 /**
  * What «Más» offers: drawing and layers to who edits, «Borrados» to an admin who edits. José 20/11
  * (design mapa-v2): «Compartir avance» and «Pantalla completa» moved in here, first.
  */
-export function mapMoreItems(can: { draws: boolean; edits: boolean; admin: boolean; share?: boolean; screen?: MapScreenItem; /** José 28/11 (ma01): «Modo avance» and «Editar croquis» left the foot of the map for here. */ fieldTools?: boolean; /** «Registrar avance» only when no layer sheet carries it. */ record?: boolean }): MapMoreItem[] {
+export function mapMoreItems(can: { draws: boolean; edits: boolean; admin: boolean; share?: boolean; screen?: MapScreenItem; /** José 28/11 (ma01): «Modo avance» and «Editar croquis» left the foot of the map for here. */ fieldTools?: boolean; /** «Registrar avance» only when no layer sheet carries it. */ record?: boolean; /** José 30/12: the base map kept on the phone for the field. */ offline?: boolean }): MapMoreItem[] {
   const tools = Boolean(can.fieldTools) && can.edits;
   const items: Array<MapMoreItem | false> = [
-    Boolean(can.share) && { key: 'share', label: 'Compartir avance' },
-    Boolean(can.screen) && { key: 'screen', label: can.screen === 'close' ? 'Salir de pantalla completa' : 'Pantalla completa' },
+    ...firstItems(can),
     tools && Boolean(can.record) && { key: 'record', label: 'Registrar avance' },
     tools && { key: 'avance', label: 'Modo avance' },
     tools && { key: 'croquis', label: 'Editar croquis' },

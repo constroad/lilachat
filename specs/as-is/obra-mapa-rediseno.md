@@ -73,9 +73,9 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   llega al bot como `crear_elemento_de_croquis` con `{servicioId, tipo: giba, punto, entradaId}`. Dos arreglos salieron
   de ahí: el botón Seguirme del lienzo nacía apagado aunque siguiera (`useFieldFollowWeb` lo pinta al colocarse) y la
   hoja de la app (`Overlay`, z-30) quedaba bajo el recorrido (z-50): ahora es una hoja propia dentro del recorrido.
-- Maestro: `app/.maestro/map-card.yaml` con su corredor `app/e2e/map-redesign.sh` (GPS en un tramo, ingreso con
-  `map-field-download.yaml`). Sin correr aún en el emulador (30/12: el emulador lo usaba otra sesión y el disco tenía
-  4,6 GB libres).
+- Maestro: `app/.maestro/map-card.yaml` con su corredor `app/e2e/map-redesign.sh` (GPS en un tramo; ingresa con
+  `_entrar.yaml` y `_cliente-servicios.yaml`, y cierra el aviso del debug con `_avisos-debug.yaml`, nunca
+  tocándolo). Sin correr aún en el emulador (30/12: lo usaba otra sesión y el disco tenía 4,6 GB libres).
 
 ### «Registrar avance» en 4 pasos (30/12)
 

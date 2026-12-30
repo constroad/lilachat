@@ -2,18 +2,13 @@
 # «Recorrer obra» opens «Recorrido» already following her, «Marcar aquí» drops a giba where she stands (by the field
 # queue), «‹ Avance» comes back, and «Registrar avance» opens in four steps with ONE button that says what it saves.
 #
-# Before: signed in (map-field-download.yaml or map-stages.yaml), the GPS on a tramo (`adb emu geo fix`).
+# Before: the `E2E_PLANTA=1` harness with the real map, the GPS on a tramo (`adb emu geo fix`).
 #
 #   app/e2e/map-redesign.sh
 appId: ${APP_ID}
 ---
-- repeat:
-    while:
-      notVisible:
-        id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
-    times: 4
-    commands:
-      - back
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
 - tapOn:
     id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
 - extendedWaitUntil:
@@ -28,17 +23,8 @@ appId: ${APP_ID}
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 8000
-# The debug build's warning bar sits over the card: dismissed first.
-- runFlow:
-    when:
-      visible: "Open debugger to view warnings."
-    commands:
-      - tapOn: "Open debugger to view warnings."
-      - repeat:
-          while:
-            visible: "Dismiss"
-          commands:
-            - tapOn: "Dismiss"
+# The debug build's warning bar sits over the card: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
 - takeScreenshot: tarjeta-trabajos
 # A phone slides the cards; a wide screen lists them (no arrows there).
 - runFlow:

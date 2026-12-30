@@ -4,8 +4,7 @@
 # her and «Registrar avance» finds the street.
 #
 # Needs: ANDROID_SERIAL (from `emu.sh up`), E2E_PLANTA_MAP (the folder with `workStreets.json`, outside the repo), the
-# harness and Metro up (`specs/E2E-LEVANTAR-Y-PROBAR.md` §4). Optional: APP_ID, E2E_WALK_TRAMO, E2E_WALK_TO_M,
-# E2E_SKIP_SIGN_IN=1 (already signed in: straight to the card).
+# harness and Metro up (`specs/E2E-LEVANTAR-Y-PROBAR.md` §4). Optional: APP_ID, E2E_WALK_TRAMO, E2E_WALK_TO_M.
 set -euo pipefail
 : "${ANDROID_SERIAL:?run emu.sh up first}"
 : "${E2E_PLANTA_MAP:?the folder with workStreets.json}"
@@ -37,6 +36,5 @@ PY
 )
 adb -s "$ANDROID_SERIAL" emu geo fix "$lng" "$lat" < /dev/null > /dev/null
 cd "$ROOT"
-[ "${E2E_SKIP_SIGN_IN:-}" = 1 ] || flow app/.maestro/map-field-download.yaml
 flow app/.maestro/map-card.yaml
 echo "map-redesign: ok"

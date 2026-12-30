@@ -16,7 +16,7 @@ import type { MensajeEnPantalla } from './types';
 type Media = { url: string; fileName?: string; mime?: string; sizeBytes?: number };
 
 function CadInBubbleWeb({ mensaje, media, onView, onViewPdf }: { mensaje: MensajeEnPantalla; media: Media; onView: () => void; onViewPdf: () => void }) {
-  const { chat, jwt, onAccion } = useConversacion();
+  const { chat, jwt, onAccion, yo } = useConversacion();
   const office = useOfficePdfWeb();
   const extension = officeExtensionOf(media) ?? 'dwg';
   const name = readableFileName(media.fileName);
@@ -26,7 +26,7 @@ function CadInBubbleWeb({ mensaje, media, onView, onViewPdf }: { mensaje: Mensaj
     { id: 'descargar', label: CAD_CARD_TEXT.download(extension), icon: <Download size={17} />, onSelect: () => void downloadFile(media.url, name) },
     ...(canForward ? [{ id: 'reenviar', label: CAD_CARD_TEXT.forward, icon: <Forward size={17} />, onSelect: () => onAccion(mensaje, 'reenviar') }] : []),
   ];
-  return <CadFileCardWeb testId={mensaje.clientKey} name={name} extension={extension} sizeBytes={media.sizeBytes} thumbPath={cadThumbPath(chat.id, mensaje.seq)} jwt={jwt} pdf={pdf} actions={actions} onView={onView} />;
+  return <CadFileCardWeb testId={mensaje.clientKey} name={name} extension={extension} sizeBytes={media.sizeBytes} thumbPath={cadThumbPath(chat.id, mensaje.seq)} jwt={jwt} pdf={pdf} actions={actions} onView={onView} mine={mensaje.senderId === yo} />;
 }
 
 export function DocumentInBubbleWeb({ mensaje, url }: { mensaje: MensajeEnPantalla; url: string }) {

@@ -121,6 +121,12 @@ En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a
   (`cadPdfButtonOf`); «⋯» con «Descargar original (.dwg)», «Abrir con otra app» (APK) y «Reenviar» (chat). En la
   pestaña no hay «Compartir en el chat del canal»: esa acción no existe todavía. Menos de 480 px: «Ver plano» ocupa la
   fila. Ancho máximo 360.
+- **Tinta de la burbuja (One UI, 30/12):** la tarjeta toma la tinta de la burbuja donde está, como la tarjeta de archivo.
+  En la mía (grafito en claro, blanca en oscuro) «Convertir a PDF», «⋯» y el recuadro «DWG» van con
+  `on-burbuja-propia` al 15 %; el violeta no se leía sobre grafito ni sobre blanco. En la ajena y en la pestaña
+  «WhatsApp» los botones van con `on-burbuja-ajena` al 8 % y el recuadro con el acento. «Ver plano» sigue relleno con
+  `primary`. APK: `cad/cadCardInks.ts` (con test); web: `INKS` en `CadFileCardWeb.tsx` y `mine` desde
+  `DocumentInBubbleWeb`. Antes la web pintaba esos botones con `surface-variant` en cualquier burbuja.
 
 ## 3. Diferencias APK vs web
 

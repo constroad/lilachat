@@ -6,6 +6,7 @@ import { CAD_CARD_TEXT, cadCardMeta, type CadThumbState } from '@lilachat/shared
 import { useAvailableWidth } from '../../ui/availableWidth';
 import { Sheet } from '../../ui/Sheet';
 import { useTema } from '../../ui/tema';
+import { cadCardInksOf } from './cadCardInks';
 import { useCadThumb } from './useCadThumb';
 
 /**
@@ -67,16 +68,9 @@ function ActionsSheet({ open, actions, onClose }: { open: boolean; actions: CadC
 
 const BUTTON = 'h-10 flex-row items-center justify-center gap-1.5 rounded-full px-3 active:scale-95';
 
-/** The bubble's inks: the card sits in my bubble, in someone else's, or on the tab's surface. */
-type Inks = { text: string; muted: string; soft: string; color: 'on-burbuja-propia' | 'on-burbuja-ajena' | 'on-surface'; mutedColor: 'on-burbuja-propia-suave' | 'on-surface-variant' };
-const INKS: Record<'mine' | 'other', Inks> = {
-  mine: { text: 'text-on-burbuja-propia', muted: 'text-on-burbuja-propia-suave', soft: 'bg-on-burbuja-propia/15', color: 'on-burbuja-propia', mutedColor: 'on-burbuja-propia-suave' },
-  other: { text: 'text-on-burbuja-ajena', muted: 'text-on-surface-variant', soft: 'bg-on-burbuja-ajena/[0.08]', color: 'on-burbuja-ajena', mutedColor: 'on-surface-variant' },
-};
-
 export function CadFileCard(props: { testId: string; name: string; extension: string; sizeBytes?: number; thumbUrl: string | null; jwt: string; pdf: CadCardPdf | null; actions: CadCardAction[]; onView: () => void; onLongPress?: () => void; mine?: boolean }) {
   const { colores } = useTema();
-  const inks = INKS[props.mine ? 'mine' : 'other'];
+  const inks = cadCardInksOf(Boolean(props.mine));
   const screen = useAvailableWidth();
   const state = useCadThumb(props.thumbUrl, props.jwt);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -89,8 +83,8 @@ export function CadFileCard(props: { testId: string; name: string; extension: st
         <Preview state={state} extension={props.extension} width={width} />
       </Pressable>
       <View className="flex-row items-center gap-2.5 px-1 pb-1.5 pt-2.5">
-        <View className="h-[38px] w-[38px] items-center justify-center rounded-[10px] bg-primary/10">
-          <Text className="text-[11px] font-extrabold text-primary">{props.extension.toUpperCase()}</Text>
+        <View className={`h-[38px] w-[38px] items-center justify-center rounded-[10px] ${inks.tile}`}>
+          <Text testID={`plano-tarjeta-extension-${props.testId}`} className={`text-[11px] font-extrabold ${inks.tileText}`}>{props.extension.toUpperCase()}</Text>
         </View>
         <View className="min-w-0 flex-1">
           <Text testID={`archivo-nombre-${props.testId}`} numberOfLines={1} className={`text-[14px] font-semibold ${inks.text}`}>{props.name}</Text>

@@ -6,8 +6,8 @@ import { CadFileCardWeb, type CadCardPdf } from './CadFileCardWeb';
 const PICTURE = 'data:image/webp;base64,AAAA';
 const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Retry-After': '0' } }));
 
-function show(pdf: CadCardPdf | null, onView = vi.fn()) {
-  render(<CadFileCardWeb testId="k1" name="Planta y perfil · Tramo 2.dwg" extension="dwg" sizeBytes={15_309_209} thumbPath="/api/chats/c1/files/4/plan-thumb" jwt="jwt" pdf={pdf} actions={[]} onView={onView} />);
+function show(pdf: CadCardPdf | null, onView = vi.fn(), mine = false) {
+  render(<CadFileCardWeb testId="k1" name="Planta y perfil · Tramo 2.dwg" extension="dwg" sizeBytes={15_309_209} thumbPath="/api/chats/c1/files/4/plan-thumb" jwt="jwt" pdf={pdf} actions={[{ id: 'descargar', label: 'Descargar original (.dwg)', icon: null, onSelect: vi.fn() }]} onView={onView} mine={mine} />);
   return onView;
 }
 
@@ -62,5 +62,31 @@ describe('CadFileCardWeb', () => {
     expect(screen.getByTestId('plano-tarjeta-pdf-k1')).toHaveTextContent('Ver como PDF');
     expect(screen.getByText('El PDF solo se ve aquí: no se envía al grupo.')).toBeInTheDocument();
     expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('in my bubble the PDF, «⋯» and the file\'s tile wear my bubble\'s ink, as the APK\'s card (One UI, José 30/12)', () => {
+    // Arrange
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    // Act
+    show({ label: 'Convertir a PDF', busy: false, onPress: vi.fn() }, vi.fn(), true);
+    // Assert
+    for (const id of ['plano-tarjeta-pdf-k1', 'plano-tarjeta-mas-k1']) {
+      expect(screen.getByTestId(id)).toHaveClass('bg-on-burbuja-propia/15', 'text-on-burbuja-propia');
+      expect(screen.getByTestId(id)).not.toHaveClass('bg-surface-variant');
+    }
+    expect(screen.getByTestId('plano-tarjeta-extension-k1')).toHaveClass('text-on-burbuja-propia');
+    expect(screen.getByTestId('plano-tarjeta-extension-k1')).not.toHaveClass('text-primary');
+  });
+
+  it('in someone else\'s bubble or the WhatsApp tab they wear that bubble\'s ink and the tile keeps the accent', () => {
+    // Arrange
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    // Act
+    show({ label: 'Ver como PDF', busy: false, onPress: vi.fn() });
+    // Assert
+    for (const id of ['plano-tarjeta-pdf-k1', 'plano-tarjeta-mas-k1']) {
+      expect(screen.getByTestId(id)).toHaveClass('bg-on-burbuja-ajena/[0.08]', 'text-on-burbuja-ajena');
+    }
+    expect(screen.getByTestId('plano-tarjeta-extension-k1')).toHaveClass('bg-primary/10', 'text-primary');
   });
 });

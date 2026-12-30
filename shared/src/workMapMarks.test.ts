@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_TEXT_LAYOUT, mapMarkCollection, mapMarksBounds, markColor, markLabel, markName, workMapMarksOf } from './workMapMarks.js';
+import { MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_ICON_TYPES, MARK_TEXT_LAYOUT, mapMarkCollection, mapMarksBounds, markColor, markGlyphPath, markGlyphSvg, markIconId, markLabel, markName, workMapMarksOf } from './workMapMarks.js';
 import { workMapOf, workMapView, WORK_MAP_MIN_FRAME_DEG } from './workMap.js';
 
 /** José 19/11 (El Almirante, parches Jr. Conchucos): Portal's map showed 33 drawings; Lilachat said «Todavía no hay calles». */
@@ -106,9 +106,9 @@ describe("the drawings look like Portal's croquis", () => {
     expect(collection.features.map((feature) => feature.properties.color)).toEqual(['#1c7d3f', '#5d636f']);
   });
 
-  it('an element is a white chip ringed and dotted in its color; an area is filled in its color', () => {
+  it('an element is a white chip ringed in its color with its own glyph inside; an area is filled in its color', () => {
     expect(MARK_CHIP_PAINT).toMatchObject({ 'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2.5 });
-    expect(MARK_GLYPH_PAINT).toMatchObject({ 'circle-color': ['get', 'color'] });
+    expect(MARK_GLYPH_LAYOUT).toMatchObject({ 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true });
     expect(MARK_FILL_PAINT).toMatchObject({ 'fill-color': ['get', 'color'] });
   });
 
@@ -122,5 +122,36 @@ describe("the drawings look like Portal's croquis", () => {
     expect(minZoom).toBe(16);
     expect(below).toEqual(['case', ['==', ['geometry-type'], 'Point'], '', ['get', 'label']]);
     expect(above).toEqual(['get', 'label']);
+  });
+});
+
+/** José 30/12 («veo un chip y letra, no debería ser así»): each element shows its glyph, the one Portal's croquis draws. */
+describe('mark glyphs', () => {
+  it('every feature names the image of its type, and an unknown type draws «otro»', () => {
+    // Arrange
+    const marks = workMapMarksOf([
+      { id: 'a', type: 'giba', shape: { kind: 'symbol', at: { lat: -12.05, lng: -77.03 } } },
+      { id: 'b', type: 'ventana', shape: { kind: 'symbol', at: { lat: -12.06, lng: -77.04 } } },
+    ]);
+    // Act
+    const icons = mapMarkCollection(marks).features.map((feature) => feature.properties.icon);
+    // Assert
+    expect(icons).toEqual(['mark-giba', 'mark-otro']);
+    expect(markIconId('buzon')).toBe('mark-buzon');
+  });
+
+  it("uses Portal's paths: the giba is the MTC warning diamond with the bump's profile", () => {
+    expect(markGlyphPath('giba')).toBe('M12 2 L22 12 L12 22 L2 12 Z M6 14.5 H9 C10 10.5 14 10.5 15 14.5 H18');
+    expect(markGlyphPath('ventana')).toBe(markGlyphPath('otro'));
+    expect(MARK_ICON_TYPES).toEqual(expect.arrayContaining(['giba', 'buzon', 'poste', 'bocacalle', 'sardinel', 'bache', 'otro']));
+  });
+
+  it('the glyph image is a stroked SVG in its type color, sized for the map', () => {
+    // Act
+    const svg = markGlyphSvg('buzon', 48);
+    // Assert
+    expect(svg).toContain('width="48" height="48" viewBox="0 0 24 24"');
+    expect(svg).toContain('stroke="#205fc5"');
+    expect(svg).toContain(`d="${markGlyphPath('buzon')}"`);
   });
 });

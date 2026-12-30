@@ -57,6 +57,7 @@ técnica, el IAA con AR, el Drive de cada servicio, los gastos y las llamadas.
 - [Informes de campo](as-is/obra-informes.md): CTL-PIS, CTL-IMP, FRE-PAV, RCP-CAM, hojas de bloques, editor 2.0.
 - [Mapa de obra](as-is/obra-mapa.md).
 - [Mapa: etapas, tramos y «Capas»](as-is/obra-mapa-etapas-y-capas.md): chips y tramo como Portal, panel «Capas», mapa al instante, imprimación al 100 % (30/12).
+- [Mapa: rediseño del prototipo](as-is/obra-mapa-rediseno.md): lo que ya está del prototipo del 30/12 (gibas con su icono) y lo que falta.
 - [Mapa de obra en campo](as-is/obra-mapa-campo.md): «Seguirme» con el chip «Tramo 3 · 1+326 · a 2 m del eje» y el mapa base guardado para usar sin señal (30/12).
 - [Etapas desde el campo](as-is/obra-etapas.md): inicio y fin por GPS, avance por partida (23/12).
 - [Visita técnica e IAA](as-is/obra-visita-e-iaa.md): lv01–lv03, medición con AR y wincha, croquis.

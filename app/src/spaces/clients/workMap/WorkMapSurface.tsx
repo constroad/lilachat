@@ -8,7 +8,7 @@ import { TramoEndLayers, TramoFocusLine, useTramoFrame } from './TramoLayers';
 import { FollowLayers, useFieldFollow } from './FieldFollow';
 import { useWorkMapStyle } from './useOfflineMap';
 import { useTema } from '../../../ui/tema';
-import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint, type MapStyle, type WorkMapStreet } from '@lilachat/shared';
+import { OBSERVATION_PIN_PAINT, observationMapCollection, type MapPick, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, dischargePinCollection, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapView , NAMED_ROAD_LAYER, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, MY_LOCATION_DOT_PAINT, MY_LOCATION_HALO_PAINT, myLocationCollection, type LocatedPoint, type MapStyle, type WorkMapStreet } from '@lilachat/shared';
 
 const LINE_ENDS = { 'line-cap': 'round', 'line-join': 'round' } as const;
 /** Our lines under the street names (José 28/11: «el nombre de la calle siempre por encima»). */
@@ -95,7 +95,21 @@ function StationLayers(props: { stations?: StationMark[]; labels?: StationMark[]
   );
 }
 
-const PIN_IMAGES = { 'pin-photo': require('../../../../assets/map/camera.png') as number, 'pin-video': require('../../../../assets/map/video.png') as number };
+/** The elements' glyphs (`scripts/mark-glyphs.mts` makes them from Portal's paths), named as `markIconId` says. */
+const MARK_IMAGES = {
+  'mark-giba': require('../../../../assets/map/marks/giba.png') as number,
+  'mark-bache': require('../../../../assets/map/marks/bache.png') as number,
+  'mark-buzon': require('../../../../assets/map/marks/buzon.png') as number,
+  'mark-sumidero': require('../../../../assets/map/marks/sumidero.png') as number,
+  'mark-poste': require('../../../../assets/map/marks/poste.png') as number,
+  'mark-arbol': require('../../../../assets/map/marks/arbol.png') as number,
+  'mark-bocacalle': require('../../../../assets/map/marks/bocacalle.png') as number,
+  'mark-sardinel': require('../../../../assets/map/marks/sardinel.png') as number,
+  'mark-tapa': require('../../../../assets/map/marks/tapa.png') as number,
+  'mark-cono': require('../../../../assets/map/marks/cono.png') as number,
+  'mark-otro': require('../../../../assets/map/marks/otro.png') as number,
+};
+const PIN_IMAGES = { 'pin-photo': require('../../../../assets/map/camera.png') as number, 'pin-video': require('../../../../assets/map/video.png') as number, ...MARK_IMAGES };
 
 /** The photo spots as a source: their icon, how many they hold and the color of where they are. */
 const iconPinCollection = (pins: DischargePin[]) => {
@@ -128,7 +142,7 @@ function WorkLineSources(props: { view: WorkMapView; marks?: readonly WorkMapMar
         <Layer id="work-map-marks-fill" type="fill" beforeId={UNDER_NAMES} filter={['==', ['geometry-type'], 'Polygon']} paint={MARK_FILL_PAINT as never} />
         <Layer id="work-map-marks-line" type="line" beforeId={UNDER_NAMES} filter={['!=', ['geometry-type'], 'Point']} layout={LINE_ENDS} paint={MARK_LINE_PAINT as never} />
         <Layer id="work-map-marks-dot" type="circle" filter={['==', ['geometry-type'], 'Point']} paint={MARK_CHIP_PAINT as never} />
-        <Layer id="work-map-marks-glyph" type="circle" filter={['==', ['geometry-type'], 'Point']} paint={MARK_GLYPH_PAINT as never} />
+        <Layer id="work-map-marks-glyph" type="symbol" filter={['==', ['geometry-type'], 'Point']} layout={MARK_GLYPH_LAYOUT as never} />
         <Layer id="work-map-marks-text" type="symbol" layout={MARK_TEXT_LAYOUT as never} paint={MARK_TEXT_PAINT} />
       </GeoJSONSource>
       <GeoJSONSource id="work-map-bare" data={workMapCollection(props.bare ?? NO_LINES)}>

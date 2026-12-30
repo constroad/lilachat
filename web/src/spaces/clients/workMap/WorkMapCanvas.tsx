@@ -7,7 +7,8 @@ import { useDarkClass } from '../../../ui/useDarkClass';
 import { addLocateControl, addMyLocationLayers, addStreetNameLayers, foldAttribution, useStreetLabels } from './workMapLabels';
 import { addTramoEndLayers, addTramoFocusLayer, useTramoData } from './tramoLayers';
 import { addFollowLayers, useFieldFollowWeb } from './fieldFollowWeb';
-import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_PAINT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapStreet, type WorkMapView } from '@lilachat/shared';
+import { type MapPick, type ViewableFile, type WorkMapObservation, MARK_CHIP_PAINT, MARK_FILL_PAINT, MARK_GLYPH_LAYOUT, MARK_LINE_PAINT, MARK_TEXT_LAYOUT, MARK_TEXT_PAINT, mapMarkCollection, type WorkMapMark, PLACE_ZOOM, type MapFrame, STATION_TEXT_LAYOUT, STATION_TEXT_PAINT, stationMarkCollection, type StationMark, NAMED_ROAD_LAYER, ROAD_SOURCE_LAYERS, tapBox, tapTolerancePx, LAYER_BASE_PAINT, lineCasingPaint, LAYER_LABEL_LAYOUT, LAYER_LABEL_PAINT, LAYER_PLANNED_PAINT, LAYER_DONE_PAINT, WORK_MAP_LABELS_LAYER, WORK_MAP_STRETCH_PAINT, STATION_MIN_ZOOM, MAP_LOADING_TEXT, workMapStyleFor, workMapCollection, type BasemapFeatureLike, type DischargePin, type StreetEnd, type StreetHandle, type TapFeatures, type WorkMapLine, type WorkMapPoint, type WorkMapStreet, type WorkMapView } from '@lilachat/shared';
+import { addMarkGlyphs } from './markGlyphsWeb';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -26,13 +27,14 @@ const FIT = { padding: 56, maxZoom: 17, duration: 0 };
 const LINE_ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const NO_PINS: DischargePin[] = [];
 
-/** Portal's drawings (gibas, manholes…) under the streets' lines, in Portal's croquis colors: chip, its dot, tag (José 19/11). */
+/** Portal's drawings (gibas, manholes…) under the streets' lines, in Portal's croquis colors: chip, its glyph, tag (José 19/11, 30/12). */
 function addMarkLayers(map: maplibregl.Map, under: string | undefined) {
+  addMarkGlyphs(map);
   map.addSource(MARKS, { type: 'geojson', data: mapMarkCollection([]) });
   map.addLayer({ id: `${MARKS}-fill`, type: 'fill', source: MARKS, filter: ['==', ['geometry-type'], 'Polygon'], paint: MARK_FILL_PAINT as maplibregl.FillLayerSpecification['paint'] }, under);
   map.addLayer({ id: `${MARKS}-line`, type: 'line', source: MARKS, filter: ['!=', ['geometry-type'], 'Point'], layout: LINE_ROUND, paint: MARK_LINE_PAINT as maplibregl.LineLayerSpecification['paint'] }, under);
   map.addLayer({ id: `${MARKS}-dot`, type: 'circle', source: MARKS, filter: ['==', ['geometry-type'], 'Point'], paint: MARK_CHIP_PAINT as maplibregl.CircleLayerSpecification['paint'] });
-  map.addLayer({ id: `${MARKS}-glyph`, type: 'circle', source: MARKS, filter: ['==', ['geometry-type'], 'Point'], paint: MARK_GLYPH_PAINT as maplibregl.CircleLayerSpecification['paint'] });
+  map.addLayer({ id: `${MARKS}-glyph`, type: 'symbol', source: MARKS, filter: ['==', ['geometry-type'], 'Point'], layout: MARK_GLYPH_LAYOUT as maplibregl.SymbolLayerSpecification['layout'] });
   map.addLayer({ id: `${MARKS}-text`, type: 'symbol', source: MARKS, layout: MARK_TEXT_LAYOUT as maplibregl.SymbolLayerSpecification['layout'], paint: MARK_TEXT_PAINT });
 }
 

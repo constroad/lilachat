@@ -133,11 +133,11 @@ const inFlight = new Map<string, Promise<OfficePdfOutcome>>();
  * Bumped when a converter starts drawing differently: a copy made before is never served again, it is made anew (José
  * 29/12: a plan kept as three dots). Old copies go with the week's cleanup.
  */
-export const PDF_CACHE_VERSION = 'cad-4';
+export const PDF_CACHE_VERSION = 'cad-5';
 export const cachedPdfPath = (cacheDir: string, url: string): string =>
   path.join(cacheDir, `${createHash('sha256').update(`${PDF_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.pdf`);
 /** Bumped when the plan model changes shape or content (its own key: a new model never makes a PDF again). */
-export const PLAN_CACHE_VERSION = 'plan-2';
+export const PLAN_CACHE_VERSION = 'plan-3';
 export const cachedPlanPath = (cacheDir: string, url: string): string =>
   path.join(cacheDir, `${createHash('sha256').update(`${PLAN_CACHE_VERSION}:${url}`).digest('hex').slice(0, 40)}.plan.json.gz`);
 

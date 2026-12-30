@@ -212,6 +212,20 @@ describe.skipIf(!python)('the fit box of a plan with marks around it', () => {
     expect([minY, maxY]).toEqual([0, 8000]);
   }, CONVERT_TIMEOUT_MS);
 
+  it('José 30/12, his real DWG: the lone lot lines go too when mirrored labels far away stretch the drawing', async () => {
+    // Arrange: the same sheet at UTM (259,146; 8,720,000) and 600 MTEXT/INSERT mirrored across x −259k…−556k and
+    // y −8.7M…−17.4M, spread too wide for a gap to split them off.
+    const east = 259_146;
+    // Act
+    const fit = await fitOf('utm-lotes-y-espejos.dxf');
+    // Assert
+    const [minX, minY, maxX, maxY] = fit.box;
+    expect(fit.strays).toBe(604);
+    expect(maxX).toBeCloseTo(east + LOT_SHEET_WIDTH, 0);
+    expect(minX).toBeGreaterThan(east - LOT_SHEET_WIDTH * NEAR_LABELS_ALLOWANCE);
+    expect([minY, maxY]).toEqual([8_720_000, 8_728_000]);
+  }, CONVERT_TIMEOUT_MS);
+
   it('a title block drawn beside the plan as one INSERT, 200 units clear, stays in the fit', async () => {
     // Arrange: its center lies 17% of the plan's width away, but it nearly touches the plan.
     // Act

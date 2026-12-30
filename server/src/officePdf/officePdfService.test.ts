@@ -40,7 +40,7 @@ describe('officePdfOf', () => {
     const outcome = await officePdfOf(docx, deps);
     // Assert
     expect(cachedPdfPath(cacheDir, docx.url)).not.toBe(unversioned);
-    expect(PDF_CACHE_VERSION).toBe('cad-4');
+    expect(PDF_CACHE_VERSION).toBe('cad-5');
     expect(outcome.ok && (await readFile(outcome.path, 'utf8'))).toBe('%PDF-1.4 fake');
     expect(deps.convert).toHaveBeenCalledTimes(1);
   });
@@ -161,7 +161,7 @@ describe('cadPlanOf (José 29/12)', () => {
     expect(first.ok && second.ok && first.path === second.path).toBe(true);
     expect(first.ok && first.path).toBe(cachedPlanPath(cacheDir, plan.url));
     expect(cachedPlanPath(cacheDir, plan.url)).not.toBe(cachedPdfPath(cacheDir, plan.url));
-    expect(PLAN_CACHE_VERSION).toBe('plan-2');
+    expect(PLAN_CACHE_VERSION).toBe('plan-3');
     expect(deps.convert).toHaveBeenCalledTimes(1);
     expect(await hasCachedPlan(plan.url, deps)).toBe(true);
   });

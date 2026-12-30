@@ -241,41 +241,64 @@ def plan_with_lone_marks():
     doc.saveas(FOLDER / "marcas-sueltas.dxf")
 
 
-def lot_sheet(msp, width, height):
+def lot_sheet(msp, width, height, east=0.0, north=0.0):
     """A subdivision sheet: street lines from edge to edge, lots, their labels and posts (~600 entities)."""
     for step in range(41):
-        msp.add_line((width * step / 40, 0), (width * step / 40, height))
+        msp.add_line((east + width * step / 40, north), (east + width * step / 40, north + height))
     for step in range(31):
-        msp.add_line((0, height * step / 30), (width, height * step / 30))
+        msp.add_line((east, north + height * step / 30), (east + width, north + height * step / 30))
     for column in range(20):
         for row in range(12):
-            x, y = 200 + column * 560, 300 + row * 640
+            x, y = east + 200 + column * 560, north + 300 + row * 640
             msp.add_lwpolyline([(x, y), (x + 400, y), (x + 400, y + 400), (x, y + 400)], close=True)
             msp.add_text(f"Lote {column * 12 + row}", dxfattribs={"height": 60}).set_placement((x + 40, y + 170))
     for post in range(50):
-        msp.add_blockref("POSTE", (230 * post, height / 2))
+        msp.add_blockref("POSTE", (east + 230 * post, north + height / 2))
 
 
-def sheet_with_far_lot_lines():
-    """José's Civil 3D sheet, as measured on his DWG (30/12): thousands of entities 11,550 wide; on the right, two lot
-    lines and two dimension stubs on C-PROP-LOTS 3,003 away (26% of the width); on the left, two MTEXT and two INSERT
-    441 away. The right group made the plan print small."""
-    doc = ezdxf.new("R2018", setup=["dimstyles"])
+def lot_sheet_with_strays(doc, east=0.0, north=0.0):
+    """José's sheet (30/12): 11,550 wide; two lot lines and two dimension stubs on C-PROP-LOTS 3,003 to the right
+    (26% of the width), and two MTEXT and two INSERT 441 to the left."""
     doc.blocks.new("POSTE").add_circle((0, 0), 50)
     doc.layers.add("C-PROP-LOTS")
     msp = doc.modelspace()
     width, height = 11550, 8000
-    lot_sheet(msp, width, height)
+    lot_sheet(msp, width, height, east, north)
     lots = {"layer": "C-PROP-LOTS"}
-    msp.add_line((width + 2903, 3000), (width + 3103, 3200), dxfattribs=lots)
-    msp.add_line((width + 3050, 5000), (width + 3250, 5100), dxfattribs=lots)
-    for y in (1000, 6500):
-        msp.add_linear_dim(base=(width + 3010, y - 100), p1=(width + 3010, y), p2=(width + 3210, y), dxfattribs=lots).render()
-    msp.add_blockref("POSTE", (-441, 2000))
-    msp.add_blockref("POSTE", (-600, 6000))
-    for x, y in ((-500, 4000), (-700, 7000)):
+    right = east + width
+    msp.add_line((right + 2903, north + 3000), (right + 3103, north + 3200), dxfattribs=lots)
+    msp.add_line((right + 3050, north + 5000), (right + 3250, north + 5100), dxfattribs=lots)
+    for y in (north + 1000, north + 6500):
+        msp.add_linear_dim(base=(right + 3010, y - 100), p1=(right + 3010, y), p2=(right + 3210, y), dxfattribs=lots).render()
+    msp.add_blockref("POSTE", (east - 441, north + 2000))
+    msp.add_blockref("POSTE", (east - 600, north + 6000))
+    for x, y in ((east - 500, north + 4000), (east - 700, north + 7000)):
         msp.add_mtext("Nota", dxfattribs={"char_height": 80, "attachment_point": 5}).set_location((x, y))
+    return msp
+
+
+def sheet_with_far_lot_lines():
+    """José's sheet as measured on his DWG (30/12): the right group made the plan print small."""
+    doc = ezdxf.new("R2018", setup=["dimstyles"])
+    lot_sheet_with_strays(doc)
     doc.saveas(FOLDER / "lotes-lejanos.dxf")
+
+
+def utm_sheet_with_lot_lines_and_mirrored_labels():
+    """José's real DWG (30/12, run step by step on the server): the sheet at UTM coordinates with its lone lot lines,
+    and labels LibreDWG mirrored across y −8.7M…−17.4M and x −562k…−259k. The mirrored labels spread so wide that
+    no empty gap splits them off; only the cut around the line work drops them, and before that they made the lone
+    lot lines look close to the plan."""
+    doc = ezdxf.new("R2018", setup=["dimstyles"])
+    east, north = 259_146.0, 8_720_000.0
+    msp = lot_sheet_with_strays(doc, east, north)
+    for label in range(400):
+        x = -east - (label % 40) * 7_600
+        y = north - 2 * north - label * 21_800
+        msp.add_mtext(f"Lote {label}", dxfattribs={"char_height": 60}).set_location((x, y))
+        if label % 2 == 0:
+            msp.add_blockref("POSTE", (x, y))
+    doc.saveas(FOLDER / "utm-lotes-y-espejos.dxf")
 
 
 def title_block_beside_plan():
@@ -369,5 +392,5 @@ def scale_plan(entity_count):
 if len(sys.argv) > 2:
     scale_plan(int(sys.argv[2]))
     sys.exit(0)
-for make in (empty_plan, viewer_entities, plan_with_lone_marks, sheet_with_far_lot_lines, title_block_beside_plan, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
+for make in (empty_plan, viewer_entities, plan_with_lone_marks, sheet_with_far_lot_lines, utm_sheet_with_lot_lines_and_mirrored_labels, title_block_beside_plan, utm_plan_with_mirrored_labels, custom_objects, broken_xdata, broken_references, broken_entities, fonts_and_scripts, missing_xref, paper_space_only, stray_and_hidden, heavy_geometry, old_codepage_and_binary):
     make()

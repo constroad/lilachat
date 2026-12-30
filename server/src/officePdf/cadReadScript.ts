@@ -48,6 +48,8 @@ LINE_WORK_MIN = 20
 # at most LONE_SHARE of the plan's entities (LONE_MIN at least), the gap between its centers and the rest's is wider
 # than LONE_GAP_RATIO of the rest's spread, and its boxes stay LONE_CLEAR_RATIO of that spread clear of the rest's
 # box. All the groups together never pass LONE_TOTAL_SHARE (twice LONE_MIN at least): more is part of the drawing.
+# The spread is the bigger side of what is left once far labels are gone (the trim runs last), so a mark beside a
+# tall, narrow plan is weighed against the plan's height, as the page is.
 # Evidence: José's sheet (30/12) had 4 lot lines and stubs 26% of its width away, under the 30% of 29/12, and printed
 # at ~74%; his marks of 29/12 stood 50% away. 15% keeps a profile 21% away (it has too many entities) and a title
 # block beside the plan (17% by its center, but it nearly touches the plan).
@@ -321,8 +323,10 @@ def near_line_work(cluster):
 
 
 def plan_extents(boxes):
-    """The plan's extents without what lies far from it, which would leave the plan as a dot on the page."""
-    kept = near_line_work(without_lone_marks(main_cluster(boxes))) if len(boxes) >= STRAY_MIN_ENTITIES else boxes
+    """The plan's extents without what lies far from it, which would leave the plan as a dot on the page. The lone
+    marks go last: before the cut around the line work, labels mirrored millions of units away (José's DWG, 30/12)
+    made the spread so big that his lot lines 3,003 away looked close."""
+    kept = without_lone_marks(near_line_work(main_cluster(boxes))) if len(boxes) >= STRAY_MIN_ENTITIES else boxes
     extents = bbox.BoundingBox()
     for _, box in kept:
         extents.extend(box)

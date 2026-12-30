@@ -53,7 +53,7 @@ function Strip(props: { cards: WorkCard[]; index: number; onPick: (id: string) =
   return (
     <View onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
       {cardWidth ? (
-        <FlatList ref={list} testID="mapa-carrusel-tira" horizontal data={props.cards} keyExtractor={(card) => card.workId} showsHorizontalScrollIndicator={false} snapToInterval={cardWidth + GAP} decelerationRate="fast" onMomentumScrollEnd={landed} ItemSeparatorComponent={() => <View style={{ width: GAP }} />} getItemLayout={(_data, index) => ({ length: cardWidth + GAP, offset: (cardWidth + GAP) * index, index })} renderItem={({ item }) => (
+        <FlatList ref={list} testID="mapa-carrusel-tira" horizontal keyboardShouldPersistTaps="handled" data={props.cards} keyExtractor={(card) => card.workId} showsHorizontalScrollIndicator={false} snapToInterval={cardWidth + GAP} decelerationRate="fast" onMomentumScrollEnd={landed} ItemSeparatorComponent={() => <View style={{ width: GAP }} />} getItemLayout={(_data, index) => ({ length: cardWidth + GAP, offset: (cardWidth + GAP) * index, index })} renderItem={({ item }) => (
           <Pressable testID={`mapa-tarjeta-${item.workId}`} accessibilityRole="button" accessibilityState={{ selected: item.selected }} style={{ width: cardWidth }} onPress={() => props.onPick(item.workId)}>
             <CardBody card={item} framed={false} />
           </Pressable>

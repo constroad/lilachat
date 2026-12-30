@@ -30,3 +30,14 @@ export const expandLayerSheet = (sheet: MapSheet): MapSheet => (sheet === 'min' 
 
 /** Only over a short sheet do the zoom and «Mi ubicación» rise; a tall one («Capas», the detail) covers them instead of pinning them under «Capas» (José 28/11). */
 export const isShortSheet = (sheet: MapSheet): boolean => sheet === 'peek' || sheet === 'min';
+
+/** The panel's column beside the map (design ma01 tablet). */
+export const SIDE_PANEL_PX = 400;
+/** The least map that stays beside that column. */
+export const MAP_MIN_BESIDE_PANEL_PX = 360;
+
+/**
+ * The panel goes beside the map only when the board itself has room for both (E2E 30/12: a tablet in portrait,
+ * beside the chat list, gave the panel 400 dp of 415 and hid the map and its stage chips). Otherwise, the sheet.
+ */
+export const sidePanelFits = (boardWidth: number): boolean => boardWidth >= SIDE_PANEL_PX + MAP_MIN_BESIDE_PANEL_PX;

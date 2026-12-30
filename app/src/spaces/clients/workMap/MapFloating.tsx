@@ -18,7 +18,7 @@ export const MAP_SHADOW = { elevation: 4 } as const;
 export function LayersButton(props: { open: boolean; onToggle: () => void; /** Colours of the works switched on (`layerPillDotsOf`). */ dots?: readonly string[] }) {
   const colors = useColores();
   return (
-    <Pressable testID="mapa-capas-abrir" accessibilityRole="button" accessibilityLabel="Capas" accessibilityState={{ selected: props.open }} onPress={props.onToggle} className={`h-10 flex-row items-center gap-1.5 rounded-full border px-3.5 ${props.open ? 'border-primary bg-primary/10' : 'border-primary/40 bg-surface'}`} style={MAP_SHADOW}>
+    <Pressable testID="mapa-capas-abrir" accessibilityRole="button" accessibilityLabel="Capas" accessibilityState={{ selected: props.open }} onPress={props.onToggle} className={`h-10 flex-row items-center gap-1.5 rounded-full border px-3.5 ${props.open ? 'border-2 border-primary bg-surface' : 'border-primary/40 bg-surface'}`} style={MAP_SHADOW}>
       <Layers size={18} color={colors.primary} />
       <Text className="text-[14px] font-semibold text-primary">Capas</Text>
       {props.dots?.length ? (

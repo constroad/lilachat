@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
 import { X } from 'lucide-react-native';
-import { collapseSheet, expandLayerSheet, type MapSheet } from '@lilachat/shared';
+import { collapseSheet, expandLayerSheet, SIDE_PANEL_PX, type MapSheet } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
 
 /** The detail's sheet leaves the top of the map, with its chips, in sight. */
@@ -11,8 +11,6 @@ const PANEL_COMPACT_HEIGHT = '55%';
 const PANEL_CONTENT = { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 };
 /** Under the top bar (grip and X) the content starts close: the bar already keeps the X off the first row. */
 const PANEL_CONTENT_UNDER_BAR = { ...PANEL_CONTENT, paddingTop: 4 };
-/** Tablet or phone turned (design ma01 tablet): the sheet is a column beside the map. */
-const SIDE_PANEL_WIDTH = 400;
 /** Under the peek the hidden panel keeps no head of its own: the peek is the layer's head. */
 const HEAD_UNDER_PEEK = <View />;
 
@@ -20,7 +18,7 @@ const HEAD_UNDER_PEEK = <View />;
 function PanelOverlay(props: { open: boolean; side: boolean; /** None while only the action floats. */ onClose?: () => void; /** The grip, centered in the top bar. */ grip?: ReactNode; onHeight: (height: number) => void; compact?: boolean; children: ReactNode }) {
   const colors = useColores();
   const bar = Boolean(props.onClose || props.grip);
-  const place: ViewStyle = props.side ? { width: SIDE_PANEL_WIDTH } : { left: 0, right: 0, bottom: 0, maxHeight: props.compact ? PANEL_COMPACT_HEIGHT : PANEL_MAX_HEIGHT };
+  const place: ViewStyle = props.side ? { width: SIDE_PANEL_PX } : { left: 0, right: 0, bottom: 0, maxHeight: props.compact ? PANEL_COMPACT_HEIGHT : PANEL_MAX_HEIGHT };
   return (
     <View testID="mapa-panel" accessibilityElementsHidden={!props.open} className={`overflow-hidden bg-surface ${props.side ? 'border-l border-outline/15' : 'absolute rounded-t-3xl'}`} style={{ ...place, display: props.open ? 'flex' : 'none', elevation: 12 }} onLayout={(event) => props.onHeight(props.open && !props.side ? event.nativeEvent.layout.height : 0)}>
       {/* The X lives in its own bar: over the content it covered the status badge (emulator QA 28/11). */}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import { ChevronDown, MapPinOff } from 'lucide-react-native';
 import { stageChipsOf, stageEmptyNoteOf, tramoChoicesOf, workMapStageFilter, workMapTramoFilter, ALL_TRAMOS, type WorkMap, type WorkMapFilter } from '@lilachat/shared';
 import { useColores } from '../../../ui/tema';
@@ -11,11 +11,11 @@ type PickerProps = { map: WorkMap; filter: WorkMapFilter; onFilter: (filter: Wor
 const STRIP_PADDING = 12;
 const PILL = 'h-10 flex-row items-center gap-1.5 rounded-full border px-3.5';
 
-/** Whether the map has a stage chip or a tramo select to show (Portal: 2 stages, or 2 tramos, or more). */
-export const hasStagePickers = (map: WorkMap, filter: WorkMapFilter): boolean => stageChipsOf(map, filter).length > 0 || tramoChoicesOf(map, filter).length > 0;
+/** Whether the map has stage chips to show (Portal: 2 stages or more). */
+export const hasStageChips = (map: WorkMap, filter: WorkMapFilter): boolean => stageChipsOf(map, filter).length > 0;
 
-/** «Todos los tramos ▾»: the tramos of the stage in focus, in a sheet (Portal's `MapTramoSelect`). */
-function TramoSelect(props: PickerProps) {
+/** «Todos los tramos ▾»: the tramos of the stage in focus, in a sheet (Portal's `MapTramoSelect`); nothing with fewer than two. */
+export function MapTramoSelect(props: PickerProps) {
   const colors = useColores();
   const [open, setOpen] = useState(false);
   const choices = tramoChoicesOf(props.map, props.filter);
@@ -23,7 +23,7 @@ function TramoSelect(props: PickerProps) {
   const picked = choices.find((choice) => choice.selected && choice.id);
   return (
     <>
-      <Pressable testID="mapa-tramo" accessibilityRole="button" accessibilityLabel={`Tramo: ${picked?.label ?? ALL_TRAMOS}`} onPress={() => setOpen(true)} className={`${PILL} max-w-[180px] ${picked ? 'border-primary/50 bg-surface' : 'border-outline/15 bg-surface'}`} style={MAP_SHADOW}>
+      <Pressable testID="mapa-tramo" accessibilityRole="button" accessibilityLabel={`Tramo: ${picked?.label ?? ALL_TRAMOS}`} onPress={() => { Keyboard.dismiss(); setOpen(true); }} className={`${PILL} ml-3 max-w-[180px] ${picked ? 'border-primary/50 bg-surface' : 'border-outline/15 bg-surface'}`} style={MAP_SHADOW}>
         <Text numberOfLines={1} className={`shrink text-[14px] font-semibold ${picked ? 'text-primary' : 'text-on-surface'}`}>{picked?.label ?? ALL_TRAMOS}</Text>
         <ChevronDown size={16} color={colors['on-surface-variant']} />
       </Pressable>
@@ -36,8 +36,8 @@ function TramoSelect(props: PickerProps) {
 }
 
 /**
- * The stage chips and the tramo select over the map (José 30/12, as Portal's client link): «Todas» and each
- * stage, the picked one in the brand colour; the strip slides sideways. Nothing with a single stage and tramo.
+ * The stage chips over the map (José 30/12, as Portal's client link): «Todas» and each stage, the picked one in the
+ * brand colour, in a row of their own that slides sideways. The tramo select opens the next row (`MapTramoSelect`).
  */
 export function MapStagePickers(props: PickerProps) {
   const chips = stageChipsOf(props.map, props.filter);
@@ -50,7 +50,6 @@ export function MapStagePickers(props: PickerProps) {
           </Pressable>
         ))}
       </View>
-      <TramoSelect {...props} />
     </ScrollView>
   );
 }

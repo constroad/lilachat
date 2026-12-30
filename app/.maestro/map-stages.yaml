@@ -102,6 +102,18 @@ appId: ${APP_ID}
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 8000
+# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
+# with the orientation, the inspector's «Dismiss» does not).
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn: "Open debugger to view warnings."
+      - repeat:
+          while:
+            visible: "Dismiss"
+          commands:
+            - tapOn: "Dismiss"
 - assertVisible:
     id: "capas-etapa-et-qa-1"
 - assertVisible:
@@ -117,15 +129,36 @@ appId: ${APP_ID}
     timeout: 10000
 - tapOn:
     id: "mapa-tramo"
+# On the tablet the chat's keyboard can come back over the sheet (emulator 30/12).
+- runFlow:
+    when:
+      visible:
+        id: "com.google.android.inputmethod.latin:id/key_pos_shift"
+    commands:
+      - hideKeyboard
 - extendedWaitUntil:
     visible:
       id: "mapa-tramo-st-qa-tramo-2"
     timeout: 10000
+# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
+# with the orientation, the inspector's «Dismiss» does not).
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn: "Open debugger to view warnings."
+      - repeat:
+          while:
+            visible: "Dismiss"
+          commands:
+            - tapOn: "Dismiss"
 - takeScreenshot: etapas-tramos
 - tapOn:
     id: "mapa-tramo-st-qa-tramo-2"
 - extendedWaitUntil:
-    visible: "Tramo 2"
+    visible:
+      id: "mapa-tramo"
+      text: ".*Tramo 2.*"
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 5000
@@ -138,6 +171,18 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "mapa-tramo"
 - takeScreenshot: etapas-vacia
+# The debug build's warning bar sits over the sheet's last rows: opened and each warning dismissed (its X moves
+# with the orientation, the inspector's «Dismiss» does not).
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn: "Open debugger to view warnings."
+      - repeat:
+          while:
+            visible: "Dismiss"
+          commands:
+            - tapOn: "Dismiss"
 - tapOn:
     id: "capas-etapa-todas"
 - tapOn:

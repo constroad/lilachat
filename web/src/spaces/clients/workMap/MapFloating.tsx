@@ -25,7 +25,7 @@ const PillDots = (props: { dots?: readonly string[] }) => (props.dots?.length ? 
  * switched on; a segment of the group on a computer, a floating pill on a phone. Closed until pressed.
  */
 export function LayersButton(props: { open: boolean; onToggle: () => void; round: boolean; dots?: readonly string[] }) {
-  if (props.round) return <button type="button" data-testid="mapa-capas-abrir" aria-label="Capas" aria-pressed={props.open} onClick={props.onToggle} className={`${CAPAS_PILL} ${props.open ? 'border-primary bg-primary/10' : 'border-primary/40 bg-surface'}`}><Layers size={16} /> Capas<PillDots dots={props.dots} /></button>;
+  if (props.round) return <button type="button" data-testid="mapa-capas-abrir" aria-label="Capas" aria-pressed={props.open} onClick={props.onToggle} className={`${CAPAS_PILL} ${props.open ? 'border-primary bg-surface ring-1 ring-primary' : 'border-primary/40 bg-surface'}`}><Layers size={16} /> Capas<PillDots dots={props.dots} /></button>;
   return <button type="button" data-testid="mapa-capas-abrir" aria-pressed={props.open} onClick={props.onToggle} className={`${CAPAS_SEGMENT} rounded-l-xl ${props.open ? 'bg-primary/10' : ''}`}><Layers size={16} /> Capas<PillDots dots={props.dots} /></button>;
 }
 

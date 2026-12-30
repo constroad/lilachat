@@ -51,12 +51,23 @@ El mapa como el del enlace del cliente de Portal (José: «filtros por etapas, t
 - **Al salir de la cuenta** (`forgetAllSpaces` en el APK, `olvidarAqui` en la web) se olvidan el mapa y el enlace
   guardados en memoria (`forgetWorkMaps`).
 
+- **APK, la barra en pantallas angostas (E2E 30/12 en el emulador):** los chips de etapa van en una fila propia de
+  todo el ancho; la segunda fila es el selector de tramo, la tira de trabajos, «Capas» y «Más». Junto a «Capas» los chips
+  quedaban en ~200 dp en la tablet apaisada y el selector se salía de la vista. Abrir el selector de tramo cierra el
+  teclado (en la tablet volvía el del chat sobre la hoja). La pastilla «Capas» abierta es opaca (borde de la marca).
+- **APK, panel al costado solo si cabe:** el panel de 400 dp va al lado del mapa solo cuando el TABLERO mide al menos
+  760 dp (`sidePanelFits`, `SIDE_PANEL_PX` + `MAP_MIN_BESIDE_PANEL_PX`, medido con `onLayout`); si no, es la hoja sobre el
+  mapa. Antes lo decidía la ventana: una tablet vertical con la lista de chats al lado dejaba 15 dp de mapa.
+- En el arnés local «No se pudo cargar el historial» es esperado: el arnés no responde `historial_de_avances_de_obra`.
+
 ## Pruebas
 
 - Unit (shared): `workMapStages.test.ts`, `workMapLayerCard.test.ts`, `workMapKept.test.ts`, `workStreetLength.test.ts`,
   `serviceShell.test.ts` (`withLiveProgress`).
 - Unit (web): `ServiceShellParts.test.tsx` («Capas» y chips de etapa), `ServiceMapWeb.test.tsx`, `MapPhotoLayers.test.tsx`.
-- E2E: ver el informe de la sesión del 30/12 (web con el arnés y APK en el emulador).
+- E2E web: script de Playwright con el arnés (escritorio, tablet y teléfono, claro y oscuro).
+- E2E APK: `app/.maestro/map-stages.yaml` (arnés `E2E_PLANTA=1 E2E_PLANTA_STAGES=1`, build `com.lilachat.app.e2e`), verde en
+  tablet apaisada, tablet vertical y teléfono (misma AVD con `wm size 1080x2340` y `wm density 440`).
 
 ## Pendiente
 

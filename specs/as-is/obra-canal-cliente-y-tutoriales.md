@@ -348,8 +348,8 @@ Plan» (`channelTabsFor`, `checklistHoldsPending`); quien no tiene Checklist con
   una vez aunque Portal mande el avance del mapa sin id (QA del OTA c327bc0f); desde Portal 1563c1ea va
   primero por `_id`. Cada registro muestra su primera miniatura (`fotosUrl`) en vez del ícono y al tocarla
   abre el visor; tras «Agregar foto» el historial se recarga. «Toda la calle» y el 100 % mandan el
-  `lengthM` exacto (275.94, no 276). El «· N %» de la cabecera
-  es el `progress` del detalle de Portal (`withLiveProgress`).
+  `lengthM` exacto (275.94, no 276). Cabecera «· N %»: detalle
+  de Portal. Barra del mapa: `obra-mapa-etapas-y-capas.md`.
 - **Mapa de la obra: dibujos y observaciones** (19/11). Lee `workMapMarks` y `workObservations`
   del detalle de Portal (`shared/src/workMapMarks.ts`, `workMapObservations.ts`: lista blanca,
   solo fotos https, tope 200). Con dibujos u observaciones y sin calles igual hay mapa.

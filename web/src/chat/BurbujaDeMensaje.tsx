@@ -1,4 +1,4 @@
-import { DocumentInBubbleWeb } from './DocumentInBubbleWeb';
+import { DocumentInBubbleWeb, drawsCadCardWeb } from './DocumentInBubbleWeb';
 import { BotFilesAlbum } from './BotFilesAlbum';
 import { LineaDeLlamada } from './LineaDeLlamada';
 import { memo, useContext, useState, type ReactNode } from 'react';
@@ -97,10 +97,11 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
   // A bot's card goes bare beside the avatar (prototype `.gi` + `botCard()`, José 15/12); deleted or quoting, it keeps a bubble.
   // On a phone a card takes the row up to one button: beside three hidden ones it was 219 px of 384 (José 16/12).
   const place = mensaje.kind === 'location' && mensaje.location && !mensaje.deletedAt;
-  const phoneWide = Boolean((mensaje.card || mensaje.ref || place) && !mensaje.deletedAt);
+  const phoneWide = Boolean((mensaje.card || mensaje.ref || place || drawsCadCardWeb(mensaje, props.chat)) && !mensaje.deletedAt);
   // A shared location too, with the time in its own row (José 17/12); «Reenviado» over it needs the bubble.
   const bareCard = Boolean(mensaje.card || (place && !mensaje.forwarded && !mensaje.sharedBy)) && !mensaje.deletedAt && !threadQuote && !replyQuote;
   const placeTime = place ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} onCard /> : undefined;
+  const cadTime = drawsCadCardWeb(mensaje, props.chat) && !mensaje.body ? footer : undefined; // Design A: in the card's row.
   return (
     // The prototype's `.gi` puts the avatar at the foot of a bare card.
     <HeldRow clientKey={mensaje.clientKey} enabled={!mensaje.estado} className={`group flex ${bareCard ? 'items-end' : 'items-start'} gap-1 ${agrupado ? 'mt-0.5' : 'mt-2'} ${mio ? 'flex-row-reverse' : ''}`}>
@@ -134,9 +135,9 @@ export const BurbujaDeMensaje = memo(function BurbujaDeMensaje(props: Props) {
         >
           {/* Borrado: solo la lápida, sin la cita (como WhatsApp). Over a picture they keep the text's inset. */}
           {author || threadQuote || replyQuote ? <div className={edge ? 'px-3 pb-1.5 pt-2' : undefined}>{author}{threadQuote}{replyQuote}</div> : null}
-          <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : placeTime} />
+          <MessageContent mensaje={mensaje} mio={mio} album={props.album} edge={edge} overlay={timeOver ? <MessageFooter mensaje={mensaje} mio={mio} chat={props.chat} overMedia /> : (placeTime ?? cadTime)} />
           {/* The time and ticks inside the bubble, like WhatsApp (José 25/11: outside it doubled every gap); it floats onto the text's last line when it fits. */}
-          {footer && edge ? <div className="px-3">{footer}</div> : footer}
+          {cadTime ? null : footer && edge ? <div className="px-3">{footer}</div> : footer}
         </div>
         )}
         {mensaje.deletedAt ? null : <BotMarkPillsWeb seq={mensaje.seq} marks={mensaje.botMarks} mine={mio} />}
@@ -431,7 +432,7 @@ function MessageMedia({ mensaje, album, edge = false, overlay }: Omit<ContentPro
     // A video looked like a photo (José, 21/10): the play over its frame; a video lila made no thumbnail for (22/10): a dark frame.
     return <div className={`relative ${beside}`}><PictureInBubble testId={`foto-${mensaje.clientKey}`} media={{ ...media, url }} alt={mensaje.body ?? 'Foto'} uploading={goingUp} progress={mensaje.progreso} onOpen={() => !mensaje.estado && onVerFoto(mensaje)} overlay={overlay} />{goingUp ? <CancelUpload clientKey={mensaje.clientKey} progress={mensaje.progreso} onCancel={onCancelUpload} /> : null}</div>;
   }
-  return <DocumentInBubbleWeb mensaje={mensaje} url={url} />;
+  return <DocumentInBubbleWeb mensaje={mensaje} url={url} time={overlay} />;
 }
 
 /** The link card, a shared contact or location, or the text (a picture's caption keeps its inset). */

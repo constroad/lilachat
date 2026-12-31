@@ -46,6 +46,7 @@ import { NudgeLine, SelectableFunLine, WinkLine } from './nudge';
 import { StickerMessage } from './stickers/StickerMessage';
 import { Avatar } from '../ui/Avatar';
 import { MessageMedia } from './MessageMedia';
+import { CadCardTimeContext, useDrawsCadCard } from './cad/CadInChat';
 import { AlbumGrid } from './AlbumGrid';
 import { DriveChipRow, useHasDriveChip } from './driveSave/DriveChip';
 import { ReportChipRow, useHasReportChip } from './reportPhotoSave/ReportChip';
@@ -169,6 +170,8 @@ function FilaDeMensaje({
   const withWhatsappMark = useHasWhatsappMark(driveItems);
   // José 23/12: the draft report its photo went to, under the Drive's.
   const withReportChip = useHasReportChip(driveItems);
+  // Design A (José 30/12): a plan's card carries the time and ticks in its own row.
+  const cadCard = useDrawsCadCard(isPending(item) || item.deletedAt ? undefined : item.media);
   // Which photo of an album is showing: on the first one, swiping right replies (pending 70).
 
   // Los avisos del grupo no son burbujas de nadie: van centrados, chiquitos y
@@ -277,6 +280,7 @@ function FilaDeMensaje({
     fotoVisible: esFotoVisible(item) && !withDriveChip && !withWhatsappMark && !withReportChip,
   });
   // A photo or video alone draws as the prototype's `.media` (radius 18, no tail); with a name or a quote, a bubble.
+  const cadTime = cadCard && lugarDeLaHora === 'renglon-propio' && !bareCard ? <MetaDeMensaje {...meta} /> : undefined;
   const radios = radiosDeBurbuja({ mia: mine, conAnterior: grouped, conSiguiente: nextGrouped, soloMedia: lugarDeLaHora === 'sobre-la-foto' && !conAutor && !citado });
   const corners = { borderTopLeftRadius: radios.arribaIzq, borderTopRightRadius: radios.arribaDer, borderBottomLeftRadius: radios.abajoIzq, borderBottomRightRadius: radios.abajoDer };
   // The text right under the author's name: no extra air between them (prototype `.who`).
@@ -397,7 +401,7 @@ function FilaDeMensaje({
           }}
         >
           {noteLink ? null : heading}
-          {album ? <AlbumGrid items={album} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} /> : <MessageMedia item={item} mine={mine} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} onGifTap={jwt && !isPending(item) ? (seq) => showGifOptions({ jwt, chatId: item.chatId, seq, url: item.media?.url ?? '', onOpen: () => onVerImagen?.(seq) }) : undefined} author={{ name: mine ? 'Tú' : (nombreAutor ?? ''), photo: fotoAutor }} />}
+          {album ? <AlbumGrid items={album} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} /> : <CadCardTimeContext.Provider value={cadTime}><MessageMedia item={item} mine={mine} selecting={enSeleccion} onSelect={onSeleccionar} onOpen={onVerImagen} onGifTap={jwt && !isPending(item) ? (seq) => showGifOptions({ jwt, chatId: item.chatId, seq, url: item.media?.url ?? '', onOpen: () => onVerImagen?.(seq) }) : undefined} author={{ name: mine ? 'Tú' : (nombreAutor ?? ''), photo: fotoAutor }} /></CadCardTimeContext.Provider>}
 
           {withDriveChip ? <DriveChipRow items={driveItems} mine={mine} /> : null}
           {withReportChip ? <ReportChipRow items={driveItems} mine={mine} /> : null}
@@ -441,7 +445,7 @@ function FilaDeMensaje({
             <View className="absolute bottom-2 right-2 rounded-[10px] bg-black/45 px-[7px] py-0.5">
               <MetaDeMensaje {...meta} sobreFoto />
             </View>
-          ) : lugarDeLaHora === 'renglon-propio' && !bareCard && !sharedLocation ? (
+          ) : lugarDeLaHora === 'renglon-propio' && !bareCard && !sharedLocation && !cadTime ? (
             <View className="flex-row justify-end px-2.5 pb-1.5">
               <MetaDeMensaje {...meta} />
             </View>

@@ -131,6 +131,9 @@ html .EmojiPickerReact.EmojiPickerReact {
 .voice-light-wide { background: radial-gradient(ellipse 60% 100% at 50% 100%, theme(colors.badge / 85%), theme(colors.badge / 38%) 42%, transparent 72%); }
 .voice-light-core { background: radial-gradient(ellipse 45% 100% at 50% 100%, theme(colors.badge / 75%), transparent 70%); }
 @keyframes form-scan { from { transform: translateY(0); } to { transform: translateY(96%); } }
+/* A plan's card while the server draws its preview (design A, José 30/12, `chat/cad/CadFileCardWeb.tsx`). */
+.cad-shimmer { background: linear-gradient(100deg, transparent 30%, theme(colors.on-surface / 6%) 50%, transparent 70%); background-size: 220% 100%; }
+@keyframes cad-shim { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 /* On the way in (José 16/12, prototype v9): two waves, a piece per digit, a shake, the company's logo beside it. */
 @keyframes obrix-wave { from { opacity: var(--obrix-wave-opacity); transform: scale(var(--obrix-wave-from)); } to { opacity: 0; transform: scale(var(--obrix-wave-to)); } }
 @keyframes obrix-hop { 40% { transform: scale(var(--obrix-hop)); } }

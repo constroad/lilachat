@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAD_CARD_TEXT, cadCardMeta, cadThumbOf, cadThumbPath, cadPdfButtonOf, cadThumbStateOf, cadVersionOf, whatsappFileThumbPath } from './cadCard.js';
+import { CAD_CARD_TEXT, cadCardMeta, cadMenuItemsOf, cadMoreTriggersOf, cadPreviewTextOf, cadSheetMetaOf, cadThumbOf, cadThumbPath, cadPdfButtonOf, cadThumbStateOf, cadVersionOf, whatsappFileThumbPath } from './cadCard.js';
 
 /** José 29/12: the CAD file card (prototype `cad-card`): its picture, its line and its actions' words. */
 describe('cadVersionOf', () => {
@@ -25,11 +25,18 @@ describe('cadVersionOf', () => {
 });
 
 describe('cadCardMeta', () => {
-  it('says what the file is, how big and which AutoCAD, leaving out what is not known', () => {
+  it('design A (José 30/12): how big and which AutoCAD, under the name; «Plano CAD» only when nothing else is known', () => {
     // Act / Assert
-    expect(cadCardMeta(15_309_209, 'AutoCAD 2018')).toBe('Plano CAD · 15 MB · AutoCAD 2018');
-    expect(cadCardMeta(undefined, 'AutoCAD 2010')).toBe('Plano CAD · AutoCAD 2010');
-    expect(cadCardMeta(20_154, null)).toBe('Plano CAD · 20 KB');
+    expect(cadCardMeta(15_309_209, 'AutoCAD 2018')).toBe('15 MB · AutoCAD 2018');
+    expect(cadCardMeta(undefined, 'AutoCAD 2010')).toBe('AutoCAD 2010');
+    expect(cadCardMeta(20_154, null)).toBe('20 KB');
+    expect(cadCardMeta(undefined, null)).toBe('Plano CAD');
+  });
+
+  it('the options sheet\'s head says what the file is before its size and AutoCAD', () => {
+    // Act / Assert
+    expect(cadSheetMetaOf(15_309_209, 'AutoCAD 2018')).toBe('Plano CAD · 15 MB · AutoCAD 2018');
+    expect(cadSheetMetaOf(undefined, null)).toBe('Plano CAD');
   });
 });
 
@@ -55,7 +62,7 @@ describe('the card\'s addresses and words', () => {
     expect(cadThumbPath('c1', 4)).toBe('/api/chats/c1/files/4/plan-thumb');
     expect(whatsappFileThumbPath('s1', 'cli', 'm1')).toBe('/api/workspaces/s1/clients/cli/whatsapp/files/m1/plan-thumb');
     expect(CAD_CARD_TEXT.download('dwg')).toBe('Descargar original (.dwg)');
-    expect(CAD_CARD_TEXT.viewOnlyNote).toBe('El PDF solo se ve aquí: no se envía al grupo.');
+    expect(CAD_CARD_TEXT.more).toBe('Más opciones');
   });
 });
 
@@ -72,9 +79,46 @@ describe('cadThumbStateOf', () => {
 });
 
 describe('cadPdfButtonOf', () => {
-  it('posts the PDF in a chat; only shows it, saying so, where it would reach the client\'s group', () => {
+  it('posts the PDF in a chat, «Convirtiendo…» while it works; where it would reach the client\'s group it is only seen', () => {
     // Act / Assert
-    expect(cadPdfButtonOf(false, true)).toEqual({ label: 'Convertir a PDF', busy: true });
-    expect(cadPdfButtonOf(true, true)).toEqual({ label: 'Ver como PDF', busy: false, note: 'El PDF solo se ve aquí: no se envía al grupo.' });
+    expect(cadPdfButtonOf(false, false)).toEqual({ label: 'Convertir a PDF', busy: false });
+    expect(cadPdfButtonOf(false, true)).toEqual({ label: 'Convirtiendo…', busy: true });
+    expect(cadPdfButtonOf(true, true)).toEqual({ label: 'Ver como PDF', busy: false });
+  });
+});
+
+describe('cadPreviewTextOf', () => {
+  it('says the preview is on its way or that there is none; a ready picture needs no words', () => {
+    // Act / Assert
+    expect(cadPreviewTextOf('loading')).toBe('Preparando vista previa…');
+    expect(cadPreviewTextOf('none')).toBe('Vista previa no disponible');
+    expect(cadPreviewTextOf('ready')).toBeNull();
+  });
+});
+
+describe('cadMenuItemsOf', () => {
+  it('in a chat: the original, another app and «Reenviar», in that order', () => {
+    // Act / Assert
+    expect(cadMenuItemsOf({ openWith: true, forward: true })).toEqual(['descargar', 'otra-app', 'reenviar']);
+  });
+
+  it('the WhatsApp tab cannot forward, and the web has no other app to open it with: those rows are not offered', () => {
+    // Act / Assert
+    expect(cadMenuItemsOf({ openWith: true, forward: false })).toEqual(['descargar', 'otra-app']);
+    expect(cadMenuItemsOf({ openWith: false, forward: true })).toEqual(['descargar', 'reenviar']);
+    expect(cadMenuItemsOf({ openWith: false, forward: false })).toEqual(['descargar']);
+  });
+});
+
+describe('cadMoreTriggersOf', () => {
+  it('on the web the chevron shows on hover or focus where there is a mouse, and a right click opens the menu', () => {
+    // Act / Assert
+    expect(cadMoreTriggersOf({ platform: 'web', selectable: true })).toEqual({ revealOnHover: true, contextMenu: true, longPress: false });
+  });
+
+  it('on the APK the chevron is always there; a long press opens the menu only where it does not select the message', () => {
+    // Act / Assert
+    expect(cadMoreTriggersOf({ platform: 'apk', selectable: false })).toEqual({ revealOnHover: false, contextMenu: false, longPress: true });
+    expect(cadMoreTriggersOf({ platform: 'apk', selectable: true })).toEqual({ revealOnHover: false, contextMenu: false, longPress: false });
   });
 });

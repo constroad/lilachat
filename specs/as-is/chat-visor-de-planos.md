@@ -111,22 +111,39 @@ En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a
   `data:image/webp` (el APK y la web no necesitan cabeceras en la imagen). La vista previa no gasta las conversiones
   por minuto de la persona (cada tarjeta en pantalla la pide), pero pasa por la misma cola. En la web se pide al
   entrar la tarjeta en pantalla.
-- **Estados:** preparando («Preparando vista previa…», hasta 24 reintentos del 202); lista (la imagen del tema, la
-  insignia «DWG/DXF» y «Ver plano» al pasar el mouse; en pantallas táctiles siempre); sin vista previa (plano que no se
-  pudo dibujar o error): un recuadro con ícono de plano y «Plano CAD · toca para verlo». Nunca una imagen rota.
-- **Línea:** nombre y «Plano CAD · 15 MB · AutoCAD 2018» (`cadCardMeta`; el tamaño con el `formatBytes` del resto
-  del chat). En la pestaña «WhatsApp» el tamaño viaja ahora en `WhatsappGroupMedia.sizeBytes`.
-- **Acciones:** «Ver plano» (abre el visor); «Convertir a PDF» en un chat (publica el PDF como respuesta), «Ver como
-  PDF» en el canal del grupo y en la pestaña, con la nota «El PDF solo se ve aquí: no se envía al grupo.»
-  (`cadPdfButtonOf`); «⋯» con «Descargar original (.dwg)», «Abrir con otra app» (APK) y «Reenviar» (chat). En la
-  pestaña no hay «Compartir en el chat del canal»: esa acción no existe todavía. Menos de 480 px: «Ver plano» ocupa la
-  fila. Ancho máximo 360.
-- **Tinta de la burbuja (One UI, 30/12):** la tarjeta toma la tinta de la burbuja donde está, como la tarjeta de archivo.
-  En la mía (grafito en claro, blanca en oscuro) «Convertir a PDF», «⋯» y el recuadro «DWG» van con
-  `on-burbuja-propia` al 15 %; el violeta no se leía sobre grafito ni sobre blanco. En la ajena y en la pestaña
-  «WhatsApp» los botones van con `on-burbuja-ajena` al 8 % y el recuadro con el acento. «Ver plano» sigue relleno con
-  `primary`. APK: `cad/cadCardInks.ts` (con test); web: `INKS` en `CadFileCardWeb.tsx` y `mine` desde
-  `DocumentInBubbleWeb`. Antes la web pintaba esos botones con `surface-variant` en cualquier burbuja.
+- **Diseño A (30/12, José eligió «A · como WhatsApp» entre tres; prototipo `cad-card-v2`).** Arriba la vista previa,
+  después la fila del archivo y abajo dos acciones de texto. Lo que dice cada estado vive en `shared/src/cadCard.ts`
+  (`cadPreviewTextOf`, `cadPdfButtonOf`, `cadMenuItemsOf`, `cadMoreTriggersOf`, `cadCardMeta`, `cadSheetMetaOf`; con
+  test).
+- **Vista previa:** radio 16, 16:10, el plano sobre su «papel» y una línea de 1 px por dentro (`outline` al 15 %).
+  Tocarla abre el visor. Estados: preparando (brillo que pasa y «Preparando vista previa…», hasta 24 reintentos del
+  202; quieto con movimiento reducido), lista (la imagen del tema) y sin vista previa (ícono de archivo y «Vista
+  previa no disponible»). Nunca una imagen rota. Ya no lleva la insignia «DWG» ni la píldora «Ver plano» encima.
+- **Fila del archivo** (mín. 56): el ícono de documento con la esquina doblada y «DWG/DXF» dentro (34×40), el nombre
+  en una línea (14, seminegrita, con «…»), debajo «20 KB · AutoCAD 2000» y la hora con los checks si es mío. La hora
+  de la burbuja pasa a esa fila: APK `MessageRow` la da por `CadCardTimeContext` (`cad/CadInChat.tsx`) y no dibuja su
+  renglón; web `BurbujaDeMensaje` la pasa como `overlay` y no la pone al pie. Con texto, la hora sigue en el texto.
+  En la pestaña «WhatsApp» la fecha del grupo también va en la fila. Al final, el chevron «Más opciones» (36×44); en
+  la web con mouse solo se ve al pasar o con foco.
+- **Acciones:** «Ver plano» (ojo, acento) y el PDF, mitad y mitad, con una línea fina arriba y otra entre las dos,
+  hasta los bordes de la burbuja. PDF: «Convertir a PDF» en un chat (publica el PDF como respuesta; «Convirtiendo…»
+  con el giro mientras trabaja, sin segundo toque) y «Ver como PDF» en el canal del grupo de WhatsApp y en la
+  pestaña. La nota «El PDF solo se ve aquí…» se quitó: el diseño A no la tiene.
+- **Más opciones:** el chevron; en el APK también una pulsación larga donde no selecciona el mensaje (pestaña
+  «WhatsApp»; en un chat la pulsación larga sigue seleccionando, para responder, borrar o destacar); en la web también
+  el clic derecho (el menú sale junto al chevron). APK: hoja con el archivo arriba («Plano CAD · tamaño · AutoCAD»).
+  Filas: «Descargar original (.dwg)», «Abrir con otra app» (solo APK: la web no tiene con qué abrirlo) y «Reenviar»
+  (chat; nunca en la pestaña). «Ver PDF» cuando el PDF ya está hecho no existe: la app no sabe si un plano ya tiene
+  su PDF publicado.
+- **En el teléfono:** en la web la burbuja del plano toma la fila (`phoneWide`, como una tarjeta), para que «Convertir
+  a PDF» entre entero. En la pestaña «WhatsApp» del APK la tarjeta usa el 72 % del ancho (`TAB_SHARE_OF_SCREEN`):
+  con el 80 % se salía de la burbuja (84 % con 12 de margen).
+- **Tinta de la burbuja:** en la mía (grafito en claro, blanca en oscuro) todo va con `on-burbuja-propia`: «Ver plano»
+  también, y las líneas al 15 %; el violeta no se lee sobre grafito ni sobre blanco. En la ajena y en la pestaña
+  «Ver plano» va con el acento (`primary`), las líneas con `outline` al 20 % y el ícono con `on-burbuja-ajena`. APK:
+  `cad/cadCardInks.ts` (con test); web: `INKS` en `CadFileCardWeb.tsx`. Sin hex.
+- Ids para E2E: `plano-tarjeta-<id>`, `-abrir-`, `-ver-`, `-pdf-`, `-mas-`, `-fila-` (web), `-acciones-` (web),
+  `-extension-`, `-meta-`, la hoja `plano-tarjeta-opciones` y sus filas `plano-tarjeta-descargar|otra-app|reenviar`.
 
 ## 3. Diferencias APK vs web
 
@@ -136,6 +153,9 @@ En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a
 ## 4. Historia reciente
 
 - 29/12/2026: primera versión (este archivo).
+- 30/12/2026: tarjeta del plano con el diseño A (APK y web). E2E: web 1280 y 390 (táctil), claro y oscuro, mía,
+  ajena y pestaña, con preparando y sin vista previa; APK `client-whatsapp-cad.yaml` (amplía el menú «Más
+  opciones» del chat y de la pestaña) verde en tablet apaisada (oscuro), vertical (claro) y teléfono 1080×2340.
 
 ## 5. Pendientes y deuda conocida
 
@@ -150,7 +170,8 @@ En el canal de un grupo de WhatsApp y en la pestaña «WhatsApp», «Convertir a
 - **Shared:** `plan/planDetail`, `plan/planEngines`, `plan/planModel`, `plan/planLoad`, `cadCard` (versión, línea,
   respuesta del server, botón del PDF).
 - **Web:** `plan/PlanViewer.test.tsx` (estados, barra, capas, tocar una línea), `plan/planPageFresh.test.ts`,
-  `chat/cad/CadFileCardWeb.test.tsx` (vista, recuadro sin vista, «Ver como PDF» y su nota).
+  `chat/cad/CadFileCardWeb.test.tsx` (vista, sin vista, «Convirtiendo…», hora en la fila, clic derecho, tintas).
+- **APK unitario:** `chat/cad/cadCardInks.test.ts`.
 - **APK:** `chat/plan/planSource.test.ts`.
 - **E2E web (29/12, Playwright sin ventana contra el arnés):** escritorio 1280×800 y celular 390×844. Plano del
   chat: panel de capas, tocar un círculo, medir (distancia y ΔX/ΔY), una capa apagada («Capas · 3 de 4»), fondo

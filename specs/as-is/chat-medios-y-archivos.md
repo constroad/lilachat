@@ -177,8 +177,8 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   incluidos). El visor lo marca `plan` (`ChatPdf.plan`) y, si no se pudo dibujar, dice «No se pudo convertir este
   plano. Descárgalo para verlo.» (`OFFICE_PDF_TEXT.cadUnconvertible`).
   Desde el 29/12 tocar el plano abre el visor de planos (`chat-visor-de-planos.md`); el chip sigue con el PDF.
-  Desde el 30/12 la tarjeta del plano toma la tinta de la burbuja (One UI): en la mía, «Convertir a PDF», «⋯» y el
-  recuadro «DWG» van con la tinta de mi burbuja, no con el violeta ni el gris de superficie
+  Desde el 30/12 la tarjeta del plano es el diseño A («como WhatsApp»): vista previa, fila del archivo con la hora y
+  el chevron «Más opciones», y «Ver plano» | PDF con líneas finas, con la tinta de la burbuja
   (`chat-visor-de-planos.md` › «La tarjeta del plano en el chat»).
 - **Lo que publica una app (29/12).** Un documento de una app (Dali, Lila, Portal) llega como subida (`POST
   /api/bots/files` y luego `files: [{ file_id }]`): cada archivo es su propio mensaje con `media`, igual que el de una

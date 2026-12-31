@@ -1,8 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Download, ExternalLink, MapPin } from 'lucide-react-native';
-import { CAD_CARD_TEXT, isCadDocument, isWhatsappConvertible, officeExtensionOf, whatsappGroupPicture, WHATSAPP_SOMEONE, type WhatsappGroupMessage, type WhatsappMediaSource } from '@lilachat/shared';
-import { CadFileCard, type CadCardAction } from '../../../chat/cad/CadFileCard';
+import { CAD_CARD_TEXT, cadMenuItemsOf, cadPdfButtonOf, isCadDocument, isWhatsappConvertible, officeExtensionOf, whatsappGroupPicture, WHATSAPP_SOMEONE, type WhatsappGroupMessage, type WhatsappMediaSource } from '@lilachat/shared';
+import { CadFileCard, TAB_SHARE_OF_SCREEN, type CadCardAction } from '../../../chat/cad/CadFileCard';
 import { nombreLimpio } from '../../../chat/archivoDescargado';
 import { downloadToPhone } from '../../../chat/fileActions';
 import { abrirConOtraApp } from '../../../chat/guardarYCompartir';
@@ -32,13 +32,19 @@ function GroupCad({ message, cad, onOpen, onOpenPdf }: { message: WhatsappGroupM
   const extension = officeExtensionOf(media) ?? 'dwg';
   const name = media.fileName ? nombreLimpio(media.fileName) : `Plano.${extension}`;
   const file = { url: media.url ?? '', cuando: new Date(message.at), mime: media.mime, seq: -1, nombre: name };
-  const actions: CadCardAction[] = [
-    { id: 'descargar', label: CAD_CARD_TEXT.download(extension), icon: <Download size={20} color={colors['on-surface']} />, onPress: () => void downloadToPhone(file, cad.notice) },
-    { id: 'otra-app', label: CAD_CARD_TEXT.openWith, icon: <ExternalLink size={20} color={colors['on-surface']} />, onPress: () => void abrirConOtraApp(file).then((opened) => !opened.ok && cad.notice(opened.motivo)) },
-  ];
-  const pdf = { label: CAD_CARD_TEXT.viewPdf, busy: false, note: CAD_CARD_TEXT.viewOnlyNote, onPress: () => onOpenPdf(message.id) };
-  return <CadFileCard testId={message.id} name={name} extension={extension} sizeBytes={media.sizeBytes} thumbUrl={cad.thumbUrlOf(message.id)} jwt={cad.jwt} pdf={pdf} actions={actions} onView={() => onOpen(message.id)} />;
+  const rows: Record<string, CadCardAction> = {
+    descargar: { id: 'descargar', label: CAD_CARD_TEXT.download(extension), icon: <Download size={20} color={colors['on-surface-variant']} />, onPress: () => void downloadToPhone(file, cad.notice) },
+    'otra-app': { id: 'otra-app', label: CAD_CARD_TEXT.openWith, icon: <ExternalLink size={20} color={colors['on-surface-variant']} />, onPress: () => void abrirConOtraApp(file).then((opened) => !opened.ok && cad.notice(opened.motivo)) },
+  };
+  // The tab cannot forward (design A's `MORE_WA`): what goes from here reaches no chat.
+  const actions = cadMenuItemsOf({ openWith: true, forward: false }).flatMap((id) => rows[id] ?? []);
+  const pdf = { ...cadPdfButtonOf(true, false), onPress: () => onOpenPdf(message.id) };
+  const time = <Text className="text-[11px] text-on-surface-variant">{whatsappTimeOf(message.at)}</Text>;
+  return <CadFileCard testId={message.id} name={name} extension={extension} sizeBytes={media.sizeBytes} thumbUrl={cad.thumbUrlOf(message.id)} jwt={cad.jwt} pdf={pdf} actions={actions} onView={() => onOpen(message.id)} time={message.text ? undefined : time} shareOfScreen={TAB_SHARE_OF_SCREEN} />;
 }
+
+/** Whether the group's message draws as a plan's card, which carries its own time (design A). */
+const drawsCadCard = (message: WhatsappGroupMessage, cad: GroupCadCard | undefined): boolean => Boolean(cad && message.media?.url && isCadDocument(message.media));
 
 type GroupOpeners = { onOpen: (id: string) => void; onOpenPdf?: (id: string) => void };
 
@@ -48,7 +54,7 @@ export type TabPictureOpeners = { lookup: ReadonlyMap<number, WhatsappMediaSourc
 /** The message's photo, video or file: a plan's card, or its thumbnail with «Convertir a PDF» under an office file. */
 function GroupFile({ message, cad, onOpen, onOpenPdf, pictures }: GroupOpeners & { message: WhatsappGroupMessage; cad?: GroupCadCard; pictures?: TabPictureOpeners }) {
   const showPdf = onOpenPdf ?? onOpen;
-  if (cad && message.media?.url && isCadDocument(message.media)) return <GroupCad message={message} cad={cad} onOpen={onOpen} onOpenPdf={showPdf} />;
+  if (cad && drawsCadCard(message, cad)) return <GroupCad message={message} cad={cad} onOpen={onOpen} onOpenPdf={showPdf} />;
   // A photo or video: whole, as the chat draws it, opening the viewer across the tab's pictures (José 29/12).
   const picture = pictures ? whatsappGroupPicture(message) : null;
   if (picture && pictures) return <WhatsappTabPictures pictures={[picture]} seqOf={pictures.seqOf} onOpen={pictures.onOpen} />;
@@ -82,7 +88,7 @@ export function GroupMessage(props: GroupOpeners & { message: WhatsappGroupMessa
       ) : null}
       {message.kind === 'audio' ? <Text className="text-[14px] text-on-surface-variant">Nota de voz</Text> : null}
       {message.text ? <Text selectable className="text-on-surface" style={{ fontSize: font.size, lineHeight: font.line }}>{message.text}</Text> : null}
-      <Text className="self-end text-[11.5px] text-on-surface-variant">{whatsappTimeOf(message.at)}</Text>
+      {drawsCadCard(message, props.cad) && !message.text ? null : <Text className="self-end text-[11.5px] text-on-surface-variant">{whatsappTimeOf(message.at)}</Text>}
     </Animated.View>
   );
 }

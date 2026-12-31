@@ -25,7 +25,8 @@ appId: ${APP_ID}
     visible:
       id: "plano-tarjeta-pdf-1"
     timeout: 30000
-- assertVisible: "El PDF solo se ve aquí: no se envía al grupo."
+# Design A (José 30/12): no note under the card; «Ver como PDF» already says it is only seen.
+- assertVisible: "Ver como PDF"
 - takeScreenshot: wgc1-plano-del-grupo
 
 # The chip opens the plan as a PDF in the viewer; nothing is posted in the channel.

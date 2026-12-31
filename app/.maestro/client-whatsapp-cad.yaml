@@ -25,10 +25,29 @@ appId: ${APP_ID}
     visible:
       id: "plano-tarjeta-vista"
     timeout: 90000
-# One UI (30/12): the file's tile wears my bubble's ink (`cadCardInks.ts`).
+# Design A (José 30/12): the file's row with its glyph, «Ver plano» and the PDF split by hairlines.
 - assertVisible:
     id: "plano-tarjeta-extension-.*"
+- assertVisible:
+    id: "plano-tarjeta-ver-.*"
+- assertVisible: "Convertir a PDF"
 - takeScreenshot: cad1-dwg-con-convertir
+# «Más opciones» (the chevron) in a chat: the original, another app and «Reenviar».
+- tapOn:
+    id: "plano-tarjeta-mas-.*"
+- extendedWaitUntil:
+    visible:
+      id: "plano-tarjeta-opciones"
+    timeout: 10000
+- assertVisible: "Descargar original (.dwg)"
+- assertVisible: "Abrir con otra app"
+- assertVisible: "Reenviar"
+- takeScreenshot: cad1b-mas-opciones-del-chat
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "plano-tarjeta-opciones"
+    timeout: 10000
 - tapOn:
     id: "plano-tarjeta-pdf-.*"
 - extendedWaitUntil:
@@ -57,10 +76,25 @@ appId: ${APP_ID}
       id: "plano-tarjeta-vista"
     timeout: 90000
 - assertVisible: "Ver como PDF"
-- assertVisible: "El PDF solo se ve aquí: no se envía al grupo."
 - assertVisible:
     id: "plano-tarjeta-extension-.*"
 - takeScreenshot: cad3-dxf-del-grupo-con-convertir
+# The tab's «Más opciones» (a long press, nothing to select here): no «Reenviar».
+- longPressOn:
+    id: "plano-tarjeta-abrir-.*"
+- extendedWaitUntil:
+    visible:
+      id: "plano-tarjeta-opciones"
+    timeout: 10000
+- assertVisible: "Descargar original (.dxf)"
+- assertVisible: "Abrir con otra app"
+- assertNotVisible: "Reenviar"
+- takeScreenshot: cad3b-mas-opciones-de-la-pestana
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "plano-tarjeta-opciones"
+    timeout: 10000
 - tapOn:
     id: "plano-tarjeta-pdf-.*"
 - extendedWaitUntil:

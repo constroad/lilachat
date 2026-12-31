@@ -308,7 +308,8 @@ describe('ClientWhatsappTab', () => {
     await userEvent.click(screen.getByTestId('plano-tarjeta-pdf-65b2'));
     // Assert
     expect(screen.getByTestId('plano-tarjeta-pdf-65b2')).toHaveTextContent('Ver como PDF');
-    expect(screen.getByText('El PDF solo se ve aquí: no se envía al grupo.')).toBeInTheDocument();
+    // Design A (José 30/12): no note under the card; «Ver como PDF» already says it is only seen.
+    expect(screen.queryByText('El PDF solo se ve aquí: no se envía al grupo.')).toBeNull();
     expect(screen.queryByTestId('whatsapp-pdf-65b2')).toBeNull();
     expect(screen.queryByTestId('whatsapp-pdf-65b3')).toBeNull();
     expect(screen.getByTestId('visor-archivo-subtitulo')).toHaveTextContent('Preparando el documento…');

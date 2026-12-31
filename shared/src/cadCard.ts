@@ -5,6 +5,8 @@ import { formatBytes } from './media.js';
  * The CAD file card in a chat and in the WhatsApp tab (José 29/12, prototype `cad-card`: «se ve feo… con imagen
  * rota»): a picture of the real plan made by the server, the file's line with the AutoCAD that wrote it, and «Ver
  * plano», «Convertir a PDF» (or «Ver como PDF» where nothing may be posted) and «⋯». PURE.
+ * Design A (José 30/12, prototype `cad-card-v2`, «como WhatsApp»): the preview on top, the file's row with the
+ * chevron «Más opciones», and two text actions split by hairlines. What each state says lives here.
  */
 export type CadThumb = { version: string | null; dark: string | null; light: string | null };
 export type CadThumbState = { state: 'loading' } | { state: 'ready'; thumb: CadThumb } | { state: 'none'; version: string | null };
@@ -14,9 +16,9 @@ export const CAD_CARD_TEXT = {
   convert: 'Convertir a PDF',
   viewPdf: 'Ver como PDF',
   converting: 'Convirtiendo…',
-  viewOnlyNote: 'El PDF solo se ve aquí: no se envía al grupo.',
   preparing: 'Preparando vista previa…',
-  none: 'Plano CAD · toca para verlo',
+  none: 'Vista previa no disponible',
+  kind: 'Plano CAD',
   more: 'Más opciones',
   openWith: 'Abrir con otra app',
   forward: 'Reenviar',
@@ -44,9 +46,15 @@ export function cadVersionOf(head: string): string | null {
   return code ? RELEASES[code] ?? null : null;
 }
 
-/** «Plano CAD · 14.6 MB · AutoCAD 2018», without what is not known. */
+/** «14.6 MB · AutoCAD 2018» under the card's name, without what is not known; «Plano CAD» when nothing is. */
 export function cadCardMeta(sizeBytes: number | undefined, version: string | null): string {
-  return ['Plano CAD', sizeBytes !== undefined ? formatBytes(sizeBytes) : null, version].filter(Boolean).join(' · ');
+  return [sizeBytes !== undefined ? formatBytes(sizeBytes) : null, version].filter(Boolean).join(' · ') || CAD_CARD_TEXT.kind;
+}
+
+/** «Plano CAD · 14.6 MB · AutoCAD 2018»: the head of the options sheet, which names the kind of file first. */
+export function cadSheetMetaOf(sizeBytes: number | undefined, version: string | null): string {
+  const known = cadCardMeta(sizeBytes, version);
+  return known === CAD_CARD_TEXT.kind ? known : `${CAD_CARD_TEXT.kind} · ${known}`;
 }
 
 const PICTURE = /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/;
@@ -71,9 +79,41 @@ export function cadThumbStateOf(answer: { readiness: PdfReadiness; body: unknown
 }
 
 /**
- * The card's PDF button: «Convertir a PDF» posts it as a reply; where nothing may be posted (a WhatsApp group's channel,
- * the WhatsApp tab) it is «Ver como PDF», with the note that it stays here.
+ * The card's PDF action: «Convertir a PDF» posts it as a reply («Convirtiendo…» meanwhile); where nothing may be
+ * posted (a WhatsApp group's channel, the WhatsApp tab) it is «Ver como PDF», which only shows it.
  */
-export function cadPdfButtonOf(viewOnly: boolean, busy: boolean): { label: string; busy: boolean; note?: string } {
-  return viewOnly ? { label: CAD_CARD_TEXT.viewPdf, busy: false, note: CAD_CARD_TEXT.viewOnlyNote } : { label: CAD_CARD_TEXT.convert, busy };
+export function cadPdfButtonOf(viewOnly: boolean, busy: boolean): { label: string; busy: boolean } {
+  if (viewOnly) return { label: CAD_CARD_TEXT.viewPdf, busy: false };
+  return { label: busy ? CAD_CARD_TEXT.converting : CAD_CARD_TEXT.convert, busy };
+}
+
+/** The words over the preview: on its way, or none to show; a ready picture carries none. */
+export function cadPreviewTextOf(state: CadThumbState['state']): string | null {
+  if (state === 'loading') return CAD_CARD_TEXT.preparing;
+  return state === 'none' ? CAD_CARD_TEXT.none : null;
+}
+
+export type CadMenuItemId = 'descargar' | 'otra-app' | 'reenviar';
+
+/**
+ * «Más opciones»: only what the app can do where the card is. «Abrir con otra app» needs the phone (the APK);
+ * «Reenviar», a chat that may forward it (never the WhatsApp tab, nor a secret chat).
+ */
+export function cadMenuItemsOf(can: { openWith: boolean; forward: boolean }): CadMenuItemId[] {
+  const items: CadMenuItemId[] = ['descargar'];
+  if (can.openWith) items.push('otra-app');
+  if (can.forward) items.push('reenviar');
+  return items;
+}
+
+export type CadMoreTriggers = { revealOnHover: boolean; contextMenu: boolean; longPress: boolean };
+
+/**
+ * What opens «Más opciones» besides its chevron. The web: a right click, and the chevron only on hover or focus where
+ * there is a mouse. The APK: a long press, but only where it does not already select the message (in a chat it does:
+ * replying, deleting or starring a plan go through the selection).
+ */
+export function cadMoreTriggersOf(at: { platform: 'web' | 'apk'; selectable: boolean }): CadMoreTriggers {
+  const web = at.platform === 'web';
+  return { revealOnHover: web, contextMenu: web, longPress: !web && !at.selectable };
 }

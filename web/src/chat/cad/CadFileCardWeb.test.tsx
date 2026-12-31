@@ -2,14 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CadFileCardWeb, type CadCardPdf } from './CadFileCardWeb';
 
-/** José 29/12 («se ve feo… con imagen rota»): the CAD card, prototype `cad-card`. Never a broken image. */
+/** José 29/12 («se ve feo… con imagen rota»): the CAD card, design A (30/12, prototype `cad-card-v2`). Never a broken image. */
 const PICTURE = 'data:image/webp;base64,AAAA';
 const reply = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Retry-After': '0' } }));
 
-function show(pdf: CadCardPdf | null, onView = vi.fn(), mine = false) {
-  render(<CadFileCardWeb testId="k1" name="Planta y perfil · Tramo 2.dwg" extension="dwg" sizeBytes={15_309_209} thumbPath="/api/chats/c1/files/4/plan-thumb" jwt="jwt" pdf={pdf} actions={[{ id: 'descargar', label: 'Descargar original (.dwg)', icon: null, onSelect: vi.fn() }]} onView={onView} mine={mine} />);
+function show(pdf: CadCardPdf | null, onView = vi.fn(), mine = false, onDownload = vi.fn()) {
+  render(<CadFileCardWeb testId="k1" name="Planta y perfil · Tramo 2.dwg" extension="dwg" sizeBytes={15_309_209} thumbPath="/api/chats/c1/files/4/plan-thumb" jwt="jwt" pdf={pdf} actions={[{ id: 'descargar', label: 'Descargar original (.dwg)', icon: null, onSelect: onDownload }]} onView={onView} mine={mine} time={<time data-testid="hora-k1">10:39 p. m.</time>} />);
   return onView;
 }
+const pending = () => vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,7 +26,7 @@ describe('CadFileCardWeb', () => {
     fireEvent.click(screen.getByTestId('plano-tarjeta-abrir-k1'));
     // Assert
     expect(picture).toHaveAttribute('src', PICTURE);
-    expect(screen.getByTestId('plano-tarjeta-meta-k1')).toHaveTextContent('Plano CAD · 15 MB · AutoCAD 2018');
+    expect(screen.getByTestId('plano-tarjeta-meta-k1')).toHaveTextContent('15 MB · AutoCAD 2018');
     expect(onView).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenCalledWith('/api/chats/c1/files/4/plan-thumb', { headers: { Authorization: 'Bearer jwt' } });
   });
@@ -37,7 +38,7 @@ describe('CadFileCardWeb', () => {
     // Act
     const tile = await screen.findByTestId('plano-tarjeta-sin-vista');
     // Assert
-    expect(tile).toHaveTextContent('Plano CAD · toca para verlo');
+    expect(tile).toHaveTextContent('Vista previa no disponible');
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.queryByTestId('plano-tarjeta-pdf-k1')).toBeNull();
   });
@@ -50,43 +51,67 @@ describe('CadFileCardWeb', () => {
     expect(await screen.findByTestId('plano-tarjeta-sin-vista')).toBeInTheDocument();
   });
 
-  it('where nothing may be posted, the PDF is «Ver como PDF» with its note; converting says so', async () => {
+  it('while the server draws it, says so; converting shows «Convirtiendo…» and takes no second press', () => {
     // Arrange
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    pending();
     const onPress = vi.fn();
-    show({ label: 'Ver como PDF', busy: false, note: 'El PDF solo se ve aquí: no se envía al grupo.', onPress });
+    show({ label: 'Convirtiendo…', busy: true, onPress });
     // Act
     fireEvent.click(screen.getByTestId('plano-tarjeta-pdf-k1'));
     // Assert
     expect(screen.getByTestId('plano-tarjeta-preparando')).toHaveTextContent('Preparando vista previa…');
+    expect(screen.getByTestId('plano-tarjeta-pdf-k1')).toHaveTextContent('Convirtiendo…');
+    expect(screen.getByTestId('plano-tarjeta-pdf-k1')).toBeDisabled();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('the file\'s row carries the message\'s time; the WhatsApp tab\'s «Ver como PDF» only opens it', () => {
+    // Arrange
+    pending();
+    const onPress = vi.fn();
+    show({ label: 'Ver como PDF', busy: false, onPress });
+    // Act
+    fireEvent.click(screen.getByTestId('plano-tarjeta-pdf-k1'));
+    // Assert
+    expect(screen.getByTestId('plano-tarjeta-fila-k1')).toContainElement(screen.getByTestId('hora-k1'));
     expect(screen.getByTestId('plano-tarjeta-pdf-k1')).toHaveTextContent('Ver como PDF');
-    expect(screen.getByText('El PDF solo se ve aquí: no se envía al grupo.')).toBeInTheDocument();
     expect(onPress).toHaveBeenCalledOnce();
   });
 
-  it('in my bubble the PDF, «⋯» and the file\'s tile wear my bubble\'s ink, as the APK\'s card (One UI, José 30/12)', () => {
+  it('a right click on the card opens «Más opciones»; the chevron only shows on hover or focus where there is a mouse', () => {
     // Arrange
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    pending();
+    const onDownload = vi.fn();
+    show({ label: 'Convertir a PDF', busy: false, onPress: vi.fn() }, vi.fn(), false, onDownload);
+    // Act
+    fireEvent.contextMenu(screen.getByTestId('plano-tarjeta-k1'));
+    fireEvent.click(screen.getByTestId('plano-tarjeta-descargar'));
+    // Assert
+    expect(onDownload).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('plano-tarjeta-mas-k1')).toHaveAccessibleName('Más opciones');
+    expect(screen.getByTestId('plano-tarjeta-mas-k1').className).toContain('[@media(hover:hover)_and_(pointer:fine)]:opacity-0');
+  });
+
+  it('in my bubble «Ver plano», the hairlines and the glyph wear my bubble\'s ink, as the APK\'s card (design A)', () => {
+    // Arrange
+    pending();
     // Act
     show({ label: 'Convertir a PDF', busy: false, onPress: vi.fn() }, vi.fn(), true);
     // Assert
-    for (const id of ['plano-tarjeta-pdf-k1', 'plano-tarjeta-mas-k1']) {
-      expect(screen.getByTestId(id)).toHaveClass('bg-on-burbuja-propia/15', 'text-on-burbuja-propia');
-      expect(screen.getByTestId(id)).not.toHaveClass('bg-surface-variant');
-    }
-    expect(screen.getByTestId('plano-tarjeta-extension-k1')).toHaveClass('text-on-burbuja-propia');
-    expect(screen.getByTestId('plano-tarjeta-extension-k1')).not.toHaveClass('text-primary');
+    expect(screen.getByTestId('plano-tarjeta-ver-k1')).toHaveClass('text-on-burbuja-propia');
+    expect(screen.getByTestId('plano-tarjeta-acciones-k1')).toHaveClass('border-on-burbuja-propia/15');
+    expect(screen.getByTestId('plano-tarjeta-extension-k1')).toHaveClass('text-on-burbuja-propia/70');
+    expect(screen.getByTestId('plano-tarjeta-ver-k1')).not.toHaveClass('text-primary');
   });
 
-  it('in someone else\'s bubble or the WhatsApp tab they wear that bubble\'s ink and the tile keeps the accent', () => {
+  it('in someone else\'s bubble or the WhatsApp tab «Ver plano» takes the accent and the hairlines the outline', () => {
     // Arrange
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    pending();
     // Act
     show({ label: 'Ver como PDF', busy: false, onPress: vi.fn() });
     // Assert
-    for (const id of ['plano-tarjeta-pdf-k1', 'plano-tarjeta-mas-k1']) {
-      expect(screen.getByTestId(id)).toHaveClass('bg-on-burbuja-ajena/[0.08]', 'text-on-burbuja-ajena');
-    }
-    expect(screen.getByTestId('plano-tarjeta-extension-k1')).toHaveClass('bg-primary/10', 'text-primary');
+    expect(screen.getByTestId('plano-tarjeta-ver-k1')).toHaveClass('text-primary');
+    expect(screen.getByTestId('plano-tarjeta-acciones-k1')).toHaveClass('border-outline/20');
+    expect(screen.getByTestId('plano-tarjeta-pdf-k1')).toHaveClass('text-on-burbuja-ajena');
   });
 });

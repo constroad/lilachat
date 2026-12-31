@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callDirection, callLineText, isGroupCall, type CallHistoryEntry } from './callHistory.js';
+import { callDirection, callLineText, callLinesOf, isGroupCall, type CallHistoryEntry } from './callHistory.js';
 
 /** Pending 38 (José, 21/10): «Llamadas» in the web's rail, built from each chat's call lines. */
 describe('call history', () => {
@@ -44,5 +44,24 @@ describe('isGroupCall', () => {
     expect(isGroupCall(line('voz:42'), 'group')).toBe(true);
     expect(isGroupCall(line('voz:42', false, { phone: null }))).toBe(true);
     expect(isGroupCall(line('voz:42'))).toBe(false);
+  });
+});
+
+/** 31/12: a 2xx without `calls` was kept as a page and took the APK's «Llamadas» down. */
+describe('callLinesOf', () => {
+  it('the lines of a whole answer, as they came', () => {
+    const calls = [{ chatId: 'c1', seq: 1, at: '2026-12-31T17:00:00.000Z', valor: 'voz:42', mine: true, title: null, phone: null }];
+    expect(callLinesOf({ calls })).toBe(calls);
+    expect(callLinesOf({ calls: [] })).toEqual([]);
+  });
+
+  it('an answer without its list is none: empty body, another shape, null or not an object', () => {
+    expect(callLinesOf({})).toBeNull();
+    expect(callLinesOf({ calls: null })).toBeNull();
+    expect(callLinesOf({ calls: 'x' })).toBeNull();
+    expect(callLinesOf({ message: 'ok' })).toBeNull();
+    expect(callLinesOf(null)).toBeNull();
+    expect(callLinesOf(undefined)).toBeNull();
+    expect(callLinesOf([])).toBeNull();
   });
 });

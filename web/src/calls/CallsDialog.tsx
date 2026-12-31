@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video, type LucideIcon } from 'lucide-react';
-import { callDirection, callLineText, cuandoDelEvento, filterCalls, formatChatTimestamp, isGroupCall, leerValorDeLlamada, upcomingCalls, type AgendaEvent, type CallDirection, type CallFilter, type CallHistoryEntry } from '@lilachat/shared';
+import { callDirection, callLineText, callLinesOf, cuandoDelEvento, filterCalls, formatChatTimestamp, isGroupCall, leerValorDeLlamada, upcomingCalls, type AgendaEvent, type CallDirection, type CallFilter, type CallHistoryEntry } from '@lilachat/shared';
 import { api } from '../api';
 import { ScheduledCallJoin } from '../chat/scheduledCall/ScheduledCallJoin';
 import type { ChatSummary } from '../chat/types';
@@ -47,18 +47,22 @@ function useUpcomingEvents(jwt: string): { list: AgendaEvent[] | null; error: st
  * only the missed ones, and the scheduled calls. A row opens its chat; the
  * button on the right calls back with the same kind (voice or video).
  */
+const HISTORY_ERROR = 'No se pudieron cargar las llamadas.';
+
 export function CallsDialog(props: { jwt: string; chatName: (line: CallHistoryEntry) => string; onOpen: (chatId: string) => void; onCall: (line: CallHistoryEntry, name: string, video: boolean) => void; onClose: () => void }) {
   const [calls, setCalls] = useState<CallHistoryEntry[] | null>(() => (remembered?.jwt === props.jwt ? remembered.calls : null));
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<CallFilter>('all');
   useEffect(() => {
     let alive = true;
-    void api<{ calls: CallHistoryEntry[] }>('/calls/history', { jwt: props.jwt }).then((response) => {
+    void api<unknown>('/calls/history', { jwt: props.jwt }).then((response) => {
       if (!alive) return;
-      if (response.ok) {
-        remembered = { jwt: props.jwt, calls: response.data.calls };
-        setCalls(response.data.calls);
-      } else setError(response.message);
+      // A 2xx without its list is a failure, never an empty history that breaks the filter (31/12, the APK's tab).
+      const lines = response.ok ? callLinesOf(response.data) : null;
+      if (lines) {
+        remembered = { jwt: props.jwt, calls: lines };
+        setCalls(lines);
+      } else setError(response.ok ? HISTORY_ERROR : response.message);
     });
     return () => {
       alive = false;

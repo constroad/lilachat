@@ -15,6 +15,17 @@ export type CallDirection = 'outgoing' | 'incoming' | 'missed' | 'unanswered';
  */
 export type CallHistoryEntry = { chatId: string; seq: number; at: string; valor: string; mine: boolean; title: string | null; phone: string | null };
 
+/**
+ * The lines of a `GET /api/calls/history` answer, or `null` when it did not
+ * bring its list (31/12: a 2xx without `calls` was kept as a page and took the
+ * APK's «Llamadas» down). A client never keeps an answer this returns null for.
+ */
+export function callLinesOf(body: unknown): CallHistoryEntry[] | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const calls = (body as { calls?: unknown }).calls;
+  return Array.isArray(calls) ? (calls as CallHistoryEntry[]) : null;
+}
+
 export function callDirection(line: { valor: string | undefined; mine: boolean }): CallDirection | null {
   const record = leerValorDeLlamada(line.valor);
   if (!record) return null;

@@ -198,6 +198,12 @@ reparte señales (es un «cartero»); los medios van directo o por TURN.
   programada admite entrar. El APK la guarda en `callsCache` (se borra al cerrar sesión) y la
   vuelve a leer al volver a la pestaña o a la app, al terminar una llamada y al deslizar; sin
   consultas periódicas. No hay botón de llamada nueva: se llama desde un chat o el Directorio.
+  **Forma validada (31/12):** una respuesta 2xx sin la lista `calls` (`callLinesOf`, shared)
+  o sin `events` es un fallo, no una página: no se guarda en `callsCache` ni en disco, el APK
+  la reporta a LilaStore con su forma (`origin: llamadas`, solo las claves, nunca el
+  contenido) y muestra «No se pudieron cargar». Una copia ya guardada a la que le falta una
+  lista se dibuja vacía y se vuelve a pedir una vez (`drawableCallsPage` en `callList.ts`).
+  La web aplica la misma validación en `CallsDialog`.
 - Devolver una llamada perdida: opciones en la línea y recordatorio personal (21/10).
 
 ### Programada y enlace
@@ -288,6 +294,11 @@ depende de Portal ni de Inframaq.
 - **01/12** La llamada de voz también mantiene la pantalla encendida (OTA y web).
 - **02/12** Minimizada, la videollamada ya no se achica al abrir un selector o un archivo (OTA).
 - **02/12** La llamada de voz también pasa a la ventana chica al salir de la app (OTA).
+- **31/12** La pestaña «Llamadas» caía en «Algo se rompió en esta pantalla» (teléfono de José,
+  OTA 6b44671b, 3 veces en 7 s): una página con `scheduled` y sin `calls` entraba a la caché
+  porque `fetchCalls` confiaba en la forma del 2xx (`jsonCall` da `{}` con un cuerpo vacío, a
+  propósito, por los 204). Quedaba fresca 30 s y en disco, y «Reintentar» volvía a caer sobre
+  ella. Ahora la forma se valida al recibir y al dibujar.
 
 ## 5. Diseños de Stitch relacionados
 
@@ -324,7 +335,7 @@ depende de Portal ni de Inframaq.
 - **Server:** `llamadas.test.ts`, `cicloDeLlamada.test.ts`, `groupCalls.test.ts`,
   `turnCredentials.test.ts`; de socket, `test/llamadaDesdeElAviso.test.ts` (el reinicio se
   reenvía y no deja línea de «terminada»).
-- **APK:** `calls/iceServers.test.ts`, `cameraSwitch.test.ts`, `callBarLayout.test.ts`,
+- **APK:** `calls/callList.test.ts` (incluye la página sin `calls` del 31/12), `calls/iceServers.test.ts`, `cameraSwitch.test.ts`, `callBarLayout.test.ts`,
   `estadoDeMedios.test.ts`, `screenShare.test.ts`, `llamadaNativa.test.ts`, `noticeTaps.test.ts`, `pip.test.ts`,
   `group/groupCallView.test.ts`.
 - **Web:** `CallOverlay.test.tsx`, `CallReactions.test.tsx`, `CallsDialog.test.tsx`,

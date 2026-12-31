@@ -12,7 +12,7 @@ import { WorkMapBoard } from './workMap/WorkMapBoard';
 import { MapLoading } from './workMap/MapFloating';
 import type { ProgressSend } from './workMap/WorkMapDischarges';
 import { WorkMapFirst } from './workMap/WorkMapFirst';
-import { EMPTY_WORK_MAP, streetDraftOf, TRAMO_TEXTS, type WorkMapStreet } from '@lilachat/shared';
+import { EMPTY_STREET, EMPTY_WORK_MAP, streetDraftOf, TRAMO_TEXTS, type WorkMapStreet } from '@lilachat/shared';
 import { ImportTrace } from './workMap/ImportTrace';
 import { ServiceCroquisButton } from './workMap/ServiceCroquis';
 import { WorkStreetEditor } from './workMap/WorkStreetEditor';
@@ -104,7 +104,9 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
   // «Editar» the tramo picked in the map's select (José 30/12): the street editor opens with it.
   const [editing, setEditing] = useState<WorkMapStreet | null>(null);
   const drawWith = (way: 'area' | 'single') => (props.drawStreet ? () => { setNotice(null); setDrawing(way); } : undefined);
-  const onDraw = drawWith('single');
+  // «+ Nuevo tramo» brings the stage picked over the map; a button's click event is no stage.
+  const [drawStage, setDrawStage] = useState<string | undefined>(undefined);
+  const onDraw = props.drawStreet ? (stageId?: unknown) => { setNotice(null); setDrawStage(typeof stageId === 'string' ? stageId : undefined); setDrawing('single'); } : undefined;
   const pageOf = (url: string) => serviceMapPage(url, props.target.serviceId);
   const deleteStreet = deleteThenReload(props.deleteStreet, () => ask(true));
   const editMap = editThenReload(props.editMap, () => ask(true));
@@ -126,7 +128,7 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
   const onEditStreet = props.drawStreet ? (streetId: string) => { setNotice(null); setEditing(state.map?.streets.find((one) => one.id === streetId) ?? null); } : undefined;
   const editor = props.drawStreet ? (
     <>
-      <WorkStreetEditor open={drawing === 'single'} title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />
+      <WorkStreetEditor key={drawStage ?? 'nuevo'} open={drawing === 'single'} initial={drawStage ? { ...EMPTY_STREET, stageId: drawStage } : undefined} title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />
       {editing ? <WorkStreetEditor key={editing.id} open title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing, state.map)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} /> : null}
       {drawing === 'area' ? <WorkStreetBatch open title={props.title} map={state.map} send={props.drawStreet} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} onPartial={() => void ask(true)} /> : null}
     </>

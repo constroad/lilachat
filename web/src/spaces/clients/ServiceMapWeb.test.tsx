@@ -632,6 +632,8 @@ describe('ServiceMapWeb', () => {
     fireEvent.click(await screen.findByTestId('mapa-tramo'));
     fireEvent.click(screen.getByTestId('mapa-tramo-nuevo'));
     expect(await screen.findByTestId('editor-calle-nombre')).toHaveValue('');
+    // The stage picked over the map comes chosen (prototype: «+ Nuevo tramo en Etapa 1»)
+    expect(screen.getByTestId('editor-calle-etapa')).toHaveValue('e1');
     fireEvent.click(screen.getByTestId('editor-calle-cancelar'));
     // Act: «+ Etapa»
     fireEvent.click(await screen.findByTestId('mapa-etapa-nueva'));

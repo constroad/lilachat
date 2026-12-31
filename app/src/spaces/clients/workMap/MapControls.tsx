@@ -14,6 +14,8 @@ const ZOOM_STEP_MS = 200;
 const LOCATE_ZOOM = 17;
 const CONTROLS_BOTTOM = 16;
 const BUTTON = 'h-11 w-11 items-center justify-center bg-surface';
+/** Without `bg-surface`: following paints it `bg-primary`, and both classes left it white with a white icon (APK E2E 30/12). */
+const FOLLOW_BUTTON = 'h-11 w-11 items-center justify-center';
 /** Design ma02: «Mi ubicación» alone on a white card at the top right of the marking map. */
 const LOCATE_CARD = 'absolute right-3 top-3 h-12 w-12 items-center justify-center rounded-xl border border-outline/25 bg-surface shadow-sm';
 
@@ -53,7 +55,7 @@ function FollowButton(props: { follow: FollowControl }) {
   const following = mode === 'follow';
   const label = following ? 'Dejar de seguirme' : 'Seguirme';
   return (
-    <Pressable testID="mapa-seguirme" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: mode !== 'off' }} onPress={props.follow.onTap} className={`${BUTTON} rounded-xl border ${following ? 'border-primary bg-primary' : mode === 'loose' ? 'border-primary/60' : 'border-outline/20'}`}>
+    <Pressable testID="mapa-seguirme" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: mode !== 'off' }} onPress={props.follow.onTap} className={`${FOLLOW_BUTTON} rounded-xl border ${following ? 'border-primary bg-primary' : mode === 'loose' ? 'border-primary/60 bg-surface' : 'border-outline/20 bg-surface'}`}>
       {denied ? <LocateOff size={18} color={colors.error} /> : following ? <LocateFixed size={18} color={colors['on-primary']} /> : <LocateFixed size={18} color={colors.primary} />}
     </Pressable>
   );

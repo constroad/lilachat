@@ -119,7 +119,7 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   `streetFromLinkEnds`, `RoadProbe`. No usa el OSRM de Portal: lo pega a la vía la calle del mapa base.
   Web E2E 30/12 (Chrome 412 px, mapa COPSAC del arnés): dos enlaces largos sobre un tramo curvo dieron «Tocar la
   calle», 342 m siguiendo las curvas, inicio y fin en el orden pegado. Falta: que «+ Nuevo tramo» con una etapa
-  elegida traiga esa etapa puesta (hoy «Sin etapa»).
+  elegida traiga esa etapa puesta: hecho el 31/12 (`onDraw(stageId)` del tablero; el panel abre el editor con ella).
 - En la web el editor ocupa la pantalla del tablero: la etapa y el tramo elegidos los guarda el panel
   (`ServiceMapWeb`) y siguen ahí al volver. En el APK el editor va encima y el tablero no se desmonta.
 - Motor `shared/src/streetEdit.ts` (+ test, 6): `streetDraftOf`, `streetEditProblem`, `streetRequestOf`,
@@ -146,8 +146,9 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   viven otros modales ocultos (la hoja de la marca, los visores). No se reprodujo en el emulador (GPS simulado).
   Arreglo: un modal oculto que no está en el host no escribe nada (`overlayStep` en `ui/overlay/layers.ts`, con
   test) y «Marcar aquí» sube el GPS solo con la hoja abierta.
-- Visto y sin resolver: en «Recorrido» un botón redondo vacío bajo el zoom. Cambiar la etapa al editar un tramo no se
-  envía (la etapa se cambia en «Etapas»).
+- El botón «Seguirme» en modo seguir salía blanco con el ícono blanco (su base traía `bg-surface` junto a `bg-primary`):
+  ahora tiene su propia base (`FOLLOW_BUTTON` en `MapControls.tsx`). Cambiar la etapa al editar un tramo no se envía
+  (la etapa se cambia en «Etapas»).
 
 ## Falta (orden de trabajo)
 

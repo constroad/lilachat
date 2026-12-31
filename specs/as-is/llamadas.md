@@ -342,5 +342,6 @@ depende de Portal ni de Inframaq.
   `useWebCall.test.tsx` (con el reinicio de ICE como quien llama y como quien contesta),
   `useScreenWakeLock.test.tsx`, `pendingCallLink.test.ts`,
   `group/useWebGroupCall.test.tsx`, `group/GroupCallOverlay.test.tsx`.
-- **Maestro:** sin flujo de llamadas en `app/.maestro/` (verificado).
+- **Maestro:** `app/.maestro/calls-tab.yaml` (31/12): la pestaña «Llamadas» con sus filtros, también
+  sobre una copia en disco sin `calls` (el encabezado dice cómo sembrarla). Sin flujo de una llamada en curso.
 - **Script E2E:** `scripts/demo-group-call.ts` (un par que firma señales).

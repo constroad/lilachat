@@ -1,0 +1,31 @@
+# «Llamadas» survives a kept page without its call list (José's phone 31/12 12:51, OTA 6b44671b: «Algo se rompió en
+# esta pantalla» three times in 7 s, `filterCalls` read `.filter` of an undefined `calls`).
+#
+# Before: `scripts/e2e-dali.ts` running, Metro up and the debug build pointing at it (`specs/E2E-LEVANTAR-Y-PROBAR.md` §4).
+# To reproduce the broken copy, open the tab once, then overwrite its disk copy with a page that only has `scheduled` and
+# a fresh `fetchedAt`, and run this flow again (the app is relaunched by `_entrar.yaml`):
+#
+#   adb -s "$S" shell "run-as com.lilachat.app.e2e sqlite3 databases/RKStorage \
+#     \"UPDATE catalystLocalStorage SET value='{\\\"value\\\":{\\\"scheduled\\\":[]},\\\"fetchedAt\\\":9999999999999}' \
+#       WHERE key LIKE 'lilachat:space-cache:%:calls'\""
+#
+# The tab must draw (list or its empty state) and never the error screen; the next read brings the real list back.
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _avisos-debug.yaml }
+- tapOn:
+    id: "tab-calls"
+- extendedWaitUntil:
+    visible:
+      id: "lista-llamadas"
+    timeout: 20000
+- assertNotVisible: "Algo se rompió en esta pantalla"
+- assertVisible:
+    id: "llamadas-todas"
+- tapOn:
+    id: "llamadas-perdidas"
+- assertNotVisible: "Algo se rompió en esta pantalla"
+- tapOn:
+    id: "llamadas-todas"
+- assertNotVisible: "Algo se rompió en esta pantalla"

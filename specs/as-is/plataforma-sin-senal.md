@@ -30,7 +30,7 @@
 | Fotos, videos, voz y archivos del chat | Cola `lilachat-cola-archivos`, copia en `documentDirectory/cola-archivos/` | `chat/colaDeArchivos.ts` |
 | Espacios, chats del espacio y canales de cliente | Copia del disco por espacio (`lilachat:space-cache:`) | `spaces/spaceCache.ts` |
 | Pestaña «Servicios» de un chat abierto sin pasar por la lista del espacio | El cliente sale de las listas guardadas de todos los espacios | `spaces/clients/useSpaceClients.ts` |
-| **Canal de cliente en la web (PWA)** (22/12) | Los clientes de cada espacio se guardan en la base local de la persona (`meta`, `space-clients:<espacio>`); abierta sin señal, el canal conserva su ícono y sus pestañas (Servicios, Cuenta, Checklist) y la lista del espacio su sección «Clientes». Cerrar sesión borra la base | `web/src/spaces/clients/useSpaceClients.ts` |
+| **Canal de cliente en la web (PWA)** (22/12) | Los clientes de cada espacio se guardan en la base local de la persona (`meta`, `space-clients:<espacio>`); abierta sin señal, el canal conserva su ícono y sus pestañas (Servicios, Cuenta, Checklist) y la lista del espacio su sección «Clientes». Cerrar sesión borra la base Abierta en frío sin conexión la web no tiene token: desde el 31/12 la lista lee igual la copia (antes salía sin «Clientes» y el cliente como canal con candado) | `web/src/spaces/clients/useSpaceClients.ts` |
 | **Detalle de un servicio** (pedidos, informes, mapa, Drive) | **Copia del disco** con la línea «Sin señal · datos guardados el …» y «Reintentar» | `spaces/clients/useServiceAsk.ts`, `savedServiceAnswers.ts`, `shared/savedServiceAnswer.ts` |
 | Lista del Drive | Copia del disco | igual |
 | **Detalle y Drive de un servicio en la web (PWA)** (30/12) | La base local de la persona (`meta`, `service-answer:…`), mismo motor que el APK; «Sin conexión · datos guardados el …». Las fotos de lila vistas quedan en el service worker (`obrix-drive-pictures`, 300, 1 MB cada una). Subir o abrir lo no visto avisa que hace falta conexión. Cerrar sesión borra la base y las cachés del Drive | `web/src/spaces/clients/keptServiceAnswers.ts`, `useServiceAsk.ts`, `web/public/sw.js`; ver `obra-drive.md` §2-quater |
@@ -48,6 +48,24 @@
 | **Subir con la app atrás** | Con algo pendiente, el socket no se pausa y el servicio en primer plano lo sostiene hasta terminar. Cuentan también las fotos de Despachos (`deskUploads.ts`). Se enciende y apaga solo por `serviceKeeper.ts`: nunca antes de 10 s de encenderlo, o Android cierra la app (17/12) | `chat/useUploadHold.ts`, `uploadHold.ts` |
 | **Subir con la app CERRADA** | El sistema despierta `lilachat-colas` con red (WorkManager, cada 15 min o más): si en el disco queda algo, conecta, todas las colas salen, también las fotos y cambios de Despachos, y se desconecta (8 min como mucho por vez) | `sync/drainInBackground.ts`, `backgroundDrainPlan.ts` |
 | Vuelta de la red | El socket reconecta en el acto (no espera hasta 30 s) y todas las colas salen | `App.tsx`, `chat/socketClient.ts` › `reconnectNow` |
+
+### Todo el camino sin internet, de punta a punta (31/12)
+
+José (31/12): para llegar al mapa se elige el canal del cliente, luego el servicio y recién ahí carga el mapa; ¿todo ese
+camino abre sin internet? Probado en la web/PWA:
+
+- **Web/PWA** (`scripts/e2e-web-offline-map.mjs`, contra el arnés con la web armada y su service worker, Chrome de 412 px
+  con WebGL de la GPU): con conexión, espacio → canal del cliente → «Servicios» → servicio → «Mapa» → «Bajar mapa para usar
+  sin señal» (887 KB, zona de 2,8 × 2,9 km). Después se cerró la pestaña, el navegador quedó sin conexión
+  (`/api/health` no responde) y una pestaña nueva abrió la app en frío: lista de chats, canal con sus pestañas, la lista de
+  servicios, el servicio con «Sin conexión · datos guardados el 31 dic, 11:23 a. m.» y el mapa con las calles de alrededor y
+  los tramos con sus progresivas. Verde. La prueba encontró tres fallas, arregladas el mismo día: la sección «Clientes»
+  faltaba en frío (arriba), el menú «Más» del mapa no tomaba los toques en la web angosta y un navegador sin WebGL
+  tumbaba la app (`obra-mapa-rediseno.md`).
+- **APK** (`app/e2e/map-offline-path.sh`, sin correr todavía: el 31/12 el disco de la Mac tenía 4 GB libres y el turno del
+  emulador pide 6): con señal baja el mapa (`map-field-download.yaml`), cierra la app, pone el emulador en modo avión,
+  comprueba que el server no responde y abre la app; debe llegar a chats, canal, «Servicios», el servicio con «Sin señal ·
+  datos guardados» y el mapa con «Tramo 3» (`map-offline-path.yaml`).
 
 ### Detalle del servicio guardado (26/11)
 

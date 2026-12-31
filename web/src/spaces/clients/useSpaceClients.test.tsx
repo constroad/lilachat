@@ -69,6 +69,25 @@ describe('a client channel opened again without signal', () => {
     await waitFor(() => expect(again.result.current?.[0]?.name).toBe('Constructora Los Andes SAC'));
   });
 
+  it('opened cold with no connection there is no session token at all, and the list still shows its kept clients (E2E 31/12)', async () => {
+    // The web's jwt comes from the server: with no connection it is empty, and the list dropped «Clientes».
+    askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
+    const first = renderHook(() => useSpaceClients('jwt', 'space-cold', 'a,b', 'u-cold'));
+    await waitFor(() => expect(first.result.current).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    forgetKeptClients();
+    askServer.mockClear();
+    const cold = renderHook(() => useSpaceClients('', 'space-cold', 'a,b', 'u-cold'));
+    await waitFor(() => expect(cold.result.current?.[0]?.name).toBe('Constructora Los Andes SAC'));
+    expect(askServer).not.toHaveBeenCalled();
+  });
+
+  it('signed out (no token and nobody): an empty list, nothing asked', async () => {
+    const { result } = renderHook(() => useSpaceClients(undefined, 'space-none', 'a', undefined));
+    await waitFor(() => expect(result.current).toEqual([]));
+    expect(askServer).not.toHaveBeenCalled();
+  });
+
   it('another person in the same browser never sees them', async () => {
     askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
     renderHook(() => useClientsOfChannelSpace('jwt', 'space-mine', true, 'u-mine'));

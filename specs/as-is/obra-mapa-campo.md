@@ -115,8 +115,8 @@
 
 ## 4. Pendiente o no verificado
 
-- **Web/PWA sin E2E en navegador**: compila y pasan sus tests, pero la descarga a Cache Storage, el service worker
-  sin señal y «Seguirme» con `geolocation` no se probaron en un navegador real.
+- **Web/PWA**: la descarga a Cache Storage y el mapa abierto en frío sin conexión, probados en un navegador real el
+  31/12 (`plataforma-sin-senal.md`, «Todo el camino sin internet»). «Seguirme» con `geolocation` real, sin probar.
 - **Teléfono real**: sin probar con un GPS de verdad (solo `adb emu geo fix`), ni en el teléfono vertical (solo la
   tablet apaisada) ni en la gama baja.
 - **Refresco semanal del paquete** (versión nueva de OpenFreeMap) y el estilo con las teselas del paquete al abrir sin

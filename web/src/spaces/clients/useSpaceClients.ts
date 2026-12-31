@@ -95,8 +95,18 @@ export function useSpaceClients(jwt: string | undefined, spaceId: string, chatsK
     setClients(null);
   }, [spaceId]);
   useEffect(() => {
-    // Without a session nobody will answer, and the list waits for this.
-    if (!jwt) return setClients([]);
+    // With no token the server is not asked. Signed out, an empty list; signed in with no connection (the web's
+    // token comes from the server: a cold start offline has none, E2E 31/12), what was kept.
+    if (!jwt) {
+      if (!userId) return setClients([]);
+      let current = true;
+      void readKept(userId).then(() => {
+        if (current) setClients([...(bySpace.get(spaceId) ?? [])]);
+      });
+      return () => {
+        current = false;
+      };
+    }
     const controller = new AbortController();
     const kept = userId ? readKept(userId) : Promise.resolve();
     void clientsOf(jwt, spaceId, controller.signal).then(async (response) => {

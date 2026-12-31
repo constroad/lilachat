@@ -29,8 +29,12 @@ function WalkBar(props: { offline: OfflinePackState; onBack: () => void }) {
 }
 
 /** «Marcar aquí»: on once the GPS has her; it opens the sheet with the point she stood on. */
-function MarkHereButton(props: { fix: FollowFixWeb | null; onPress: (fix: MarkFix) => void }) {
-  const { fix } = props;
+/** `onFix`: each new reading goes up, so the open sheet marks where she stands now (APK E2E 30/12). */
+function MarkHereButton(props: { fix: FollowFixWeb | null; onPress: (fix: MarkFix) => void; onFix: (fix: MarkFix | null) => void }) {
+  const { fix, onFix } = props;
+  useEffect(() => {
+    onFix(fix ? fixOf(fix) : null);
+  }, [fix, onFix]);
   return (
     <button type="button" data-testid="recorrido-marcar" disabled={!fix} onClick={() => fix && props.onPress(fixOf(fix))} className={`flex min-h-[52px] items-center gap-2 rounded-full px-5 text-[16px] font-bold shadow-md ${fix ? 'bg-on-surface text-surface' : 'bg-surface-variant text-on-surface-variant'}`}>
       <MapPinPlus size={20} />{fix ? FIELD_MARK_TEXTS.markHere : FIELD_MARK_TEXTS.noFix}
@@ -39,14 +43,14 @@ function MarkHereButton(props: { fix: FollowFixWeb | null; onPress: (fix: MarkFi
 }
 
 /** «¿Qué hay aquí?» (José 30/12): what it is and an optional note; it goes on the plan at the point she stood on. */
-function MarkHereSheet(props: { fix: MarkFix; send: MapEditSend; onClose: () => void; onSaid: (text: string) => void }) {
+function MarkHereSheet(props: { fix: MarkFix | null; send: MapEditSend; onClose: () => void; onSaid: (text: string) => void }) {
   const [type, setType] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const problem = type ? fieldMarkProblem(type, props.fix, note) : null;
   const save = async () => {
-    if (!type || problem) return;
+    if (!type || problem || !props.fix) return;
     setSaving(true);
     const result = await props.send(fieldMarkRequest(type, props.fix, note, crypto.randomUUID()), sendFieldMark);
     setSaving(false);
@@ -66,7 +70,7 @@ function MarkHereSheet(props: { fix: MarkFix; send: MapEditSend; onClose: () => 
           <h2 className="flex-1 text-lg font-extrabold text-on-surface">{FIELD_MARK_TEXTS.title}</h2>
           <button type="button" data-testid="marcar-cerrar" aria-label="Cerrar" onClick={props.onClose} className="grid size-10 place-items-center rounded-full text-on-surface-variant hover:bg-surface-variant"><X size={18} /></button>
         </header>
-        <p data-testid="marcar-donde" className="text-[14px] text-on-surface-variant">{FIELD_MARK_TEXTS.where(props.fix.accuracyM)}</p>
+        <p data-testid="marcar-donde" className="text-[14px] text-on-surface-variant">{FIELD_MARK_TEXTS.where(props.fix?.accuracyM ?? null)}</p>
         <div className="grid grid-cols-4 gap-2">
           {FIELD_MARK_TYPES.map((one) => (
             <button key={one.id} type="button" data-testid={`marcar-tipo-${one.id}`} aria-pressed={type === one.id} onClick={() => setType(one.id)} className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl border-2 ${type === one.id ? 'border-primary bg-primary/10' : 'border-transparent bg-surface-variant'}`}>
@@ -90,7 +94,9 @@ function MarkHereSheet(props: { fix: MarkFix; send: MapEditSend; onClose: () => 
  * «dónde estoy» chip and «Marcar aquí» for what she finds on the road. «Avance» goes back to the progress map.
  */
 export function WalkMapWeb(props: { canvas: Omit<CanvasProps, 'expanded' | 'followFirst' | 'foot' | 'controlsInset'>; offline: OfflinePackState; send?: MapEditSend; onClose: () => void }) {
-  const [markAt, setMarkAt] = useState<MarkFix | null>(null);
+  // The sheet takes her live reading while it is open: the first one may be the phone's last known, ±100 m.
+  const [marking, setMarking] = useState(false);
+  const [liveFix, setLiveFix] = useState<MarkFix | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   useBackCloses(true, props.onClose);
   useEffect(() => {
@@ -102,11 +108,11 @@ export function WalkMapWeb(props: { canvas: Omit<CanvasProps, 'expanded' | 'foll
   return (
     <div data-testid="recorrido" className="fixed inset-0 z-50 bg-surface-variant">
       <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-        <WorkMapCanvas {...props.canvas} expanded followFirst foot={send ? (fix) => <MarkHereButton fix={fix} onPress={setMarkAt} /> : undefined} />
+        <WorkMapCanvas {...props.canvas} expanded followFirst foot={send ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={setLiveFix} /> : undefined} />
       </Suspense>
       <WalkBar offline={props.offline} onBack={props.onClose} />
       {said ? <p data-testid="recorrido-aviso" role="status" className="pointer-events-none absolute inset-x-3 top-20 z-10 mx-auto w-fit rounded-xl bg-on-surface px-4 py-2.5 text-[14px] font-semibold text-surface">{said}</p> : null}
-      {send && markAt ? <MarkHereSheet fix={markAt} send={send} onClose={() => setMarkAt(null)} onSaid={setSaid} /> : null}
+      {send && marking ? <MarkHereSheet fix={liveFix} send={send} onClose={() => setMarking(false)} onSaid={setSaid} /> : null}
     </div>
   );
 }

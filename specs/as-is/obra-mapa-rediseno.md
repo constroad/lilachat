@@ -137,6 +137,9 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
 - «Editar» un tramo trae su etapa (antes «Sin etapa»); el botón «Registrar +N m de …» tiene margen y centra dos
   líneas. En la tablet las acciones y los pasos quedan en el panel lateral, bajo el pliegue: el flujo desliza el
   panel antes de tocarlos.
+- La hoja «¿Qué hay aquí?» sigue el GPS mientras está abierta (`onFix` de «Marcar aquí»): la primera lectura del
+  teléfono puede ser la última conocida (±100 m) y el aviso «Espera unos segundos» no servía porque la hoja se quedaba
+  con ella. El tipo y la nota elegidos no se borran con cada lectura (se limpian solo al abrir).
 - Visto y sin resolver: en «Recorrido» un botón redondo vacío bajo el zoom. Cambiar la etapa al editar un tramo no se
   envía (la etapa se cambia en «Etapas»).
 

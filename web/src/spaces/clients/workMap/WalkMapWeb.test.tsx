@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapEditSend, WorkMapView } from '@lilachat/shared';
 import { WalkMapWeb } from './WalkMapWeb';
@@ -78,5 +78,24 @@ describe('«Recorrer obra» on the web (José 30/12)', () => {
     fireEvent.click(screen.getByTestId('marcar-tipo-poste'));
     expect(screen.getByTestId('marcar-problema')).toHaveTextContent('±90 m');
     expect(screen.getByTestId('marcar-guardar')).toBeDisabled();
+  });
+
+  it('the open sheet follows her GPS: a closer fix lets her save, and the type she picked stays (APK E2E 30/12)', async () => {
+    // Arrange: the first fix is the phone's last known one, ±90 m
+    gps.fix = { point: { lat: -11.55, lng: -77.19 }, accuracyM: 90, headingDeg: null };
+    const send = vi.fn<MapEditSend>(async () => ({ ok: true, message: 'Listo.' }));
+    const shown = walk(send);
+    fireEvent.click(await screen.findByTestId('recorrido-marcar'));
+    fireEvent.click(screen.getByTestId('marcar-tipo-poste'));
+    expect(screen.getByTestId('marcar-guardar')).toBeDisabled();
+    // Act: the GPS settles where she stands
+    gps.fix = { point: { lat: -11.5512, lng: -77.1934 }, accuracyM: 5, headingDeg: null };
+    act(() => { shown.rerender(<WalkMapWeb canvas={{ view, follow: [] }} offline={{ kind: 'ready', bytes: 1, at: '2026-12-30T10:00:00.000Z' }} send={send} onClose={vi.fn()} />); });
+    // Assert
+    expect(screen.getByTestId('marcar-donde')).toHaveTextContent('±5 m');
+    expect(screen.queryByTestId('marcar-problema')).toBeNull();
+    fireEvent.click(screen.getByTestId('marcar-guardar'));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send.mock.calls[0]![0]).toMatchObject({ type: 'poste', point: { lat: -11.5512, lng: -77.1934, precision_m: 5 } });
   });
 });

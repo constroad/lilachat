@@ -95,7 +95,9 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
   const colors = useColores();
   const margins = useMargenes();
   const { picks, walk } = props;
-  const [markAt, setMarkAt] = useState<MarkFix | null>(null);
+  // The sheet takes her live reading while it is open: the first one may be the phone's last known, ±100 m.
+  const [marking, setMarking] = useState(false);
+  const [liveFix, setLiveFix] = useState<MarkFix | null>(null);
   const said = useSaid();
   // The overlay is drawn above this screen: the map's contexts go in again (APK E2E 30/12).
   const kept = useMapContexts();
@@ -103,7 +105,7 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
     <Modal visible={props.open} animationType="slide" onRequestClose={props.onClose}>
       <MapContexts kept={kept}>
       <View className="flex-1 bg-background">
-        {props.open ? <WorkMapSurface follow={props.streets} followFirst={Boolean(walk)} foot={walk?.marks ? (fix) => <MarkHereButton fix={fix} onPress={setMarkAt} /> : undefined} view={props.view} labels={props.labels} moves controlsInset={margins.pie} stations={props.stations} bare={props.bare} marks={props.marks} observations={props.observations} onPick={picks.pickOnMap} startAt={picks.startAt} pins={props.photos.shown ? props.photos.pins : props.pins} onPin={props.photos.shown ? props.photos.openPin : undefined} stretches={props.stretches} /> : null}
+        {props.open ? <WorkMapSurface follow={props.streets} followFirst={Boolean(walk)} foot={walk?.marks ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={setLiveFix} /> : undefined} view={props.view} labels={props.labels} moves controlsInset={margins.pie} stations={props.stations} bare={props.bare} marks={props.marks} observations={props.observations} onPick={picks.pickOnMap} startAt={picks.startAt} pins={props.photos.shown ? props.photos.pins : props.pins} onPin={props.photos.shown ? props.photos.openPin : undefined} stretches={props.stretches} /> : null}
         {picks.card ? (
           <View className="absolute inset-x-3 items-center" style={{ bottom: margins.pie + 72 }}>
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}>
@@ -118,7 +120,7 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
         )}
         {said.text ? <View pointerEvents="none" className="absolute inset-x-3 items-center" style={{ top: margins.cabecera + 72 }}><Text testID="recorrido-aviso" className="rounded-xl bg-on-surface px-4 py-2.5 text-[14px] font-semibold text-surface">{said.text}</Text></View> : null}
       </View>
-      {walk?.marks ? <MarkHereSheet fix={markAt} onClose={() => setMarkAt(null)} onMarked={said.say} /> : null}
+      {walk?.marks ? <MarkHereSheet open={marking} fix={liveFix} onClose={() => setMarking(false)} onMarked={said.say} /> : null}
       {props.photos.viewer}
       {picks.files.viewer}
       </MapContexts>

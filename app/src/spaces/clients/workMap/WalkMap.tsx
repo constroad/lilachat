@@ -53,9 +53,13 @@ export function WalkBar(props: { top: number; offline: OfflinePackState; waiting
 }
 
 /** «Marcar aquí»: on until the GPS has her, then it opens the sheet with the point she stood on. */
-export function MarkHereButton(props: { fix: FollowFix | null; onPress: (fix: MarkFix) => void }) {
+/** `onFix`: each new reading goes up, so the open sheet marks where she stands now (APK E2E 30/12). */
+export function MarkHereButton(props: { fix: FollowFix | null; onPress: (fix: MarkFix) => void; onFix: (fix: MarkFix | null) => void }) {
   const colors = useColores();
-  const { fix } = props;
+  const { fix, onFix } = props;
+  useEffect(() => {
+    onFix(fix ? fixOf(fix) : null);
+  }, [fix, onFix]);
   return (
     <Pressable testID="recorrido-marcar" accessibilityRole="button" accessibilityState={{ disabled: !fix }} disabled={!fix} onPress={() => fix && props.onPress(fixOf(fix))} className={`min-h-[52px] flex-row items-center gap-2 rounded-full px-5 ${fix ? 'bg-on-surface' : 'bg-surface-variant'}`} style={MAP_SHADOW}>
       <MapPinPlus size={20} color={fix ? colors.surface : colors['on-surface-variant']} />
@@ -77,16 +81,16 @@ function TypeTile(props: { id: string; label: string; on: boolean; onPress: () =
  * «¿Qué hay aquí?» (José 30/12): she stands on it, picks what it is, and it goes on the plan at that point by the
  * field queue (with signal or without). The note is optional, except for «Otro».
  */
-export function MarkHereSheet(props: { fix: MarkFix | null; onClose: () => void; onMarked: (text: string) => void }) {
+export function MarkHereSheet(props: { open: boolean; fix: MarkFix | null; onClose: () => void; onMarked: (text: string) => void }) {
   const scope = useContext(ServiceScopeContext);
   const [type, setType] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
-  const { fix } = props;
-  // The sheet lives mounted: each opening starts clean.
+  const { fix, open } = props;
+  // The sheet lives mounted: each opening starts clean. A new GPS reading while it is open keeps what she picked.
   useEffect(() => {
-    if (fix) { setType(null); setNote(''); setSaving(false); }
-  }, [fix]);
+    if (open) { setType(null); setNote(''); setSaving(false); }
+  }, [open]);
   const problem = type ? fieldMarkProblem(type, fix, note) : null;
   const save = async () => {
     if (!scope || !fix || !type || problem) return;
@@ -99,7 +103,7 @@ export function MarkHereSheet(props: { fix: MarkFix | null; onClose: () => void;
   // Back with a note written keeps the sheet: she would lose what she typed.
   const back = () => { if (!note.trim()) props.onClose(); };
   return (
-    <Sheet visible={Boolean(fix)} onClose={props.onClose} onBack={back} testID="marcar-hoja" className="px-4 pb-2 pt-2">
+    <Sheet visible={open} onClose={props.onClose} onBack={back} testID="marcar-hoja" className="px-4 pb-2 pt-2">
       <SheetTitle onClose={props.onClose} closeTestID="marcar-cerrar">{FIELD_MARK_TEXTS.title}</SheetTitle>
       <View className="gap-3">
         <Text testID="marcar-donde" className="text-[14px] text-on-surface-variant">{FIELD_MARK_TEXTS.where(fix?.accuracyM ?? null)}</Text>

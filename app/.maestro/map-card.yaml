@@ -80,15 +80,23 @@ appId: ${APP_ID}
 - assertVisible: "¿Qué hay aquí?"
 - tapOn:
     id: "marcar-tipo-giba"
+# The emulator's first reading is its last known (±100 m): the open sheet takes the next one, and «GPS muy abierto» goes.
+- extendedWaitUntil:
+    notVisible:
+      id: "marcar-problema"
+    timeout: 30000
 - takeScreenshot: marcar-aqui
 - tapOn:
     id: "marcar-guardar"
+# The notice lasts 4 s: its id and its text are waited for in one step, and the sheet is gone.
 - extendedWaitUntil:
     visible:
       id: "recorrido-aviso"
+      text: "Giba guardada en el teléfono.*"
     timeout: 10000
-- assertVisible: "Giba guardada en el teléfono.*"
 - takeScreenshot: recorrido-marcado
+- assertNotVisible:
+    id: "marcar-hoja"
 - tapOn:
     id: "recorrido-volver"
 # Back on the board: a wide screen's side panel keeps its scroll, the carousel may sit above the fold.

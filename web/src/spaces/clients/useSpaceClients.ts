@@ -16,6 +16,7 @@ let byChat = new Map<string, SpaceClient>();
 const liveSpaces = new Set<string>();
 /** Whose kept clients are in memory: another person in this browser starts empty. */
 let keptOf: string | null = null;
+let keptRead: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 const KEPT_PREFIX = 'space-clients:';
 
@@ -37,10 +38,19 @@ async function keepClients(userId: string, spaceId: string, clients: readonly Sp
   await base.meta.put({ clave: KEPT_PREFIX + spaceId, valor: clients }).catch(ignoreClosedBase);
 }
 
-async function readKept(userId: string): Promise<void> {
-  if (keptOf === userId) return;
+/**
+ * One read per person, and whoever asks while it runs waits for the same one (E2E 31/12: the list asked twice as its
+ * chats arrived, the second call returned at once with nothing read yet, and the PWA opened cold lost «Clientes»).
+ */
+function readKept(userId: string): Promise<void> {
+  if (keptOf === userId) return keptRead;
   if (keptOf !== null) forgetKeptClients();
   keptOf = userId;
+  keptRead = loadKept(userId);
+  return keptRead;
+}
+
+async function loadKept(userId: string): Promise<void> {
   const base = await usableBase(baseDe(userId));
   const rows = await base.meta.where('clave').startsWith(KEPT_PREFIX).toArray().catch(() => []);
   if (keptOf !== userId) return;
@@ -58,6 +68,7 @@ export function forgetKeptClients(): void {
   byChat = new Map();
   liveSpaces.clear();
   keptOf = null;
+  keptRead = Promise.resolve();
   listeners.forEach((listener) => listener());
 }
 

@@ -41,6 +41,8 @@ async function walkToMap(page, tag) {
     await page.getByRole('dialog').getByText('Dali · Constroad QA').first().click({ timeout: 15000 });
   }
   await page.getByText(CLIENT).first().waitFor({ timeout: 30000 });
+  // The client sits in «Clientes» with its services, also with no connection (not as a padlocked channel).
+  await page.getByText(/servicio en curso/).first().waitFor({ timeout: 15000 });
   await page.screenshot({ path: `${OUT}/${tag}-1-chats.png` });
   at(`${tag}-channel`);
   await page.getByText(CLIENT).first().click();

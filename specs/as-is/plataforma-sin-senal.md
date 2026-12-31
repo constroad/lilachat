@@ -30,7 +30,7 @@
 | Fotos, videos, voz y archivos del chat | Cola `lilachat-cola-archivos`, copia en `documentDirectory/cola-archivos/` | `chat/colaDeArchivos.ts` |
 | Espacios, chats del espacio y canales de cliente | Copia del disco por espacio (`lilachat:space-cache:`) | `spaces/spaceCache.ts` |
 | Pestaña «Servicios» de un chat abierto sin pasar por la lista del espacio | El cliente sale de las listas guardadas de todos los espacios | `spaces/clients/useSpaceClients.ts` |
-| **Canal de cliente en la web (PWA)** (22/12) | Los clientes de cada espacio se guardan en la base local de la persona (`meta`, `space-clients:<espacio>`); abierta sin señal, el canal conserva su ícono y sus pestañas (Servicios, Cuenta, Checklist) y la lista del espacio su sección «Clientes». Cerrar sesión borra la base Abierta en frío sin conexión la web no tiene token: desde el 31/12 la lista lee igual la copia (antes salía sin «Clientes» y el cliente como canal con candado) | `web/src/spaces/clients/useSpaceClients.ts` |
+| **Canal de cliente en la web (PWA)** (22/12) | Los clientes de cada espacio se guardan en la base local de la persona (`meta`, `space-clients:<espacio>`); abierta sin señal, el canal conserva su ícono y sus pestañas (Servicios, Cuenta, Checklist) y la lista del espacio su sección «Clientes». Cerrar sesión borra la base Abierta en frío sin conexión la web no tiene token: desde el 31/12 la lista lee igual la copia, y quien pide la copia mientras se lee espera esa misma lectura (antes salía sin «Clientes» y el cliente como canal con candado: la segunda lectura volvía vacía) | `web/src/spaces/clients/useSpaceClients.ts` |
 | **Detalle de un servicio** (pedidos, informes, mapa, Drive) | **Copia del disco** con la línea «Sin señal · datos guardados el …» y «Reintentar» | `spaces/clients/useServiceAsk.ts`, `savedServiceAnswers.ts`, `shared/savedServiceAnswer.ts` |
 | Lista del Drive | Copia del disco | igual |
 | **Detalle y Drive de un servicio en la web (PWA)** (30/12) | La base local de la persona (`meta`, `service-answer:…`), mismo motor que el APK; «Sin conexión · datos guardados el …». Las fotos de lila vistas quedan en el service worker (`obrix-drive-pictures`, 300, 1 MB cada una). Subir o abrir lo no visto avisa que hace falta conexión. Cerrar sesión borra la base y las cachés del Drive | `web/src/spaces/clients/keptServiceAnswers.ts`, `useServiceAsk.ts`, `web/public/sw.js`; ver `obra-drive.md` §2-quater |
@@ -60,7 +60,7 @@ camino abre sin internet? Probado en la web/PWA:
   (`/api/health` no responde) y una pestaña nueva abrió la app en frío: lista de chats, canal con sus pestañas, la lista de
   servicios, el servicio con «Sin conexión · datos guardados el 31 dic, 11:23 a. m.» y el mapa con las calles de alrededor y
   los tramos con sus progresivas. Verde. La prueba encontró tres fallas, arregladas el mismo día: la sección «Clientes»
-  faltaba en frío (arriba), el menú «Más» del mapa no tomaba los toques en la web angosta y un navegador sin WebGL
+  faltaba en frío (arriba; la prueba ahora la exige), el menú «Más» del mapa no tomaba los toques en la web angosta y un navegador sin WebGL
   tumbaba la app (`obra-mapa-rediseno.md`).
 - **APK** (`app/e2e/map-offline-path.sh`, sin correr todavía: el 31/12 el disco de la Mac tenía 4 GB libres y el turno del
   emulador pide 6): con señal baja el mapa (`map-field-download.yaml`), cierra la app, pone el emulador en modo avión,

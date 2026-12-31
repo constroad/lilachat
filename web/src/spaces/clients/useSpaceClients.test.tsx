@@ -82,6 +82,18 @@ describe('a client channel opened again without signal', () => {
     expect(askServer).not.toHaveBeenCalled();
   });
 
+  it('the list asking twice in a row (its chats arrive) still gets the kept clients: the second read waits for the first (E2E 31/12)', async () => {
+    askServer.mockResolvedValue({ ok: true, data: { clients: [clientChannel] } });
+    const first = renderHook(() => useSpaceClients('jwt', 'space-twice', 'a', 'u-twice'));
+    await waitFor(() => expect(first.result.current).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    forgetKeptClients();
+    // Cold and offline: the list mounts, and a moment later its chats come from the base and change its key.
+    const cold = renderHook(({ chats }) => useSpaceClients('', 'space-twice', chats, 'u-twice'), { initialProps: { chats: 'a' } });
+    cold.rerender({ chats: 'a,b' });
+    await waitFor(() => expect(cold.result.current?.[0]?.name).toBe('Constructora Los Andes SAC'));
+  });
+
   it('signed out (no token and nobody): an empty list, nothing asked', async () => {
     const { result } = renderHook(() => useSpaceClients(undefined, 'space-none', 'a', undefined));
     await waitFor(() => expect(result.current).toEqual([]));

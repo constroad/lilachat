@@ -47,13 +47,19 @@ appId: ${APP_ID}
       id: "mapa-sin-senal-hoja"
     timeout: 15000
 - assertVisible: "Zona de .* km alrededor de la obra.*"
-# The sheet slides in: wait for the button itself before tapping it (E2E 30/12).
+# The sheet slides in: wait for its state before tapping (E2E 30/12). A phone that already keeps this map shows
+# «Listo…» and «Borrar mapa guardado» instead of the button (E2E 31/12): then there is nothing to download.
 - extendedWaitUntil:
     visible:
-      id: "mapa-sin-senal-bajar"
+      id: "mapa-sin-senal-bajar|mapa-sin-senal-borrar"
     timeout: 15000
-- tapOn:
-    id: "mapa-sin-senal-bajar"
+- runFlow:
+    when:
+      visible:
+        id: "mapa-sin-senal-bajar"
+    commands:
+      - tapOn:
+          id: "mapa-sin-senal-bajar"
 - extendedWaitUntil:
     visible: "Listo para usar sin señal"
     timeout: 180000

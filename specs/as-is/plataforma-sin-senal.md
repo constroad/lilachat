@@ -62,10 +62,12 @@ camino abre sin internet? Probado en la web/PWA:
   los tramos con sus progresivas. Verde. La prueba encontró tres fallas, arregladas el mismo día: la sección «Clientes»
   faltaba en frío (arriba; la prueba ahora la exige), el menú «Más» del mapa no tomaba los toques en la web angosta y un navegador sin WebGL
   tumbaba la app (`obra-mapa-rediseno.md`).
-- **APK** (`app/e2e/map-offline-path.sh`, sin correr todavía: el 31/12 el disco de la Mac tenía 4 GB libres y el turno del
-  emulador pide 6): con señal baja el mapa (`map-field-download.yaml`), cierra la app, pone el emulador en modo avión,
-  comprueba que el server no responde y abre la app; debe llegar a chats, canal, «Servicios», el servicio con «Sin señal ·
-  datos guardados» y el mapa con «Tramo 3» (`map-offline-path.yaml`).
+- **APK** (`app/e2e/map-offline-path.sh`, tablet `lilarte-tablet`, debug contra el arnés, verde el 31/12): con señal abre el
+  mapa y lo guarda (`map-field-download.yaml`; si el teléfono ya lo tiene, no lo baja otra vez), cierra la app, pone el
+  emulador en modo avión, comprueba que el server no responde (`ping 10.0.2.2`) y abre la app en frío: la lista con
+  «Clientes · 1», el canal, «Servicios», el servicio con «Sin señal · datos guardados el 31 dic, 11:52 a. m.» y el mapa con
+  las calles de alrededor y los tramos (`map-offline-path.yaml`, 53 s). Capturas miradas. Metro llega por `adb reverse`,
+  que no es la red del teléfono: el modo avión no lo corta.
 
 ### Detalle del servicio guardado (26/11)
 

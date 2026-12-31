@@ -1,0 +1,38 @@
+# The whole way to the map with no internet (José 31/12): the app closed and the phone in airplane mode; it opens, shows
+# the space's chats, the client's channel, «Servicios», the service and its «Mapa» with its tramos and the base map, all
+# from what the phone kept. Before it, with signal, `map-field-download.yaml` (opens the same path and keeps the base map).
+#
+#   app/e2e/map-offline-path.sh (closes the app, switches airplane mode on, runs this, switches it off)
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+- takeScreenshot: sin-internet-servicios
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+# The service comes from the phone and says so.
+- extendedWaitUntil:
+    visible: "Sin señal · datos guardados el .*"
+    timeout: 30000
+- takeScreenshot: sin-internet-servicio
+- tapOn:
+    id: "pestana-detalle-map"
+- runFlow:
+    when:
+      visible:
+        id: "com.google.android.inputmethod.latin:id/key_pos_shift"
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "mapa-capa-hoja"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+# The work's tramos come from the kept map (the base map under them is in the screenshot).
+- assertVisible: ".*Tramo 3.*"
+- takeScreenshot: sin-internet-mapa

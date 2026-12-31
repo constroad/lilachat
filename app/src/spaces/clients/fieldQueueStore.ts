@@ -169,7 +169,9 @@ export function subscribeFieldQueue(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-export const fieldQueueNow = (): readonly FieldJob[] => queue ?? [];
+/** Before the disk answers: the same empty list each time, or `useSyncExternalStore` re-renders without end. */
+const NO_JOBS: readonly FieldJob[] = Object.freeze([]);
+export const fieldQueueNow = (): readonly FieldJob[] => queue ?? NO_JOBS;
 /** The queue once read from disk: the background drain asks it with the app closed. */
 export const fieldQueueLoaded = (): Promise<readonly FieldJob[]> => loaded();
 

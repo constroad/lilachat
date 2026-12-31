@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkMapPoint, WorkMapStreet } from './workMap.js';
-import { accuracyRingCollection, courseBetween, followAfter, headingConeCollection, ON_PLAN_MAX_M, placeOnPlan, planPlaceText } from './fieldFollow.js';
+import { accuracyRingCollection, courseBetween, followAfter, followWaitText, GPS_WAIT_MS, gpsTimeoutMessage, headingConeCollection, ON_PLAN_MAX_M, placeOnPlan, planPlaceText } from './fieldFollow.js';
 
 /**
  * José 30/12: «para que la ingeniera vaya caminando y vea el plano y dónde exactamente está ella». The chip says the
@@ -167,5 +167,25 @@ describe('followAfter', () => {
     expect(followAfter('follow', 'tap')).toBe('off');
     expect(followAfter('off', 'pan')).toBe('off');
     expect(followAfter('loose', 'stop')).toBe('off');
+  });
+});
+
+describe('«Recorrido» without a GPS fix (José 31/12: indoors it said «Buscando tu ubicación…» for ever, with no way out)', () => {
+  it('waits a few seconds, then says why and offers «Reintentar»', () => {
+    expect(followWaitText({ denied: false, hasFix: false, slow: false })).toEqual({ title: 'Buscando tu ubicación…', detail: null, retry: false });
+    expect(followWaitText({ denied: false, hasFix: false, slow: true })).toEqual({ title: 'Sin señal de GPS', detail: 'Bajo techo el GPS no llega: sal a cielo abierto y toca «Reintentar».', retry: true });
+  });
+
+  it('a refused permission says so; with a fix there is nothing to wait for', () => {
+    expect(followWaitText({ denied: true, hasFix: false, slow: true })).toMatchObject({ title: 'Sin permiso de ubicación', retry: false });
+    expect(followWaitText({ denied: false, hasFix: true, slow: true })).toBeNull();
+  });
+
+  it('the coarse reading from the network is marked approximate', () => {
+    expect(planPlaceText({ kind: 'none' }, 350, true).detail).toBe('Aproximada, sin GPS: ±350 m');
+  });
+
+  it('reports the wait once, with what was asked', () => {
+    expect(gpsTimeoutMessage({ waitedMs: GPS_WAIT_MS, permission: 'granted', accuracy: 'BestForNavigation' })).toBe('gps_timeout: sin lectura del GPS en 15 s · permiso granted · precisión BestForNavigation');
   });
 });

@@ -1,0 +1,94 @@
+# «Recorrer obra» with no GPS fix yet (José 31/12: indoors his phone said «Buscando tu ubicación…» for ever, «no hay
+# ni un reintentar», and the app closed after a while). Opens «Recorrido» before any fix: after 15 s the chip says
+# «Sin señal de GPS» with «Reintentar»; a minute tapping the zoom every 15 s (each tap must answer), then «‹ Avance»
+# must bring the board back.
+#
+# Before: the `E2E_PLANTA=1` harness with the real map, an emulator booted cold with NO `adb emu geo fix` yet.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/map-walk-nofix.yaml
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-map"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-carrusel"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+# The debug build's warning bar sits over the card: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
+- takeScreenshot: tarjeta-trabajos
+# A phone slides the cards; a wide screen lists them (no arrows there).
+- runFlow:
+    when:
+      visible:
+        id: "mapa-carrusel-siguiente"
+    commands:
+      - assertVisible: "Trabajo 1 de .*"
+      - tapOn:
+          id: "mapa-carrusel-siguiente"
+      - extendedWaitUntil:
+          visible: "Trabajo 2 de .*"
+          timeout: 10000
+      - takeScreenshot: tarjeta-trabajo-2
+      - tapOn:
+          id: "mapa-carrusel-anterior"
+# A wide screen puts the card's actions at the foot of the side panel, under the tramos: swipe the panel, not the map
+# (scrollUntilVisible swipes the screen's middle, the map, in the split view).
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "mapa-recorrer"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
+- tapOn:
+    id: "mapa-recorrer"
+- extendedWaitUntil:
+    visible:
+      id: "recorrido-titulo"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Buscando tu ubicación…"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Sin señal de GPS"
+    timeout: 40000
+- assertVisible:
+    id: "mapa-gps-reintentar"
+- takeScreenshot: recorrido-sin-gps
+- tapOn:
+    id: "mapa-gps-reintentar"
+- extendedWaitUntil:
+    visible: "Buscando tu ubicación…"
+    timeout: 10000
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: "mapa-acercar"
+      - waitForAnimationToEnd:
+          timeout: 15000
+      - assertVisible:
+          id: "recorrido-titulo"
+- takeScreenshot: recorrido-sin-gps-1min
+- tapOn:
+    id: "recorrido-volver"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-capa-hoja"
+    timeout: 20000

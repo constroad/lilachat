@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
-import { courseBetween, type WorkMapPoint } from '@lilachat/shared';
+import { courseBetween, GPS_WAIT_MS, gpsTimeoutMessage, type WorkMapPoint } from '@lilachat/shared';
+import { registrarError } from '../../../diagnostico/diagnostico';
 
-export type FollowFix = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null };
-export type FollowMe = { fix: FollowFix | null; denied: boolean };
+export type FollowFix = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null; /** From the network, not the GPS (indoors). */ coarse?: boolean };
+/** `slow`: no fix after `GPS_WAIT_MS`; `retry` starts the watch again (José 31/12, indoors). */
+export type FollowMe = { fix: FollowFix | null; denied: boolean; slow: boolean; retry: () => void };
+
+/** The wait goes up to LilaStore once per run of the app, not at every «Reintentar». */
+let waitReported = false;
 
 /** Metres the phone moves before it reports again: a walk reads as a line, not as jumps. */
 const EVERY_M = 1;
@@ -24,7 +29,9 @@ function headingOf(position: Location.LocationObject, from: WorkMapPoint | null,
  * with the screen off (ruled out with José).
  */
 export function useFollowMe(on: boolean): FollowMe {
-  const [state, setState] = useState<FollowMe>({ fix: null, denied: false });
+  const [state, setState] = useState<{ fix: FollowFix | null; denied: boolean }>({ fix: null, denied: false });
+  const [slow, setSlow] = useState(false);
+  const [round, setRound] = useState(0);
   const [active, setActive] = useState(AppState.currentState === 'active');
   const lastCourse = useRef<{ point: WorkMapPoint; heading: number | null } | null>(null);
   useEffect(() => {
@@ -35,13 +42,16 @@ export function useFollowMe(on: boolean): FollowMe {
     if (!on) {
       lastCourse.current = null;
       setState((before) => (before.fix || before.denied ? { fix: null, denied: false } : before));
+      setSlow(false);
       return;
     }
     if (!active) return;
     let alive = true;
+    let precise = false;
     let watch: Location.LocationSubscription | null = null;
     const take = (position: Location.LocationObject | null) => {
       if (!alive || !position) return;
+      precise = true;
       const point = { lat: position.coords.latitude, lng: position.coords.longitude };
       const before = lastCourse.current;
       const heading = headingOf(position, before?.point ?? null, point);
@@ -49,6 +59,20 @@ export function useFollowMe(on: boolean): FollowMe {
       if (heading !== null || !before) lastCourse.current = { point, heading: heading ?? before?.heading ?? null };
       setState({ fix: { point, accuracyM: position.coords.accuracy ?? null, headingDeg: heading ?? before?.heading ?? null }, denied: false });
     };
+    // Indoors the GPS may never answer: say so, ask the network for a coarse reading, and report the wait once.
+    const waited = setTimeout(() => {
+      if (!alive || precise) return;
+      setSlow(true);
+      void Location.getForegroundPermissionsAsync().then((permission) => {
+        if (waitReported) return;
+        waitReported = true;
+        void registrarError(new Error(gpsTimeoutMessage({ waitedMs: GPS_WAIT_MS, permission: permission.status, accuracy: 'BestForNavigation' })), 'gps');
+      }).catch(() => undefined);
+      void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).then((position) => {
+        if (!alive || precise) return;
+        setState({ fix: { point: { lat: position.coords.latitude, lng: position.coords.longitude }, accuracyM: position.coords.accuracy ?? null, headingDeg: null, coarse: true }, denied: false });
+      }).catch(() => undefined);
+    }, GPS_WAIT_MS);
     void (async () => {
       const permission = await Location.requestForegroundPermissionsAsync().catch(() => null);
       if (!alive) return;
@@ -63,8 +87,13 @@ export function useFollowMe(on: boolean): FollowMe {
     })();
     return () => {
       alive = false;
+      clearTimeout(waited);
       watch?.remove();
     };
-  }, [on, active]);
-  return state;
+  }, [on, active, round]);
+  const retry = useCallback(() => {
+    setSlow(false);
+    setRound((now) => now + 1);
+  }, []);
+  return useMemo(() => ({ ...state, slow: slow && !state.fix, retry }), [state, slow, retry]);
 }

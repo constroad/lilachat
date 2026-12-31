@@ -75,17 +75,18 @@ export function placeOnPlan(streets: readonly WorkMapStreet[], point: WorkMapPoi
 const decimal = (value: number) => value.toFixed(1).replace('.', ',');
 /** «340 m», or «1,8 km» past a thousand metres. */
 const distanceLabel = (meters: number) => (meters >= 1000 ? `${decimal(meters / 1000)} km` : `${Math.round(meters)} m`);
-const accuracyLabel = (accuracyM: number | null | undefined) => {
+const accuracyLabel = (accuracyM: number | null | undefined, coarse = false) => {
   if (accuracyM === null || accuracyM === undefined || !Number.isFinite(accuracyM)) return null;
   const rounded = Math.round(accuracyM);
+  if (coarse) return `Aproximada, sin GPS: ±${rounded} m`;
   return accuracyM > POOR_FIX_M ? `GPS impreciso ±${rounded} m` : `GPS ±${rounded} m`;
 };
 const axisLabel = (offAxisM: number) => (Math.round(offAxisM) === 0 ? 'sobre el eje' : `a ${Math.round(offAxisM)} m del eje`);
 const joined = (parts: Array<string | null>) => parts.filter((part): part is string => Boolean(part)).join(' · ') || null;
 
 /** The chip over the map: «Tramo 3 · 1+326 · a 2 m del eje», and under it the metres into the tramo and the GPS. */
-export function planPlaceText(place: PlanPlace, accuracyM: number | null | undefined): { title: string; detail: string | null } {
-  const gps = accuracyLabel(accuracyM);
+export function planPlaceText(place: PlanPlace, accuracyM: number | null | undefined, /** From the network, not the GPS (José 31/12, indoors). */ coarse = false): { title: string; detail: string | null } {
+  const gps = accuracyLabel(accuracyM, coarse);
   if (place.kind === 'none') return { title: 'Sin tramos dibujados', detail: gps };
   if (place.kind === 'far') return { title: 'Fuera de los tramos', detail: joined([`A ${distanceLabel(place.offAxisM)} de ${place.name}`, gps]) };
   const also = place.also ? `también ${place.also.name} · ${stationLabel(place.also.stationM)}` : null;
@@ -155,3 +156,21 @@ export function followAfter(mode: FollowMode, event: FollowEvent): FollowMode {
   if (event === 'pan') return mode === 'follow' ? 'loose' : mode;
   return mode === 'follow' ? 'off' : 'follow';
 }
+
+/**
+ * Indoors the GPS may never answer (José 31/12: «Buscando tu ubicación…» for ever, «no hay ni un reintentar»). After
+ * this long with no fix the chip says why and offers «Reintentar», the phone asks the network for a coarse reading,
+ * and the wait is reported to LilaStore once.
+ */
+export const GPS_WAIT_MS = 15_000;
+
+/** The chip while there is no fix; null once there is one. */
+export function followWaitText(state: { denied: boolean; hasFix: boolean; slow: boolean }): { title: string; detail: string | null; retry: boolean } | null {
+  if (state.denied) return { title: 'Sin permiso de ubicación', detail: 'Actívalo en los ajustes del teléfono para ver dónde estás.', retry: false };
+  if (state.hasFix) return null;
+  if (!state.slow) return { title: 'Buscando tu ubicación…', detail: null, retry: false };
+  return { title: 'Sin señal de GPS', detail: 'Bajo techo el GPS no llega: sal a cielo abierto y toca «Reintentar».', retry: true };
+}
+
+export const gpsTimeoutMessage = (wait: { waitedMs: number; permission: string; accuracy: string }): string =>
+  `gps_timeout: sin lectura del GPS en ${Math.round(wait.waitedMs / 1000)} s · permiso ${wait.permission} · precisión ${wait.accuracy}`;

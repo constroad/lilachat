@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Text, View, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, Text, View, type NativeSyntheticEvent } from 'react-native';
 import { GeoJSONSource, Layer, type CameraRef, type ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import { accuracyRingCollection, followAfter, headingConeCollection, MY_ACCURACY_FILL_PAINT, MY_HEADING_FILL_PAINT, placeOnPlan, planPlaceText, type FollowMode, type PlanPlace, type WorkMapStreet } from '@lilachat/shared';
+import { accuracyRingCollection, followAfter, followWaitText, headingConeCollection, MY_ACCURACY_FILL_PAINT, MY_HEADING_FILL_PAINT, placeOnPlan, planPlaceText, type FollowMode, type PlanPlace, type WorkMapStreet } from '@lilachat/shared';
 import { useFollowMe, type FollowFix } from './useFollowMe';
 import { MAP_SHADOW } from './MapFloating';
 
@@ -10,11 +10,11 @@ const FOLLOW_ZOOM = 17.5;
 const FIRST_MOVE_MS = 600;
 const STEP_MOVE_MS = 400;
 
-/** The chip's words while there is no fix yet, or the phone refused the location. */
-function chipTextOf(denied: boolean, fix: FollowFix | null, place: PlanPlace | null): { title: string; detail: string | null } {
-  if (denied) return { title: 'Sin permiso de ubicación', detail: 'Actívalo en los ajustes del teléfono para ver dónde estás.' };
-  if (!fix) return { title: 'Buscando tu ubicación…', detail: null };
-  return planPlaceText(place ?? { kind: 'none' }, fix.accuracyM);
+/** The chip's words: while there is no fix yet (and why, after a while), the phone refused the location, or where she is. */
+function chipTextOf(live: { denied: boolean; fix: FollowFix | null; slow: boolean }, place: PlanPlace | null): { title: string; detail: string | null; retry: boolean } {
+  const waiting = followWaitText({ denied: live.denied, hasFix: Boolean(live.fix), slow: live.slow });
+  if (waiting || !live.fix) return waiting ?? { title: 'Buscando tu ubicación…', detail: null, retry: false };
+  return { ...planPlaceText(place ?? { kind: 'none' }, live.fix.accuracyM, live.fix.coarse), retry: false };
 }
 
 /**
@@ -46,8 +46,8 @@ export function useFieldFollow(props: { enabled: boolean; streets?: readonly Wor
     if (event.nativeEvent.userInteraction) setMode((now) => followAfter(now, 'pan'));
   };
   const on = props.enabled && mode !== 'off';
-  const text = chipTextOf(live.denied, live.fix, place);
-  const chip = on ? <WhereChip title={text.title} detail={text.detail} far={place?.kind === 'far'} /> : null;
+  const text = chipTextOf(live, place);
+  const chip = on ? <WhereChip title={text.title} detail={text.detail} far={place?.kind === 'far'} onRetry={text.retry ? live.retry : undefined} /> : null;
   return { mode, denied: live.denied, fix: on ? live.fix : null, tap, onRegionWillChange: props.enabled ? onRegionWillChange : undefined, chip };
 }
 
@@ -67,11 +67,12 @@ export function FollowLayers(props: { fix: FollowFix | null }) {
 }
 
 /** Over the foot of the map, left of the zoom: where she is in plan terms. */
-function WhereChip(props: { title: string; detail: string | null; far: boolean }) {
+function WhereChip(props: { title: string; detail: string | null; far: boolean; onRetry?: () => void }) {
   return (
-    <View pointerEvents="none" testID="mapa-donde-estoy" className={`max-w-full rounded-xl border bg-surface px-3 py-2 ${props.far ? 'border-error/40' : 'border-primary/30'}`} style={MAP_SHADOW}>
+    <View pointerEvents={props.onRetry ? 'box-none' : 'none'} testID="mapa-donde-estoy" className={`max-w-full rounded-xl border bg-surface px-3 py-2 ${props.far || props.onRetry ? 'border-error/40' : 'border-primary/30'}`} style={MAP_SHADOW}>
       <Text testID="mapa-donde-titulo" className="text-[15px] font-bold text-on-surface" numberOfLines={2}>{props.title}</Text>
       {props.detail ? <Text testID="mapa-donde-detalle" className="mt-0.5 text-[12px] text-on-surface-variant" numberOfLines={3}>{props.detail}</Text> : null}
+      {props.onRetry ? <Pressable testID="mapa-gps-reintentar" accessibilityRole="button" onPress={props.onRetry} className="mt-2 min-h-[44px] items-center justify-center self-start rounded-full bg-primary px-5"><Text className="text-[14px] font-bold text-on-primary">Reintentar</Text></Pressable> : null}
     </View>
   );
 }

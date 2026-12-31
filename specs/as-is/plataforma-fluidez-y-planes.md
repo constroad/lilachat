@@ -38,6 +38,14 @@ Y la herramienta que los mide: Ajustes › Diagnóstico.
   cambio de AppState. Ahora un libro de tiempo en el fondo (`BackgroundLedger`) descarta la medida
   que pasó más de 10 s en el fondo, y toda medida de más de 60 s (`MAX_STOPWATCH_MS`). Aplica a
   `arranque-a-lista` (`measureOnceSinceBoot`), `abrir-chat` (cronómetro), `aviso-montado` e `hilo-js`.
+- **Lo que una app trabada no cuenta sola (31/12)** (`diagnostico/exitWatch.ts` + test): José tuvo «Recorrer obra»
+  congelado y la app se cerró sin nada en LilaStore. Ahora: una traba del hilo de JS de 5 s o más sube como error
+  `hilo-js` («El hilo de JS estuvo bloqueado 12 s…», como mucho una por minuto) y se envía al momento; con la app al
+  frente se guarda un latido cada 10 s (`lilachat.diagnostico.heartbeat`), limpio al pasar a segundo plano, y si al
+  abrir el último quedó sucio se reporta `cierre` («La app se cerró estando al frente (traba o cierre del sistema)»);
+  y cada reporte dice qué OTA corría en `version` («0.1.199 · ota 754d897d»). La cola de campo da siempre la misma
+  lista vacía mientras no lee el disco (`fieldQueueNow`, test): una nueva en cada lectura hacía girar
+  `useSyncExternalStore`.
   `aviso-montado` descartado deja la marca `aviso-montado-tarde` con 0 ms: el remontaje sigue a la vista.
 - Corrección del 04/11: el medidor contaba cuadros normales como caídos. Las cifras de
   cuadros anteriores al 04/11 no valen; los milisegundos con nombre sí.

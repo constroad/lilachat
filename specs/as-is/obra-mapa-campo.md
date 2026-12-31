@@ -32,6 +32,13 @@
   0+058». Para que no parpadee, se queda con el tramo que ya nombraba mientras el otro no esté más de 3 m más cerca.
 - Un GPS peor que ±30 m dice «GPS impreciso ±85 m». Sin permiso: «Sin permiso de ubicación»; sin lectura todavía:
   «Buscando tu ubicación…».
+- Sin lectura a los 15 s (`GPS_WAIT_MS`; José 31/12, bajo techo esperaba para siempre y «no hay ni un reintentar»): el
+  chip dice «Sin señal de GPS · Bajo techo el GPS no llega: sal a cielo abierto y toca «Reintentar».» con el botón
+  «Reintentar» (`mapa-gps-reintentar`, vuelve a empezar la lectura). A la vez pide a la red una lectura gruesa
+  (`Accuracy.Balanced`): si llega, el punto sale con «Aproximada, sin GPS: ±350 m» hasta que llegue el GPS. La espera
+  se reporta una vez por apertura a LilaStore como error `gps` («gps_timeout: … permiso granted · precisión
+  BestForNavigation»). Motor `followWaitText`, `gpsTimeoutMessage` en `shared/src/fieldFollow.ts` (+ test); el hook,
+  `useFollowMe.test.ts`; flujo `app/.maestro/map-walk-nofix.yaml` (emulador arrancado sin `geo fix`).
 
 ### «Bajar mapa para usar sin señal» (APK y web)
 

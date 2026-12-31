@@ -4,6 +4,7 @@ import {
   instalarCapturaGlobal,
   instalarDetectorDeTrabas,
   instalarEnvioAutomatico,
+  reportUncleanExit,
 } from './src/diagnostico/diagnostico';
 
 import * as Updates from 'expo-updates';
@@ -26,7 +27,8 @@ import './src/chat/location/liveLocationTask';
 if (Updates.isEnabled) emptyUpdatesLog();
 instalarCapturaGlobal(reportToServer);
 instalarDetectorDeTrabas();
-instalarEnvioAutomatico();
+// The last run's death in front of her goes up with the first send (José 31/12).
+void reportUncleanExit().finally(instalarEnvioAutomatico);
 // Every request says its build: below LilaStore's minimum the server answers 426 (backlog 32).
 setAppBuild(versionCodeActual());
 // ...and which OTA update runs (`embedded` = the code inside the APK): a report tells the code from the installed build.

@@ -2,6 +2,8 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
+import * as Updates from 'expo-updates';
+import { HEARTBEAT_EVERY_MS, LONG_STALL_MS, heartbeatOf, reportVersion, stallMessage, uncleanExitMessage } from './exitWatch';
 import { agregar, entradaDeError, esEntrada, MAX_ENTRADAS, tocaEnviar, type EntradaDiagnostico } from './motor';
 import { withoutSent } from './motor';
 import { backgroundMsAt, enterBackground, enterForeground, honestDuration, ledgerAtStart } from './motor';
@@ -18,6 +20,8 @@ const CLAVE = 'lilachat.diagnostico';
 const CLAVE_INSTALL = 'lilachat.diagnostico.install';
 /** What the store has not accepted yet (12/12): the log stays whole on the phone, but each entry goes up once. */
 const PENDING_KEY = 'lilachat.diagnostico.pendientes';
+/** The last run's heartbeat (José 31/12): unclean at launch means it died in front of her. */
+const HEARTBEAT_KEY = 'lilachat.diagnostico.heartbeat';
 const TIENDA = 'https://lilastore.constroad.com';
 /** El slug de la app en LilaStore = el de `app.json`. */
 const SLUG = 'lilachat';
@@ -135,7 +139,8 @@ export async function enviarDiagnostico(): Promise<EnvioDiagnostico> {
   const cuerpo = {
     slug: SLUG,
     installId: await idDeInstalacion(),
-    version: Constants.expoConfig?.version ?? '',
+    // Which OTA ran (José 31/12): the versionCode alone does not tell one from the next.
+    version: reportVersion(Constants.expoConfig?.version ?? '', Updates.updateId),
     versionCode: Constants.expoConfig?.android?.versionCode ?? 0,
     plataforma: 'android',
     entradas: batch,
@@ -166,12 +171,25 @@ const TIC_MS = 500;
 const TRABA_MS = 250;
 const VENTANA_TRABAS_MS = 60_000;
 
+function beat(clean: boolean, at: number): void {
+  void AsyncStorage.setItem(HEARTBEAT_KEY, JSON.stringify({ at, clean })).catch(() => undefined);
+}
+
+/** At launch, before the first heartbeat: the last run died in front of her (a freeze the system killed, a native crash). */
+export async function reportUncleanExit(): Promise<void> {
+  const last = heartbeatOf(await AsyncStorage.getItem(HEARTBEAT_KEY).catch(() => null));
+  const message = uncleanExitMessage(last, Date.now());
+  if (message) await registrarError(new Error(message), 'cierre');
+}
+
 export function instalarDetectorDeTrabas(): void {
   let reloj: ReturnType<typeof setInterval> | null = null;
   let esperado = 0;
   let desde = 0;
   let trabas = 0;
   let peor = 0;
+  let lastBeatAt = 0;
+  let lastFreezeAt = 0;
 
   const tic = () => {
     const ahora = Date.now();
@@ -181,6 +199,16 @@ export function instalarDetectorDeTrabas(): void {
     if (atraso > TRABA_MS && honestDuration({ ms: atraso, backgroundMs: 0 }) !== null) {
       trabas += 1;
       peor = Math.max(peor, atraso);
+      // A freeze she felt goes up as an error at once, not in the minute's timing (José 31/12).
+      // At most one a minute: a freeze that keeps coming back does not flood the store.
+      if (atraso >= LONG_STALL_MS && ahora - lastFreezeAt >= VENTANA_TRABAS_MS) {
+        lastFreezeAt = ahora;
+        void registrarError(new Error(stallMessage(atraso)), 'hilo-js').then(enviarDiagnostico);
+      }
+    }
+    if (ahora - lastBeatAt >= HEARTBEAT_EVERY_MS) {
+      lastBeatAt = ahora;
+      beat(false, ahora);
     }
     if (ahora - desde < VENTANA_TRABAS_MS) return;
     if (trabas > 0) void registrarPerf('hilo-js', peor, { trabas });
@@ -197,6 +225,7 @@ export function instalarDetectorDeTrabas(): void {
   const apagar = () => {
     if (reloj) clearInterval(reloj);
     reloj = null;
+    beat(true, Date.now());
   };
   AppState.addEventListener('change', (estado) => (estado === 'active' ? encender() : apagar()));
   if (AppState.currentState === 'active') encender();

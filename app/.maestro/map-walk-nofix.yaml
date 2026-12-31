@@ -3,7 +3,8 @@
 # «Sin señal de GPS» with «Reintentar»; a minute tapping the zoom every 15 s (each tap must answer), then «‹ Avance»
 # must bring the board back.
 #
-# Before: the `E2E_PLANTA=1` harness with the real map, an emulator booted cold with NO `adb emu geo fix` yet.
+# Before: the `E2E_PLANTA=1` harness with the real map, and no fix: `adb shell cmd location set-location-enabled false`
+# (the emulator remembers the last geo fix across boots); back to `true` after.
 #
 #   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/map-walk-nofix.yaml
 appId: ${APP_ID}
@@ -58,6 +59,14 @@ appId: ${APP_ID}
           timeout: 2000
 - tapOn:
     id: "mapa-recorrer"
+# With the phone's location off, Google asks to turn it on, ONCE: «No thanks» keeps her with no fix, and coming back
+# must not ask again (it did, without end, until 31/12).
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button2"
+    timeout: 30000
+- tapOn:
+    id: "android:id/button2"
 - extendedWaitUntil:
     visible:
       id: "recorrido-titulo"
@@ -65,17 +74,27 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Buscando tu ubicación…"
     timeout: 30000
+# Location off says so; a phone indoors with it on says «Sin señal de GPS» after 15 s (unit tests cover both).
 - extendedWaitUntil:
-    visible: "Sin señal de GPS"
+    visible: "Ubicación apagada|Sin señal de GPS"
     timeout: 40000
 - assertVisible:
     id: "mapa-gps-reintentar"
 - takeScreenshot: recorrido-sin-gps
+- assertNotVisible:
+    id: "android:id/button2"
+# «Reintentar» asks again: Google's dialog once more, «No thanks», and the chip says it again.
 - tapOn:
     id: "mapa-gps-reintentar"
 - extendedWaitUntil:
-    visible: "Buscando tu ubicación…"
-    timeout: 10000
+    visible:
+      id: "android:id/button2"
+    timeout: 15000
+- tapOn:
+    id: "android:id/button2"
+- extendedWaitUntil:
+    visible: "Ubicación apagada|Sin señal de GPS"
+    timeout: 20000
 - repeat:
     times: 4
     commands:

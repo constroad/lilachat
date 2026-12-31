@@ -6,7 +6,7 @@ import { registrarError } from '../../../diagnostico/diagnostico';
 
 export type FollowFix = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null; /** From the network, not the GPS (indoors). */ coarse?: boolean };
 /** `slow`: no fix after `GPS_WAIT_MS`; `retry` starts the watch again (José 31/12, indoors). */
-export type FollowMe = { fix: FollowFix | null; denied: boolean; slow: boolean; retry: () => void };
+export type FollowMe = { fix: FollowFix | null; denied: boolean; slow: boolean; /** The phone's location is off (the watch failed). */ off: boolean; retry: () => void };
 
 /** The wait goes up to LilaStore once per run of the app, not at every «Reintentar». */
 let waitReported = false;
@@ -31,9 +31,13 @@ function headingOf(position: Location.LocationObject, from: WorkMapPoint | null,
 export function useFollowMe(on: boolean): FollowMe {
   const [state, setState] = useState<{ fix: FollowFix | null; denied: boolean }>({ fix: null, denied: false });
   const [slow, setSlow] = useState(false);
+  const [off, setOff] = useState(false);
   const [round, setRound] = useState(0);
   const [active, setActive] = useState(AppState.currentState === 'active');
   const lastCourse = useRef<{ point: WorkMapPoint; heading: number | null } | null>(null);
+  // The phone's location off: Google's «turn on location» dialog takes the app to the background and back. Asking
+  // again on that return showed the dialog again, without end (emulator 31/12): only «Reintentar» asks again.
+  const blocked = useRef(false);
   useEffect(() => {
     const listener = AppState.addEventListener('change', (next) => setActive(next === 'active'));
     return () => listener.remove();
@@ -45,7 +49,7 @@ export function useFollowMe(on: boolean): FollowMe {
       setSlow(false);
       return;
     }
-    if (!active) return;
+    if (!active || blocked.current) return;
     let alive = true;
     let precise = false;
     let watch: Location.LocationSubscription | null = null;
@@ -61,7 +65,7 @@ export function useFollowMe(on: boolean): FollowMe {
     };
     // Indoors the GPS may never answer: say so, ask the network for a coarse reading, and report the wait once.
     const waited = setTimeout(() => {
-      if (!alive || precise) return;
+      if (!alive || precise || blocked.current) return;
       setSlow(true);
       void Location.getForegroundPermissionsAsync().then((permission) => {
         if (waitReported) return;
@@ -80,6 +84,11 @@ export function useFollowMe(on: boolean): FollowMe {
       take(await Location.getLastKnownPositionAsync().catch(() => null));
       const subscription = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: EVERY_M }, take).catch((failure: Error) => {
         console.warn('work map: follow watch failed', failure.name);
+        if (alive) {
+          blocked.current = true;
+          setOff(true);
+          setSlow(true);
+        }
         return null;
       });
       if (alive) watch = subscription;
@@ -92,8 +101,10 @@ export function useFollowMe(on: boolean): FollowMe {
     };
   }, [on, active, round]);
   const retry = useCallback(() => {
+    blocked.current = false;
+    setOff(false);
     setSlow(false);
     setRound((now) => now + 1);
   }, []);
-  return useMemo(() => ({ ...state, slow: slow && !state.fix, retry }), [state, slow, retry]);
+  return useMemo(() => ({ ...state, slow: slow && !state.fix, off: off && !state.fix, retry }), [state, slow, off, retry]);
 }

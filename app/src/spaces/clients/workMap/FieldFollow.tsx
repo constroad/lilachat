@@ -11,8 +11,8 @@ const FIRST_MOVE_MS = 600;
 const STEP_MOVE_MS = 400;
 
 /** The chip's words: while there is no fix yet (and why, after a while), the phone refused the location, or where she is. */
-function chipTextOf(live: { denied: boolean; fix: FollowFix | null; slow: boolean }, place: PlanPlace | null): { title: string; detail: string | null; retry: boolean } {
-  const waiting = followWaitText({ denied: live.denied, hasFix: Boolean(live.fix), slow: live.slow });
+function chipTextOf(live: { denied: boolean; fix: FollowFix | null; slow: boolean; off: boolean }, place: PlanPlace | null): { title: string; detail: string | null; retry: boolean } {
+  const waiting = followWaitText({ denied: live.denied, hasFix: Boolean(live.fix), slow: live.slow, off: live.off });
   if (waiting || !live.fix) return waiting ?? { title: 'Buscando tu ubicación…', detail: null, retry: false };
   return { ...planPlaceText(place ?? { kind: 'none' }, live.fix.accuracyM, live.fix.coarse), retry: false };
 }

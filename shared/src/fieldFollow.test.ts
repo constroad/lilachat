@@ -176,6 +176,10 @@ describe('«Recorrido» without a GPS fix (José 31/12: indoors it said «Buscan
     expect(followWaitText({ denied: false, hasFix: false, slow: true })).toEqual({ title: 'Sin señal de GPS', detail: 'Bajo techo el GPS no llega: sal a cielo abierto y toca «Reintentar».', retry: true });
   });
 
+  it('the phone\'s location off says so, with «Reintentar»', () => {
+    expect(followWaitText({ denied: false, hasFix: false, slow: true, off: true })).toEqual({ title: 'Ubicación apagada', detail: 'Actívala en el teléfono y toca «Reintentar».', retry: true });
+  });
+
   it('a refused permission says so; with a fix there is nothing to wait for', () => {
     expect(followWaitText({ denied: true, hasFix: false, slow: true })).toMatchObject({ title: 'Sin permiso de ubicación', retry: false });
     expect(followWaitText({ denied: false, hasFix: true, slow: true })).toBeNull();

@@ -7,9 +7,11 @@ vi.mock('react', async () => {
   const { createRequire } = await import('node:module');
   return createRequire(import.meta.url)('../../../../../node_modules/react/index.js');
 });
-vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) } }));
+vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: (_event: string, listener: (next: string) => void) => { gps.appState = listener; return { remove: () => undefined }; } } }));
 const gps = vi.hoisted(() => ({
   watches: 0,
+  watchFails: false,
+  appState: null as null | ((next: string) => void),
   coarse: null as null | { coords: { latitude: number; longitude: number; accuracy: number } },
   reported: [] as Array<{ message: string; origin?: string }>,
 }));
@@ -21,6 +23,8 @@ vi.mock('expo-location', () => ({
   // Indoors: the watch starts and never reads anything.
   watchPositionAsync: async () => {
     gps.watches += 1;
+    // The phone's location off: Google asks to turn it on, and «No thanks» ends the request.
+    if (gps.watchFails) throw new Error('Location services are disabled');
     return { remove: () => undefined };
   },
   getCurrentPositionAsync: async () => {
@@ -37,6 +41,7 @@ describe('useFollowMe with no GPS fix', () => {
     vi.useFakeTimers();
     gps.watches = 0;
     gps.coarse = null;
+    gps.watchFails = false;
   });
   afterEach(() => vi.useRealTimers());
 
@@ -70,5 +75,21 @@ describe('useFollowMe with no GPS fix', () => {
     await flush();
     expect(result.current.fix).toEqual({ point: { lat: -12.06, lng: -77.04 }, accuracyM: 350, headingDeg: null, coarse: true });
     expect(result.current.slow).toBe(false);
+  });
+
+  it('with the location off it says so at once and does not ask again on its own when she comes back (José 31/12)', async () => {
+    gps.watchFails = true;
+    const { result } = renderHook(() => useFollowMe(true));
+    await flush();
+    expect(gps.watches).toBe(1);
+    expect(result.current).toMatchObject({ slow: true, off: true });
+    // Google's «turn on location» dialog takes the app to the background and back: that alone must not ask again.
+    act(() => gps.appState?.('background'));
+    act(() => gps.appState?.('active'));
+    await flush();
+    expect(gps.watches).toBe(1);
+    act(() => result.current.retry());
+    await flush();
+    expect(gps.watches).toBe(2);
   });
 });

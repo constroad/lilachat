@@ -38,7 +38,11 @@
   (`Accuracy.Balanced`): si llega, el punto sale con «Aproximada, sin GPS: ±350 m» hasta que llegue el GPS. La espera
   se reporta una vez por apertura a LilaStore como error `gps` («gps_timeout: … permiso granted · precisión
   BestForNavigation»). Motor `followWaitText`, `gpsTimeoutMessage` en `shared/src/fieldFollow.ts` (+ test); el hook,
-  `useFollowMe.test.ts`; flujo `app/.maestro/map-walk-nofix.yaml` (emulador arrancado sin `geo fix`).
+  `useFollowMe.test.ts`; flujo `app/.maestro/map-walk-nofix.yaml` (emulador con la ubicación apagada).
+- Con la ubicación del teléfono apagada, Google pide encenderla; si ella dice «No thanks», el chip dice al momento
+  «Ubicación apagada · Actívala en el teléfono y toca «Reintentar».». Volver a la app no la vuelve a pedir: antes el
+  diálogo volvía sin fin (al cerrarse, la app volvía al frente y pedía de nuevo; emulador 31/12). Solo «Reintentar»
+  pide otra vez.
 
 ### «Bajar mapa para usar sin señal» (APK y web)
 

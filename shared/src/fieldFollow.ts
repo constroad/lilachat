@@ -165,9 +165,10 @@ export function followAfter(mode: FollowMode, event: FollowEvent): FollowMode {
 export const GPS_WAIT_MS = 15_000;
 
 /** The chip while there is no fix; null once there is one. */
-export function followWaitText(state: { denied: boolean; hasFix: boolean; slow: boolean }): { title: string; detail: string | null; retry: boolean } | null {
+export function followWaitText(state: { denied: boolean; hasFix: boolean; slow: boolean; /** The phone's location is off. */ off?: boolean }): { title: string; detail: string | null; retry: boolean } | null {
   if (state.denied) return { title: 'Sin permiso de ubicación', detail: 'Actívalo en los ajustes del teléfono para ver dónde estás.', retry: false };
   if (state.hasFix) return null;
+  if (state.off) return { title: 'Ubicación apagada', detail: 'Actívala en el teléfono y toca «Reintentar».', retry: true };
   if (!state.slow) return { title: 'Buscando tu ubicación…', detail: null, retry: false };
   return { title: 'Sin señal de GPS', detail: 'Bajo techo el GPS no llega: sal a cielo abierto y toca «Reintentar».', retry: true };
 }

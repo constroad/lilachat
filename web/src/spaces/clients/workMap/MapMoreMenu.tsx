@@ -43,7 +43,7 @@ export function MapMoreMenu(props: MoreActions) {
     <div ref={holder} className="relative">
       <button type="button" data-testid="mapa-mas" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((shown) => !shown)} aria-label={props.round ? 'Más opciones del mapa' : undefined} className={props.className}>{props.round ? <MoreVertical size={18} /> : <><MoreHorizontal size={16} /> Más</>}</button>
       {open ? (
-        <div role="menu" data-testid="mapa-mas-menu" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-outline/15 bg-surface p-1.5 shadow-lg">
+        <div role="menu" data-testid="mapa-mas-menu" className="pointer-events-auto absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-outline/15 bg-surface p-1.5 shadow-lg">
           {items.map((item) => {
             const Icon = ICONS[item.key];
             const body = <><Icon size={16} className="shrink-0 text-on-surface-variant" />{item.label}</>;

@@ -16,6 +16,13 @@ describe('«Más» over the work map', () => {
     expect(screen.queryByTestId('mapa-mas-menu')).toBeNull();
   });
 
+  it('José 31/12: on a phone the ⋮ sits in the map overlay that lets taps through to the map; its list takes the taps itself', () => {
+    // The phone's web: «Bajar mapa para usar sin señal» drew over the map, and the tap went to the map under it.
+    render(<div className="pointer-events-none"><MapMoreMenu pageUrl="https://portal/x" onPick={vi.fn()} draws edits admin round offline className="pointer-events-auto" /></div>);
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones del mapa' }));
+    expect(screen.getByTestId('mapa-mas-menu')).toHaveClass('pointer-events-auto');
+  });
+
   it('who only looks gets export and Portal; Escape and a click outside close it', () => {
     render(<div><span data-testid="fuera">x</span><MapMoreMenu pageUrl="https://portal/x" onPick={vi.fn()} draws={false} edits={false} admin={false} className="" /></div>);
     fireEvent.click(screen.getByTestId('mapa-mas'));

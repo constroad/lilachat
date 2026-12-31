@@ -263,12 +263,16 @@ function useLineData(map: maplibregl.Map | null, ready: boolean, props: { stretc
   useObservationData(map, ready, props.observations);
 }
 
+/** A browser that cannot give MapLibre a WebGL context (old, or with the graphics turned off). */
+const NO_MAP_TEXT = { title: 'Este navegador no puede dibujar el mapa.', detail: 'Ábrelo en Chrome actualizado o en la app de Obrix.' };
+
 export default function WorkMapCanvas(props: { view: WorkMapView; expanded: boolean; /** The phone's sheet height: the zoom and «Mi ubicación» rise above it (José 28/11). */ controlsInset?: number; /** The selected layer's «42 %» beside each street (design ma01). */ labels?: StationMark[]; pins?: DischargePin[]; stretches?: WorkMapLine[]; /** «0+100» on the road (audit item 10). */ stations?: StationMark[]; /** The part of a street without a stretch (audit item 15). */ bare?: WorkMapLine[]; onTap?: (point: WorkMapPoint, roads: TapFeatures, zoom?: number) => void; /** Draggable ends of a picked street (José 08/11). */ handles?: StreetHandle[]; onHandleDrop?: HandleDrop; /** A tap on a pin (the «Fotos» layer, José 08/11). */ onPin?: (id: string) => void; /** A place found by the search: the map flies there (José 08/11). */ focus?: WorkMapPoint | null; /** A street just picked whole: the map shows both of its ends. */ frame?: MapFrame | null; /** Portal's drawings (José 19/11). */ marks?: readonly WorkMapMark[]; /** Portal's observations, as pins (José 19/11). */ observations?: readonly WorkMapObservation[]; /** The drawing or observation whose card stays open. */ selected?: MapPick | null; onSelect?: (pick: MapPick | null) => void; /** A thumbnail of a card: the photo full size. */ onCardPhoto?: (photo: ViewableFile, all: ViewableFile[]) => void; /** The number of each street being marked, at its start (ma02). */ numbers?: StationMark[]; /** «Marcar calles» (ma02): quiet base map, scale chip and «Mi ubicación» at the top right. */ marking?: boolean; /** José 30/12, the work map in the field: «Seguirme» and where she is on these tramos. */ follow?: readonly WorkMapStreet[]; /** «Recorrido» (José 30/12): it opens already following her. */ followFirst?: boolean; /** Over the «dónde estoy» chip, with her live fix («Marcar aquí»). */ foot?: (fix: FollowFixWeb | null) => ReactNode; /** «Pegar enlaces»: the roads under these points, read once the map shows them. */ probe?: RoadProbe | null }) {
   const { view, expanded } = props;
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const firstBounds = useRef(view.bounds);
   const [ready, setReady] = useState(false);
+  const [noMap, setNoMap] = useState(false);
   const dark = useDarkClass();
   const firstDark = useRef(dark);
   const [onTap, onPin, onHandleDrop] = [useLatest(props.onTap), useLatest(props.onPin), useLatest(props.onHandleDrop)];
@@ -278,7 +282,15 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   useEffect(() => {
     if (!holder.current) return undefined;
     const bounds = firstBounds.current ?? undefined;
-    const created = new maplibregl.Map({ container: holder.current, style: workMapStyleFor(firstDark.current) as unknown as maplibregl.StyleSpecification, bounds, fitBoundsOptions: FIT, attributionControl: { compact: true } });
+    let created: maplibregl.Map;
+    try {
+      created = new maplibregl.Map({ container: holder.current, style: workMapStyleFor(firstDark.current) as unknown as maplibregl.StyleSpecification, bounds, fitBoundsOptions: FIT, attributionControl: { compact: true } });
+    } catch (error) {
+      // No WebGL in this browser (E2E 31/12): the map says so instead of taking the whole app down.
+      console.warn('work-map: the map cannot be drawn here', error);
+      setNoMap(true);
+      return undefined;
+    }
     created.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     foldAttribution(created);
     // The field map follows her instead (`useFieldFollowWeb`); the others take one reading.
@@ -325,7 +337,12 @@ export default function WorkMapCanvas(props: { view: WorkMapView; expanded: bool
   return (
     <div className="absolute inset-0">
       <div ref={holder} data-testid="mapa-lienzo" data-listo={ready} className={`h-full w-full ${props.marking ? 'work-map-marking' : ''}`} />
-      {ready ? null : (
+      {noMap ? (
+        <div data-testid="mapa-sin-webgl" className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-surface-variant px-6 text-center">
+          <p className="text-[14px] font-semibold text-on-surface">{NO_MAP_TEXT.title}</p>
+          <p className="text-[12px] text-on-surface-variant">{NO_MAP_TEXT.detail}</p>
+        </div>
+      ) : ready ? null : (
         <div data-testid="mapa-cargando" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface">
           <div className="absolute inset-0 animate-pulse bg-surface-variant" />
           <p className="relative text-[12px] text-on-surface-variant">{MAP_LOADING_TEXT}</p>

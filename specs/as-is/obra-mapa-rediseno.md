@@ -177,6 +177,16 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   APK `app/.maestro/map-edit.yaml` (dentro de `app/e2e/map-redesign.sh`). Las entradas viejas del «⋯» (Editar
   croquis, Marcar calles, Una sola calle, Etapas) siguen mientras tanto.
 
+### Web del celular: el menú «Más» y el mapa sin WebGL (31/12)
+
+- En la web angosta (celular y PWA) el ⋮ vive en la capa flotante del mapa, que deja pasar los toques al mapa
+  (`pointer-events-none`). El botón tomaba el toque pero su lista no: se veía encima del mapa y el toque caía en el mapa
+  (E2E sin conexión 31/12, «Bajar mapa para usar sin señal» no abría nada). La lista (`mapa-mas-menu`) ahora toma los
+  toques (`pointer-events-auto`, test en `MapMoreMenu.test.tsx`). En el escritorio no fallaba.
+- Un navegador sin WebGL hacía que `new maplibregl.Map` reventara y la app entera quedara en «Algo falló al mostrar
+  Obrix». Ahora el lienzo dice «Este navegador no puede dibujar el mapa.» (`mapa-sin-webgl`) y el resto del servicio
+  sigue (`WorkMapCanvas.noWebgl.test.tsx`).
+
 ## Falta (orden de trabajo)
 
 1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos (enlaces

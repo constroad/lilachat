@@ -105,7 +105,7 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
     <Modal visible={props.open} animationType="slide" onRequestClose={props.onClose}>
       <MapContexts kept={kept}>
       <View className="flex-1 bg-background">
-        {props.open ? <WorkMapSurface follow={props.streets} followFirst={Boolean(walk)} foot={walk?.marks ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={setLiveFix} /> : undefined} view={props.view} labels={props.labels} moves controlsInset={margins.pie} stations={props.stations} bare={props.bare} marks={props.marks} observations={props.observations} onPick={picks.pickOnMap} startAt={picks.startAt} pins={props.photos.shown ? props.photos.pins : props.pins} onPin={props.photos.shown ? props.photos.openPin : undefined} stretches={props.stretches} /> : null}
+        {props.open ? <WorkMapSurface follow={props.streets} followFirst={Boolean(walk)} foot={walk?.marks ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={marking ? setLiveFix : undefined} /> : undefined} view={props.view} labels={props.labels} moves controlsInset={margins.pie} stations={props.stations} bare={props.bare} marks={props.marks} observations={props.observations} onPick={picks.pickOnMap} startAt={picks.startAt} pins={props.photos.shown ? props.photos.pins : props.pins} onPin={props.photos.shown ? props.photos.openPin : undefined} stretches={props.stretches} /> : null}
         {picks.card ? (
           <View className="absolute inset-x-3 items-center" style={{ bottom: margins.pie + 72 }}>
             <View style={{ width: '100%', maxWidth: CARD_MAX_WIDTH }}>

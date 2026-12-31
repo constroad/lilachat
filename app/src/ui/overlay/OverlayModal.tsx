@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, type ModalProps } from 'react-native';
 import Animated, { FadeIn, FadeOut, runOnJS, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { newOverlayId, type OverlayHostHandle } from './OverlayHost';
+import { overlayStep } from './layers';
 import { useContextBridge } from './contextBridge';
 
 /**
@@ -32,11 +33,17 @@ export function OverlayModal(props: Props) {
   const latest = useRef({ onRequestClose, onShown });
   latest.current = { onRequestClose, onShown };
 
+  // Whether this modal is on the host now: a hidden one that is not writes nothing (see `overlayStep`).
+  const mounted = useRef(false);
   useEffect(() => {
-    if (!visible) {
+    const step = overlayStep(Boolean(visible), mounted.current);
+    if (step === 'none') return;
+    if (step === 'unmount') {
+      mounted.current = false;
       host.unmount(id);
       return;
     }
+    mounted.current = true;
     host.mount(
       id,
       <Layer key={id} animationType={animationType} testID={testID} onShown={() => latest.current.onShown?.()}>
@@ -46,7 +53,10 @@ export function OverlayModal(props: Props) {
     );
   });
 
-  useEffect(() => () => host.unmount(id), [host, id]);
+  useEffect(() => () => {
+    mounted.current = false;
+    host.unmount(id);
+  }, [host, id]);
 
   return null;
 }

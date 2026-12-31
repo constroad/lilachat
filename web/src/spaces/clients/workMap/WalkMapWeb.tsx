@@ -29,11 +29,11 @@ function WalkBar(props: { offline: OfflinePackState; onBack: () => void }) {
 }
 
 /** «Marcar aquí»: on once the GPS has her; it opens the sheet with the point she stood on. */
-/** `onFix`: each new reading goes up, so the open sheet marks where she stands now (APK E2E 30/12). */
-function MarkHereButton(props: { fix: FollowFixWeb | null; onPress: (fix: MarkFix) => void; onFix: (fix: MarkFix | null) => void }) {
+/** `onFix`, only while the sheet is open: each new reading goes up, so it marks where she stands now (APK E2E 30/12). */
+function MarkHereButton(props: { fix: FollowFixWeb | null; onPress: (fix: MarkFix) => void; onFix?: (fix: MarkFix | null) => void }) {
   const { fix, onFix } = props;
   useEffect(() => {
-    onFix(fix ? fixOf(fix) : null);
+    onFix?.(fix ? fixOf(fix) : null);
   }, [fix, onFix]);
   return (
     <button type="button" data-testid="recorrido-marcar" disabled={!fix} onClick={() => fix && props.onPress(fixOf(fix))} className={`flex min-h-[52px] items-center gap-2 rounded-full px-5 text-[16px] font-bold shadow-md ${fix ? 'bg-on-surface text-surface' : 'bg-surface-variant text-on-surface-variant'}`}>
@@ -108,7 +108,7 @@ export function WalkMapWeb(props: { canvas: Omit<CanvasProps, 'expanded' | 'foll
   return (
     <div data-testid="recorrido" className="fixed inset-0 z-50 bg-surface-variant">
       <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-        <WorkMapCanvas {...props.canvas} expanded followFirst foot={send ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={setLiveFix} /> : undefined} />
+        <WorkMapCanvas {...props.canvas} expanded followFirst foot={send ? (fix) => <MarkHereButton fix={fix} onPress={(at) => { setLiveFix(at); setMarking(true); }} onFix={marking ? setLiveFix : undefined} /> : undefined} />
       </Suspense>
       <WalkBar offline={props.offline} onBack={props.onClose} />
       {said ? <p data-testid="recorrido-aviso" role="status" className="pointer-events-none absolute inset-x-3 top-20 z-10 mx-auto w-fit rounded-xl bg-on-surface px-4 py-2.5 text-[14px] font-semibold text-surface">{said}</p> : null}

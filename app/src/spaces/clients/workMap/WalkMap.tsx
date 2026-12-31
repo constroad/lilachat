@@ -53,12 +53,12 @@ export function WalkBar(props: { top: number; offline: OfflinePackState; waiting
 }
 
 /** «Marcar aquí»: on until the GPS has her, then it opens the sheet with the point she stood on. */
-/** `onFix`: each new reading goes up, so the open sheet marks where she stands now (APK E2E 30/12). */
-export function MarkHereButton(props: { fix: FollowFix | null; onPress: (fix: MarkFix) => void; onFix: (fix: MarkFix | null) => void }) {
+/** `onFix`, only while the sheet is open: each new reading goes up, so it marks where she stands now (APK E2E 30/12). */
+export function MarkHereButton(props: { fix: FollowFix | null; onPress: (fix: MarkFix) => void; onFix?: (fix: MarkFix | null) => void }) {
   const colors = useColores();
   const { fix, onFix } = props;
   useEffect(() => {
-    onFix(fix ? fixOf(fix) : null);
+    onFix?.(fix ? fixOf(fix) : null);
   }, [fix, onFix]);
   return (
     <Pressable testID="recorrido-marcar" accessibilityRole="button" accessibilityState={{ disabled: !fix }} disabled={!fix} onPress={() => fix && props.onPress(fixOf(fix))} className={`min-h-[52px] flex-row items-center gap-2 rounded-full px-5 ${fix ? 'bg-on-surface' : 'bg-surface-variant'}`} style={MAP_SHADOW}>

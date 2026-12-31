@@ -140,6 +140,12 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
 - La hoja «¿Qué hay aquí?» sigue el GPS mientras está abierta (`onFix` de «Marcar aquí»): la primera lectura del
   teléfono puede ser la última conocida (±100 m) y el aviso «Espera unos segundos» no servía porque la hoja se quedaba
   con ella. El tipo y la nota elegidos no se borran con cada lectura (se limpian solo al abrir).
+- OTA acf971bc (31/12): en el teléfono de José «Recorrer obra» dio «Algo se rompió» con «Maximum update depth
+  exceeded»; la pila muestra `unmount` de un `OverlayModal` oculto, llamado desde su efecto sin dependencias en cada
+  render. Desde 628aad80 el mapa completo se redibujaba con cada lectura del GPS (`onFix`), y dentro de ese overlay
+  viven otros modales ocultos (la hoja de la marca, los visores). No se reprodujo en el emulador (GPS simulado).
+  Arreglo: un modal oculto que no está en el host no escribe nada (`overlayStep` en `ui/overlay/layers.ts`, con
+  test) y «Marcar aquí» sube el GPS solo con la hoja abierta.
 - Visto y sin resolver: en «Recorrido» un botón redondo vacío bajo el zoom. Cambiar la etapa al editar un tramo no se
   envía (la etapa se cambia en «Etapas»).
 

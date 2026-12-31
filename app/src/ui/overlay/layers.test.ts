@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { removeLayer, replaceOrAppend } from './layers';
+import { overlayStep, removeLayer, replaceOrAppend } from './layers';
 
 /**
  * The stack of in-window overlays (plan 1, F1). Measured on the emulator
@@ -44,5 +44,17 @@ describe('overlayInsets (José 13/11: the clip sheet under Android\'s buttons)',
     expect(overlayInsets({ top: 0, right: 0, bottom: 0, left: 0 }, window)).toEqual({ top: 0, right: 0, bottom: 48, left: 0 });
     expect(overlayInsets(null, window)).toBe(window);
     expect(overlayInsets(window, null)).toBe(window);
+  });
+});
+
+describe('overlayStep (OTA acf971bc, 31/12: «Maximum update depth exceeded» in «Recorrido»)', () => {
+  it('a hidden modal that is not on the host does nothing: no state written on every render', () => {
+    expect(overlayStep(false, false)).toBe('none');
+  });
+
+  it('a modal that closes leaves the host once; a visible one hands its content on each render', () => {
+    expect(overlayStep(false, true)).toBe('unmount');
+    expect(overlayStep(true, false)).toBe('mount');
+    expect(overlayStep(true, true)).toBe('mount');
   });
 });

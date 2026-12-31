@@ -38,12 +38,17 @@ export function useFollowMe(on: boolean): FollowMe {
   // The phone's location off: Google's «turn on location» dialog takes the app to the background and back. Asking
   // again on that return showed the dialog again, without end (emulator 31/12): only «Reintentar» asks again.
   const blocked = useRef(false);
+  // Android opens its permission screen on every ask, granted or not: the app goes to the background and back, and
+  // that return re-ran this effect, which asked again — for ever on a Samsung (José 31/12: «Buscando tu ubicación…»
+  // with no end, the watch and the 15 s wait never lived). The opening and «Reintentar» ask; a return only reads.
+  const askedRound = useRef<number | null>(null);
   useEffect(() => {
     const listener = AppState.addEventListener('change', (next) => setActive(next === 'active'));
     return () => listener.remove();
   }, []);
   useEffect(() => {
     if (!on) {
+      askedRound.current = null;
       lastCourse.current = null;
       setState((before) => (before.fix || before.denied ? { fix: null, denied: false } : before));
       setSlow(false);
@@ -77,8 +82,10 @@ export function useFollowMe(on: boolean): FollowMe {
         setState({ fix: { point: { lat: position.coords.latitude, lng: position.coords.longitude }, accuracyM: position.coords.accuracy ?? null, headingDeg: null, coarse: true }, denied: false });
       }).catch(() => undefined);
     }, GPS_WAIT_MS);
+    const ask = askedRound.current !== round;
+    askedRound.current = round;
     void (async () => {
-      const permission = await Location.requestForegroundPermissionsAsync().catch(() => null);
+      const permission = await (ask ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync()).catch(() => null);
       if (!alive) return;
       if (permission?.status !== 'granted') return setState({ fix: null, denied: true });
       take(await Location.getLastKnownPositionAsync().catch(() => null));

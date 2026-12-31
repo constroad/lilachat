@@ -1,0 +1,45 @@
+# «Recorrer obra» with the phone's location ON and a GPS that answers (José 31/12, real Samsung: «Esperando el GPS…»
+# for ever and the app closed by itself). Opens «Recorrido»; the runner walks `adb emu geo fix` along a tramo while
+# the chip must leave «Buscando tu ubicación…» and name the tramo, and the app must stay up.
+#
+# Before: the `E2E_PLANTA=1 E2E_PLANTA_MAP=<real map>` harness, location on, one `adb emu geo fix` on the work.
+#
+#   flow.sh --device "$ANDROID_SERIAL" test -e APP_ID=com.lilachat.app.e2e app/.maestro/map-walk-gps.yaml
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-map"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-carrusel"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow: { file: _avisos-debug.yaml }
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "mapa-recorrer"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
+- tapOn:
+    id: "mapa-recorrer"
+- extendedWaitUntil:
+    visible:
+      id: "recorrido-titulo"
+    timeout: 30000
+- takeScreenshot: recorrido-abierto

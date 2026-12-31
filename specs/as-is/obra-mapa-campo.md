@@ -43,6 +43,21 @@
   «Ubicación apagada · Actívala en el teléfono y toca «Reintentar».». Volver a la app no la vuelve a pedir: antes el
   diálogo volvía sin fin (al cerrarse, la app volvía al frente y pedía de nuevo; emulador 31/12). Solo «Reintentar»
   pide otra vez.
+- **El permiso se pide una vez por apertura** (José 31/12 noche, APK 0.1.200 en su Samsung: «Esperando el GPS…» y
+  «Buscando tu ubicación…» para siempre, y la app se cerraba). Causa: Android abre su pantalla de permisos en CADA
+  pedido, aunque el permiso ya esté dado (`expo-modules-core` llama `requestPermissions` siempre). Esa pantalla manda la
+  app al fondo y de vuelta; el efecto de `useFollowMe` dependía de ese estado, así que la vuelta lo corría de nuevo y
+  volvía a pedir: un bucle en el que la lectura del GPS y la espera de 15 s nunca vivían (por eso nunca salió «Sin
+  señal de GPS» ni llegó un `gps_timeout` a LilaStore). En el emulador se vio con logs: tras abrir «Recorrido»,
+  efecto → fondo → efecto → frente → pedido otra vez, y 10 aperturas de `GrantPermissionsActivity` en 13 s (el
+  emulador sale del bucle por carrera; el teléfono no). Ahora la apertura y «Reintentar» piden; la vuelta del fondo
+  solo lee el permiso (`getForegroundPermissionsAsync`, sin pantalla). Test en `useFollowMe.test.ts` (el pedido que
+  manda la app al fondo y de vuelta: un pedido, una lectura viva, «Sin señal de GPS» a los 15 s). Flujo
+  `app/.maestro/map-walk-gps.yaml` (ubicación encendida, el guion camina `adb emu geo fix`). E2E 31/12 (tablet
+  `lilarte-tablet`, debug contra el arnés con el mapa real de COPSAC): con el arreglo, UNA apertura de la pantalla de
+  permisos en 8 min; caminata de 800 m por Tramo 4 a un punto por segundo con el chip al día («Tramo 4 · 0+800 · sobre
+  el eje»); ir al inicio y volver no pidió el permiso y la lectura siguió; sin ANR ni cierre; montón nativo 787 → 824 MB
+  en 4 min caminando (debug; a vigilar, sin crecer en la vuelta).
 - **En la web/PWA, igual** (31/12): `useWatchedFix` (`fieldFollowWeb.tsx`) a los 15 s sin lectura pone «Sin señal de GPS»
   con «Reintentar» y pide una lectura gruesa (`enableHighAccuracy: false`, de hasta 5 min atrás); el error
   `POSITION_UNAVAILABLE` sin ninguna lectura es «Ubicación apagada». Sin permiso sigue «Actívalo en el navegador». La web no

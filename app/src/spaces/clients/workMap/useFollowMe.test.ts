@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '../../../../../node_modules/@testing-library/react';
+import { act, cleanup, renderHook } from '../../../../../node_modules/@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The app carries React 19 and no DOM renderer: its hooks run on the web's React, which is the one the renderer uses.
@@ -10,6 +10,10 @@ vi.mock('react', async () => {
 vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: (_event: string, listener: (next: string) => void) => { gps.appState = listener; return { remove: () => undefined }; } } }));
 const gps = vi.hoisted(() => ({
   watches: 0,
+  requests: 0,
+  reads: 0,
+  /** Android opens its permission screen even when the permission is granted: the app goes to the background and back. */
+  requestPausesApp: false,
   watchFails: false,
   appState: null as null | ((next: string) => void),
   coarse: null as null | { coords: { latitude: number; longitude: number; accuracy: number } },
@@ -17,8 +21,19 @@ const gps = vi.hoisted(() => ({
 }));
 vi.mock('expo-location', () => ({
   Accuracy: { Balanced: 3, BestForNavigation: 6 },
-  requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
-  getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+  requestForegroundPermissionsAsync: async () => {
+    gps.requests += 1;
+    if (gps.requestPausesApp) {
+      gps.appState?.('background');
+      await Promise.resolve();
+      gps.appState?.('active');
+    }
+    return { status: 'granted' };
+  },
+  getForegroundPermissionsAsync: async () => {
+    gps.reads += 1;
+    return { status: 'granted' };
+  },
   getLastKnownPositionAsync: async () => null,
   // Indoors: the watch starts and never reads anything.
   watchPositionAsync: async () => {
@@ -40,10 +55,16 @@ describe('useFollowMe with no GPS fix', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     gps.watches = 0;
+    gps.requests = 0;
+    gps.reads = 0;
+    gps.requestPausesApp = false;
     gps.coarse = null;
     gps.watchFails = false;
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   const flush = async () => {
     for (let round = 0; round < 5; round += 1) await act(async () => { await Promise.resolve(); });
@@ -92,4 +113,36 @@ describe('useFollowMe with no GPS fix', () => {
     await flush();
     expect(gps.watches).toBe(2);
   });
+
+  it('asks the permission once: the return from Android\'s permission screen does not ask again, so the watch lives (José 31/12, Samsung)', async () => {
+    // Each ask went to the background and back, and each return asked again: the watch and the 15 s wait never lived.
+    gps.requestPausesApp = true;
+    const { result } = renderHook(() => useFollowMe(true));
+    await flush();
+    await flush();
+    expect(gps.requests).toBe(1);
+    expect(gps.watches).toBe(1);
+    await act(async () => { vi.advanceTimersByTime(15_000); });
+    await flush();
+    expect(result.current).toMatchObject({ fix: null, slow: true });
+  });
+
+  it('coming back from the background reads the permission without asking; «Reintentar» and a new opening ask again', async () => {
+    const { result, rerender } = renderHook(({ on }) => useFollowMe(on), { initialProps: { on: true } });
+    await flush();
+    expect(gps.requests).toBe(1);
+    act(() => gps.appState?.('background'));
+    act(() => gps.appState?.('active'));
+    await flush();
+    expect(gps.requests).toBe(1);
+    expect(gps.watches).toBe(2);
+    act(() => result.current.retry());
+    await flush();
+    expect(gps.requests).toBe(2);
+    rerender({ on: false });
+    rerender({ on: true });
+    await flush();
+    expect(gps.requests).toBe(3);
+  });
+
 });

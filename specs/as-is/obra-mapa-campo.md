@@ -43,6 +43,10 @@
   «Ubicación apagada · Actívala en el teléfono y toca «Reintentar».». Volver a la app no la vuelve a pedir: antes el
   diálogo volvía sin fin (al cerrarse, la app volvía al frente y pedía de nuevo; emulador 31/12). Solo «Reintentar»
   pide otra vez.
+- **En la web/PWA, igual** (31/12): `useWatchedFix` (`fieldFollowWeb.tsx`) a los 15 s sin lectura pone «Sin señal de GPS»
+  con «Reintentar» y pide una lectura gruesa (`enableHighAccuracy: false`, de hasta 5 min atrás); el error
+  `POSITION_UNAVAILABLE` sin ninguna lectura es «Ubicación apagada». Sin permiso sigue «Actívalo en el navegador». La web no
+  reporta la espera (no tiene diagnóstico a LilaStore). Test `fieldFollowWeb.test.tsx`.
 
 ### «Bajar mapa para usar sin señal» (APK y web)
 

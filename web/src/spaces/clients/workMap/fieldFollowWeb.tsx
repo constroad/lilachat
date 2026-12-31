@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import maplibregl from 'maplibre-gl/dist/maplibre-gl-csp';
-import { accuracyRingCollection, courseBetween, followAfter, headingConeCollection, myLocationCollection, MY_ACCURACY_FILL_PAINT, MY_HEADING_FILL_PAINT, placeOnPlan, planPlaceText, type FollowMode, type WorkMapPoint, type WorkMapStreet } from '@lilachat/shared';
+import { accuracyRingCollection, courseBetween, followAfter, followWaitText, GPS_WAIT_MS, headingConeCollection, myLocationCollection, MY_ACCURACY_FILL_PAINT, MY_HEADING_FILL_PAINT, placeOnPlan, planPlaceText, type FollowMode, type PlanPlace, type WorkMapPoint, type WorkMapStreet } from '@lilachat/shared';
 import { ME } from './workMapLabels';
 
 type FillSpec = maplibregl.FillLayerSpecification;
-export type FollowFixWeb = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null };
+export type FollowFixWeb = { point: WorkMapPoint; accuracyM: number | null; headingDeg: number | null; /** From the network, not the GPS. */ coarse?: boolean };
 type Fix = FollowFixWeb;
 
 const ACCURACY = 'work-map-me-accuracy';
@@ -67,10 +67,20 @@ const headingOf = (coords: GeolocationCoordinates, from: WorkMapPoint | null, to
   return from ? courseBetween(from, to) : null;
 };
 
-/** Every reading while she follows and the page is visible; nothing with the tab hidden or the map closed. */
-export function useWatchedFix(on: boolean): { fix: Fix | null; denied: boolean } {
-  const [state, setState] = useState<{ fix: Fix | null; denied: boolean }>({ fix: null, denied: false });
+type Watched = { fix: Fix | null; denied: boolean; /** No reading after `GPS_WAIT_MS`. */ slow: boolean; /** The device's location is off. */ off: boolean };
+const NOTHING: Watched = { fix: null, denied: false, slow: false, off: false };
+/** A network reading of the last few minutes is still where she stands, give or take its ±N m. */
+const COARSE_OPTIONS: PositionOptions = { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 };
+
+/**
+ * Every reading while she follows and the page is visible; nothing with the tab hidden or the map closed. Like the APK
+ * (José 31/12, indoors it waited forever): after 15 s with no reading it says so, asks the network for a coarse fix
+ * and offers «Reintentar»; with the location off it says so at once.
+ */
+export function useWatchedFix(on: boolean): Watched & { retry: () => void } {
+  const [state, setState] = useState<Watched>(NOTHING);
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+  const [round, setRound] = useState(0);
   const anchor = useRef<{ point: WorkMapPoint; heading: number | null } | null>(null);
   useEffect(() => {
     const changed = () => setVisible(document.visibilityState === 'visible');
@@ -80,22 +90,52 @@ export function useWatchedFix(on: boolean): { fix: Fix | null; denied: boolean }
   useEffect(() => {
     if (!on) {
       anchor.current = null;
-      setState((before) => (before.fix || before.denied ? { fix: null, denied: false } : before));
+      setState((before) => (before === NOTHING ? before : NOTHING));
       return undefined;
     }
     if (!visible || !navigator.geolocation) return undefined;
+    // Settled: a GPS reading came, or the permission is denied; no wait and no coarse reading then.
+    let settled = false;
     const id = navigator.geolocation.watchPosition((position) => {
+      settled = true;
       const point = { lat: position.coords.latitude, lng: position.coords.longitude };
       const before = anchor.current;
       const heading = headingOf(position.coords, before?.point ?? null, point);
       if (heading !== null || !before) anchor.current = { point, heading: heading ?? before?.heading ?? null };
-      setState({ fix: { point, accuracyM: position.coords.accuracy ?? null, headingDeg: heading ?? before?.heading ?? null }, denied: false });
+      setState({ fix: { point, accuracyM: position.coords.accuracy ?? null, headingDeg: heading ?? before?.heading ?? null, coarse: false }, denied: false, slow: false, off: false });
     }, (failure) => {
-      if (failure.code === failure.PERMISSION_DENIED) setState({ fix: null, denied: true });
+      if (failure.code === failure.PERMISSION_DENIED) {
+        settled = true;
+        setState({ ...NOTHING, denied: true });
+      } else if (failure.code === failure.POSITION_UNAVAILABLE && !settled) setState((before) => ({ ...before, off: true }));
     }, { enableHighAccuracy: true, maximumAge: 2000 });
-    return () => navigator.geolocation.clearWatch(id);
-  }, [on, visible]);
-  return state;
+    const wait = window.setTimeout(() => {
+      if (settled) return;
+      setState((before) => ({ ...before, slow: true }));
+      navigator.geolocation.getCurrentPosition((position) => {
+        if (settled) return;
+        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setState((before) => (before.denied ? before : { ...before, fix: { point, accuracyM: position.coords.accuracy ?? null, headingDeg: null, coarse: true } }));
+      }, () => undefined, COARSE_OPTIONS);
+    }, GPS_WAIT_MS);
+    return () => {
+      window.clearTimeout(wait);
+      navigator.geolocation.clearWatch(id);
+    };
+  }, [on, visible, round]);
+  const retry = useCallback(() => {
+    setState((before) => ({ ...before, slow: false, off: false }));
+    setRound((now) => now + 1);
+  }, []);
+  return { ...state, retry };
+}
+
+/** The chip's words: the wait (no permission, location off, no GPS yet) or where she is on the plan. */
+function chipTextOf(live: Watched, place: PlanPlace | null): { title: string; detail: string | null; retry: boolean } {
+  if (live.denied) return { title: 'Sin permiso de ubicación', detail: 'Actívalo en el navegador para ver dónde estás.', retry: false };
+  const waiting = followWaitText({ denied: false, hasFix: Boolean(live.fix), slow: live.slow, off: live.off });
+  if (waiting || !live.fix) return waiting ?? { title: 'Buscando tu ubicación…', detail: null, retry: false };
+  return { ...planPlaceText(place ?? { kind: 'none' }, live.fix.accuracyM, live.fix.coarse), retry: false };
 }
 
 /**
@@ -153,11 +193,16 @@ export function useFieldFollowWeb(map: maplibregl.Map | null, ready: boolean, st
     named.current = place && place.kind !== 'none' ? place.streetId : null;
   }, [place]);
   if (!enabled || mode === 'off') return { chip: null, fix: null };
-  const text = live.denied ? { title: 'Sin permiso de ubicación', detail: 'Actívalo en el navegador para ver dónde estás.' } : !fix ? { title: 'Buscando tu ubicación…', detail: null } : planPlaceText(place ?? { kind: 'none' }, fix.accuracyM);
+  const text = chipTextOf(live, place);
   const chip = (
-    <div data-testid="mapa-donde-estoy" className={`pointer-events-none w-fit max-w-full rounded-xl border bg-surface px-3 py-2 shadow-md ${place?.kind === 'far' ? 'border-error/40' : 'border-primary/30'}`}>
+    <div data-testid="mapa-donde-estoy" className={`pointer-events-none w-fit max-w-full rounded-xl border bg-surface px-3 py-2 shadow-md ${place?.kind === 'far' || text.retry ? 'border-error/40' : 'border-primary/30'}`}>
       <p data-testid="mapa-donde-titulo" className="text-[15px] font-bold text-on-surface">{text.title}</p>
       {text.detail ? <p data-testid="mapa-donde-detalle" className="mt-0.5 text-[12px] text-on-surface-variant">{text.detail}</p> : null}
+      {text.retry ? (
+        <button type="button" data-testid="mapa-gps-reintentar" onClick={live.retry} className="pointer-events-auto mt-2 min-h-11 rounded-lg bg-primary px-4 text-[14px] font-semibold text-on-primary">
+          Reintentar
+        </button>
+      ) : null}
     </div>
   );
   return { chip, fix };

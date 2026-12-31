@@ -210,12 +210,17 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   resolvía `8369ba8c` (las rutas relativas a `node_modules` entran en la huella). Además, el candado
   `app-probada` anota `last-publish` aunque el comando falle, y eso pidió tres smokes. Receta en
   `DEPLOY.spec.md` §4-bis.2.
-- **31/12** · APK **0.1.200 (201)** compilado (sha256 `242c5c15…`, 54 880 397 bytes, runtime
+- **31/12** · APK **0.1.200 (201)** publicado (release `13c9572b`, LilaStore `6b36baa7`, sha256 `242c5c15…`, 54 880 397 bytes, runtime
   **`41594a76`**, del APK y del checkout). Trae de vuelta `renderTile`/`forgetTile` del módulo
   `pdf-pages` (los cuadros nítidos del PDF hasta 1600 %, revertidos el 29/12) y el arreglo de
   «Llamadas» (`6d92309e`). Dos compilaciones murieron por disco (de 7,4 a 0,9 GB con otro emulador
   arriba) y una por `OutOfMemoryError` de R8 tras 18 min en frío; la siguiente, con un daemon nuevo,
   terminó en 7 min 31 s.
+  Smoke en `lilarte-tablet` sobre 0.1.199: 3 aperturas en frío limpias (heap 19 MB). Zoom con el debug
+  `com.lilachat.app.e2e` del mismo nativo contra el arnés (`E2E_DRIVE=1 E2E_WA_OLD=1`): `pdf-zoom-plan.yaml`
+  verde, pero sus capturas de 1600 % caen en papel en blanco del plano (no prueban la nitidez); a mano
+  sobre «SALA COMEDOR» la letra sale nítida a 1600 % y los cuadros (`0-t20096-…png`, 512 px) se dibujan.
+  Descarga real `/d/6b36baa7…`: nombre, `etag`, tamaño y sha256 del archivo bajado iguales al local.
 
 ## 5. Diseños de Stitch
 

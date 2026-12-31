@@ -18,8 +18,13 @@ const MAX_VERSIONS_SHOWN = 3;
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
     version: '0.1.200',
-    audience: 'spaces',
-    items: ['En el canal del cliente, agrega fotos del chat a un informe en borrador: eliges el informe y el tramo, y quedan con su hora y su sello.'],
+    audience: 'all',
+    items: [
+      'Los PDF y los planos se amplían hasta 1600 % y el detalle se ve nítido.',
+      'Abre Word, Excel y planos DWG o DXF dentro de Obrix, y conviértelos a PDF.',
+      'Mapa de obra: recorre la obra con «Seguirme», marca gibas, buzones y postes donde estás y registra el avance.',
+      'En el canal del cliente, agrega fotos del chat a un informe en borrador y envía fotos y documentos al grupo de WhatsApp.',
+    ],
   },
   {
     version: '0.1.199',

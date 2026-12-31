@@ -152,8 +152,7 @@ Los archivos viven en el disco propio de Lilachat (pendiente 82); los viejos sig
   hasta 36 a la vez, ~1 MB cada uno) con `renderTile` del módulo nativo `pdf-pages` (PNG, `Matrix` de PdfRenderer), pedidos
   150 ms después de que la página se queda quieta (`usePdfTiles.ts`, `PdfPageView.tsx › PdfTileView`); un cuadro que sale de
   la pantalla antes de dibujarse se salta (`forgetTile`). Un APK anterior al 29/12 no tiene `renderTile`: llega hasta 1600 %
-  pero sin cuadros nítidos (`canDrawPdfTiles`). **Hoy `renderTile`/`forgetTile` no están en el módulo** (revertidos el 29/12 para
-  publicar el zoom por OTA): el APK actual llega a 1600 % sin cuadros nítidos; vuelven con el próximo APK (reaplicar 5be61405).
+  pero sin cuadros nítidos (`canDrawPdfTiles`).
 - Doble toque en el visor (18/11): de 100 % pasa a 200 % sobre el punto tocado; desde cualquier otro zoom vuelve a 100 % (`zoomAfterDoubleTap`).
 - Scroll y zoom separados (30/11, José: un scroll rápido también ampliaba). Un toque del doble toque falla si el dedo se mueve más de 12 dp (`PDF_DOUBLE_TAP_MAX_DISTANCE`). Antes dos deslizamientos rápidos contaban como doble toque. El doble toque tampoco amplía hasta 400 ms después del último scroll (`doubleTapZoomAllowed`), así frenar un deslizamiento no es zoom. Con un solo dedo el pellizco no cambia la escala. Zoom entre 100 % y 1600 % (29/12).
 - Un enlace de una tarjeta a un PDF, foto o video abre el visor de Lilachat (14/11).

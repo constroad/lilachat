@@ -1,0 +1,96 @@
+# «Editar mapa» (José 30/12, prototype «Mapa: Avance y Campo»): «⋯» opens one bar with every drawing tool. A giba goes
+# where she stands with «En mi ubicación» (by the field queue) and «Deshacer» takes it off again; another where she
+# taps; «Quitar» asks before anything leaves; «Etapa» offers the stages (or «Nueva etapa»); «Listo» gives the map
+# its own tools back.
+#
+# Before: the `E2E_PLANTA=1` harness with the real map, the GPS on a tramo (`adb emu geo fix`).
+#
+#   app/e2e/map-redesign.sh
+appId: ${APP_ID}
+---
+- runFlow: { file: _entrar.yaml }
+- runFlow: { file: _cliente-servicios.yaml, env: { CLIENT: "CORPORACIÓN QA-PLANTA" } }
+- tapOn:
+    id: "abrir-servicio-64b7f0c2a1b2c3d4e5f60a18"
+- extendedWaitUntil:
+    visible:
+      id: "pestana-detalle-map"
+    timeout: 30000
+- tapOn:
+    id: "pestana-detalle-map"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-mas"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000
+# The debug build's warning bar sits over the map's foot: its ✕ (a tap on the bar opens DevTools on the Mac).
+- runFlow: { file: _avisos-debug.yaml }
+- tapOn:
+    id: "mapa-mas"
+- tapOn:
+    id: "mapa-editar"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-editar-herramientas"
+    timeout: 30000
+- assertVisible: "Elige qué agregar o toca algo del mapa para verlo."
+- takeScreenshot: editar-mapa
+# A giba where she stands.
+- tapOn:
+    id: "mapa-herramienta-giba"
+- assertVisible: "Toca el mapa donde está la giba, o usa tu punto azul."
+- extendedWaitUntil:
+    visible: "En mi ubicación"
+    timeout: 30000
+- tapOn:
+    id: "mapa-editar-aqui"
+- extendedWaitUntil:
+    visible: "Giba agregada · arriba puedes deshacer"
+    timeout: 10000
+- takeScreenshot: editar-giba-aqui
+- tapOn:
+    id: "mapa-editar-deshacer"
+- extendedWaitUntil:
+    visible: "Deshecho"
+    timeout: 10000
+# Another where she taps, then off again.
+- tapOn:
+    point: "50%, 45%"
+- extendedWaitUntil:
+    visible: "Giba agregada · arriba puedes deshacer"
+    timeout: 10000
+- tapOn:
+    id: "mapa-editar-deshacer"
+- extendedWaitUntil:
+    visible: "Deshecho"
+    timeout: 10000
+# «Quitar»: nothing leaves without the question («Cancelar» here).
+- tapOn:
+    id: "mapa-herramienta-quitar"
+- assertVisible: "Toca la calle o el dibujo que ya no va en el proyecto."
+- tapOn:
+    point: "50%, 45%"
+- runFlow:
+    when:
+      visible:
+        id: "mapa-editar-quitar-pregunta"
+    commands:
+      - assertVisible: "Queda en «Borrados» para volver a ponerlo."
+      - takeScreenshot: editar-quitar
+      - tapOn:
+          id: "mapa-editar-quitar-no"
+# «Etapa»: the stages to pass a tramo to, and «Nueva etapa».
+- tapOn:
+    id: "mapa-herramienta-etapa"
+- assertVisible:
+    id: "mapa-editar-nueva-etapa"
+- takeScreenshot: editar-etapa
+- tapOn:
+    id: "mapa-editar-listo"
+- extendedWaitUntil:
+    visible:
+      id: "mapa-mas"
+    timeout: 20000
+- assertNotVisible:
+    id: "mapa-editar-herramientas"

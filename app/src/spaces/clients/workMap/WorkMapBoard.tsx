@@ -42,6 +42,7 @@ import { OfflineMapSheet } from './OfflineMapSheet';
 import { useOfflinePack } from './useOfflineMap';
 import { MarkHereButton, MarkHereSheet, WalkBar, type WalkProps } from './WalkMap';
 import { useQueuedMarks } from './markJobs';
+import { MapEditScreen } from './MapEditScreen';
 import { MapContexts, useMapContexts } from './mapContexts';
 
 type PhotoLayer = ReturnType<typeof usePhotoLayer>;
@@ -223,6 +224,8 @@ export function WorkMapBoard(props: BoardProps) {
   const [boardWidth, setBoardWidth] = useState(0);
   const besideMap = amplia && sidePanelFits(boardWidth);
   const [avance, setAvance] = useState<{ workId: string | null } | null>(null);
+  // «Editar mapa» (José 30/12): every drawing tool in one bar over the map.
+  const [editing, setEditing] = useState(false);
   const target = useMemo(() => progressTargetOf(map), [map]);
   // José 30/12: the base map of the work's zone kept on the phone; the download goes on with the sheet closed.
   const offlineArea = useMemo(() => offlineAreaOf(map), [map]);
@@ -277,6 +280,7 @@ export function WorkMapBoard(props: BoardProps) {
     else if (key === 'record') record?.();
     else if (key === 'avance') setAvance({ workId: layer.workId });
     else if (key === 'croquis') setCroquisOpen(true);
+    else if (key === 'edit') setEditing(true);
     else setSeeingDeleted(true);
   };
   const record = editMap && target.kind !== 'none' ? () => setRecording({ streetId: target.kind === 'street' ? target.streetId : null, workId: layer.workId }) : undefined;
@@ -330,6 +334,7 @@ export function WorkMapBoard(props: BoardProps) {
       {editMap ? <NewLayerSheet open={newLayer} map={map} send={editMap} onCreated={layerCreated} onClose={() => setNewLayer(false)} /> : null}
       {editMap && brush ? <BrushMap map={map} send={editMap} brush={brush.brush} onDone={brushDone} /> : null}
       {editMap && avance ? <AvanceMode map={map} filter={filter} title={props.title} send={editMap} byApprove={byApprove.list} onUndo={byApprove.undo} initialWorkId={avance.workId} onPaint={(id) => { setAvance(null); setBrush({ brush: { kind: 'work', id }, from: 'avance' }); }} onExit={() => setAvance(null)} /> : null}
+      {editMap && editing ? <MapEditScreen map={map} marks={queued.marks} send={editMap} deleteStreet={props.deleteStreet} stageId={filter.stageId} onDraw={props.onDraw} reload={props.reload} onDone={() => setEditing(false)} /> : null}
       {editMap && croquisOpen ? <ServiceCroquisScreen send={editMap} title={props.title} onClose={() => { setCroquisOpen(false); props.reload?.(); }} /> : null}
       <OfflineMapSheet open={side === 'offline'} onClose={() => setSide(null)} area={offlineArea} state={offline.state} onDownload={() => void offline.download()} onRemove={() => void offline.remove()} />
       <ShareProgress open={side === 'share'} map={map} filter={filter} onFilter={setFilter} send={editMap} mapInReport={props.mapInReport} onClose={() => setSide(null)} />

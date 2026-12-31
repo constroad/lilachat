@@ -72,7 +72,7 @@
 | APK: GPS en vivo | `app/.../workMap/useFollowMe.ts` |
 | APK: seguir, chip y capas | `app/.../workMap/FieldFollow.tsx`, `MapControls.tsx` (`FollowButton`), `WorkMapSurface.tsx` (`follow`) |
 | APK: paquete y estilo sin señal | `app/.../workMap/useOfflineMap.ts`, `OfflineMapSheet.tsx`, `WorkMapBoard.tsx` |
-| Web: seguir y chip | `web/.../workMap/fieldFollowWeb.tsx`, `WorkMapCanvas.tsx` (`follow`), `index.css` (`.work-map-follow`) |
+| Web: seguir y chip | `web/.../workMap/fieldFollowWeb.tsx`, `WorkMapCanvas.tsx` (`follow`), `index.css` (`.work-map-follow`); su `useWatchedFix` también da el punto de «En mi ubicación» en «Editar mapa» (`MapEditBar.tsx`, 31/12) |
 | Web: descarga y panel | `web/.../workMap/offlineMapWeb.ts`, `OfflineMapPanel.tsx`, `public/sw.js` |
 | Web: mapa guardado | `web/.../workMap/keptWorkMap.ts`, `useWorkMap.ts` |
 

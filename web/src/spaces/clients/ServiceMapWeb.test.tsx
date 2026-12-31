@@ -640,4 +640,44 @@ describe('ServiceMapWeb', () => {
     // Assert: the stages' panel, where a stage is created, renamed or deleted
     expect(await screen.findByTestId('etapa-e1')).toBeInTheDocument();
   });
+  it('«Editar mapa» puts the drawing tools in one bar: a giba where she taps, «Deshacer», and «Quitar» a street (José 30/12)', async () => {
+    // Arrange
+    taps.count = 0;
+    const editMap = vi.fn<MapEditSend>(async () => ({ ok: true, message: 'Listo.' }));
+    const deleteStreet = vi.fn<StreetDeleteSend>(async () => ({ ok: true, message: 'Calle borrada.' }));
+    showMap(undefined, { editMap, deleteStreet });
+    await screen.findByTestId('mapa-lienzo');
+    // Act: «⋯» → «Editar mapa»
+    fireEvent.click(screen.getByTestId('mapa-mas'));
+    fireEvent.click(screen.getByTestId('mapa-editar'));
+    // Assert: the bar replaces the map's own tools, with nothing in hand
+    expect(screen.queryByTestId('mapa-mas')).toBeNull();
+    expect(screen.getByTestId('mapa-editar-herramientas')).toHaveTextContent('GibaBuzónPosteBocacalleSardinelEtapaQuitar');
+    expect(screen.getByTestId('mapa-editar-pista')).toHaveTextContent('Elige qué agregar o toca algo del mapa para verlo.');
+    expect(screen.getByTestId('mapa-editar-deshacer')).toBeDisabled();
+    // Act: a giba where she taps
+    fireEvent.click(screen.getByTestId('mapa-herramienta-giba'));
+    expect(screen.getByTestId('mapa-editar-pista')).toHaveTextContent('Toca el mapa donde está la giba, o usa tu punto azul.');
+    fireEvent.click(screen.getByTestId('mapa-tocar'));
+    // Assert
+    // The board also reads its lists through the same door: the mark is the one write.
+    await waitFor(() => expect(editMap.mock.calls.map(([request]) => request.kind)).toContain('work_mark'));
+    const mark = editMap.mock.calls.find(([request]) => request.kind === 'work_mark')![0] as { kind: string; type: string; entry_id: string; point: { lat: number } };
+    expect(mark).toMatchObject({ kind: 'work_mark', type: 'giba', point: { lat: -12 } });
+    expect(screen.getByTestId('mapa-editar-aviso')).toHaveTextContent('Giba agregada · arriba puedes deshacer');
+    // Act: «Deshacer» takes it off again
+    fireEvent.click(screen.getByTestId('mapa-editar-deshacer'));
+    await waitFor(() => expect(editMap.mock.calls.map(([request]) => request.kind)).toContain('work_mark_delete'));
+    expect(editMap.mock.calls.find(([request]) => request.kind === 'work_mark_delete')![0]).toMatchObject({ mark_id: mark.entry_id });
+    // Act: «Quitar» on Av. Los Olivos asks first
+    fireEvent.click(screen.getByTestId('mapa-herramienta-quitar'));
+    fireEvent.click(screen.getByTestId('mapa-tocar'));
+    expect(screen.getByTestId('mapa-editar-quitar-pregunta')).toHaveTextContent('¿Quitar Av. Los Olivos del proyecto?');
+    fireEvent.click(screen.getByTestId('mapa-editar-quitar-si'));
+    await waitFor(() => expect(deleteStreet).toHaveBeenCalledWith('s1'));
+    // Act: «Listo» gives the map its tools back
+    fireEvent.click(screen.getByTestId('mapa-editar-listo'));
+    expect(screen.queryByTestId('mapa-editar-herramientas')).toBeNull();
+    expect(screen.getByTestId('mapa-mas')).toBeInTheDocument();
+  });
 });

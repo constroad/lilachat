@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArchiveRestore, Download, ExternalLink, Layers, Maximize2, MoreHorizontal, MoreVertical, Paintbrush, Pencil, PenLine, Plus, Route, Share2, TrendingUp, WifiOff, type LucideIcon } from 'lucide-react';
+import { ArchiveRestore, Download, ExternalLink, Layers, Maximize2, MoreHorizontal, MoreVertical, Paintbrush, Pencil, PencilRuler, PenLine, Plus, Route, Share2, TrendingUp, WifiOff, type LucideIcon } from 'lucide-react';
 import { mapMoreItems, type MapMoreKey, type MapScreenItem } from '@lilachat/shared';
 import { useBackCloses } from '../../../pwa/useBackCloses';
 
-const ICONS: Record<MapMoreKey, LucideIcon> = { share: Share2, screen: Maximize2, record: Pencil, avance: TrendingUp, croquis: PenLine, area: Route, draw: Plus, stages: Layers, works: Paintbrush, export: Download, open: ExternalLink, deleted: ArchiveRestore, offline: WifiOff };
+const ICONS: Record<MapMoreKey, LucideIcon> = { share: Share2, screen: Maximize2, edit: PencilRuler, record: Pencil, avance: TrendingUp, croquis: PenLine, area: Route, draw: Plus, stages: Layers, works: Paintbrush, export: Download, open: ExternalLink, deleted: ArchiveRestore, offline: WifiOff };
 /** The test ids the buttons had before they moved under «Más»: the E2E and the tutorials keep them. */
-const TEST_IDS: Record<MapMoreKey, string> = { share: 'mapa-compartir', screen: 'mapa-pantalla-completa', record: 'mapa-registrar-avance', avance: 'mapa-modo-avance', croquis: 'mapa-editar-croquis', area: 'mapa-marcar-calles', draw: 'mapa-nueva-calle', stages: 'mapa-etapas-abrir', works: 'mapa-trabajos-abrir', export: 'mapa-exportar', open: 'mapa-abrir', deleted: 'mapa-borrados-abrir', offline: 'mapa-sin-senal' };
+const TEST_IDS: Record<MapMoreKey, string> = { share: 'mapa-compartir', screen: 'mapa-pantalla-completa', edit: 'mapa-editar', record: 'mapa-registrar-avance', avance: 'mapa-modo-avance', croquis: 'mapa-editar-croquis', area: 'mapa-marcar-calles', draw: 'mapa-nueva-calle', stages: 'mapa-etapas-abrir', works: 'mapa-trabajos-abrir', export: 'mapa-exportar', open: 'mapa-abrir', deleted: 'mapa-borrados-abrir', offline: 'mapa-sin-senal' };
 const ITEM = 'flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] font-semibold text-on-surface hover:bg-background';
 
 /** Closes a popover on Escape or a press outside its holder. */

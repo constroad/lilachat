@@ -68,7 +68,7 @@ const headingOf = (coords: GeolocationCoordinates, from: WorkMapPoint | null, to
 };
 
 /** Every reading while she follows and the page is visible; nothing with the tab hidden or the map closed. */
-function useWatchedFix(on: boolean): { fix: Fix | null; denied: boolean } {
+export function useWatchedFix(on: boolean): { fix: Fix | null; denied: boolean } {
   const [state, setState] = useState<{ fix: Fix | null; denied: boolean }>({ fix: null, denied: false });
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
   const anchor = useRef<{ point: WorkMapPoint; heading: number | null } | null>(null);

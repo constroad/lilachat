@@ -6,7 +6,7 @@ import { STREET_DEFINED_COLOR } from './workLayerLines.js';
  * actions: «Registrar avance», «Compartir» and one more; everything else goes under «Más».
  * The works filter is a select and the legend folds. PURE: the APK and the web draw from here.
  */
-export type MapMoreKey = 'share' | 'screen' | 'record' | 'avance' | 'croquis' | 'area' | 'draw' | 'stages' | 'works' | 'export' | 'open' | 'deleted' | 'offline';
+export type MapMoreKey = 'share' | 'screen' | 'edit' | 'record' | 'avance' | 'croquis' | 'area' | 'draw' | 'stages' | 'works' | 'export' | 'open' | 'deleted' | 'offline';
 /** «Pantalla completa» to enter it, or the way out once inside. */
 export type MapScreenItem = 'open' | 'close';
 export type MapMoreItem = { key: MapMoreKey; label: string };
@@ -32,6 +32,8 @@ export function mapMoreItems(can: { draws: boolean; edits: boolean; admin: boole
   const tools = Boolean(can.fieldTools) && can.edits;
   const items: Array<MapMoreItem | false> = [
     ...firstItems(can),
+    // José 30/12 (prototype «Mapa: Avance y Campo»): every drawing tool in one bar over the map.
+    tools && { key: 'edit', label: 'Editar mapa' },
     tools && Boolean(can.record) && { key: 'record', label: 'Registrar avance' },
     tools && { key: 'avance', label: 'Modo avance' },
     tools && { key: 'croquis', label: 'Editar croquis' },

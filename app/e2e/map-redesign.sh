@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The map redesign (José 30/12): the card of works, «Recorrido» following the GPS with «Marcar aquí», and «Registrar
+# The map redesign (José 30/12): the card of works, «Editar mapa», «Recorrido» following the GPS with «Marcar aquí», and «Registrar
 # avance» in four steps, on the real COPSAC map of the harness. The GPS stands on a tramo first, so «Recorrido» has
 # her and «Registrar avance» finds the street.
 #
@@ -37,4 +37,6 @@ PY
 adb -s "$ANDROID_SERIAL" emu geo fix "$lng" "$lat" < /dev/null > /dev/null
 cd "$ROOT"
 flow app/.maestro/map-card.yaml
+# «Editar mapa» (José 30/12): the same GPS point drops a giba with «En mi ubicación».
+flow app/.maestro/map-edit.yaml
 echo "map-redesign: ok"

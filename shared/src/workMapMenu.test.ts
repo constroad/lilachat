@@ -19,6 +19,14 @@ describe('«Más» on the work map', () => {
   });
 });
 
+describe('«Editar mapa» (José 30/12, prototype «Mapa: Avance y Campo»)', () => {
+  it('opens the drawing bar first among the field tools, only for who edits', () => {
+    const keys = mapMoreItems({ draws: true, edits: true, admin: false, fieldTools: true, record: true }).map((item) => item.key);
+    expect(keys.slice(0, 3)).toEqual(['edit', 'record', 'avance']);
+    expect(mapMoreItems({ draws: false, edits: false, admin: false, fieldTools: true }).map((item) => item.key)).not.toContain('edit');
+  });
+});
+
 describe('«Más» over the map (José 20/11, design mapa-v2)', () => {
   it('«Compartir avance» and «Pantalla completa» go first when the screen offers them', () => {
     // Arrange / Act
@@ -41,8 +49,8 @@ describe('«Más» carries what left the foot of the map (José 28/11, ma01)', (
     const withSheet = mapMoreItems({ draws: true, edits: true, admin: false, share: true, fieldTools: true });
     const noLayers = mapMoreItems({ draws: true, edits: true, admin: false, fieldTools: true, record: true });
     // Assert
-    expect(withSheet.map((item) => item.key).slice(0, 3)).toEqual(['share', 'avance', 'croquis']);
-    expect(noLayers.map((item) => item.label).slice(0, 3)).toEqual(['Registrar avance', 'Modo avance', 'Editar croquis']);
+    expect(withSheet.map((item) => item.key).slice(0, 4)).toEqual(['share', 'edit', 'avance', 'croquis']);
+    expect(noLayers.map((item) => item.label).slice(0, 4)).toEqual(['Editar mapa', 'Registrar avance', 'Modo avance', 'Editar croquis']);
     expect(mapMoreItems({ draws: false, edits: false, admin: false, fieldTools: true, record: true }).map((item) => item.key)).toEqual(['export', 'open']);
   });
 });

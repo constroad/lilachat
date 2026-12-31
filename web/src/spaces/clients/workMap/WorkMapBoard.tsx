@@ -13,6 +13,7 @@ import type { StreetDeleteSend } from './StreetDelete';
 import { StreetScopes } from './StreetScopes';
 import { DeletedWork } from './DeletedWork';
 import { useBrush, WorkLayers, type LayersKind } from './WorkLayers';
+import { MapEditFoot, MapEditTop, useMapEdit } from './MapEditBar';
 import { usePhotoLayer } from './MapPhotos';
 import { MapDayChips, useMapDays } from './MapDays';
 import { PrimeCoatSuggestions } from './PrimeCoat';
@@ -219,6 +220,8 @@ export function WorkMapBoard(props: BoardProps) {
   const [seeingDeleted, setSeeingDeleted] = useState(false);
   const [layers, setLayers] = useState<LayersKind | null>(null);
   const brushing = useBrush(map, editMap);
+  // «Editar mapa» (José 30/12): every drawing tool in one bar over the map.
+  const edit = useMapEdit({ map, send: editMap, deleteStreet: props.deleteStreet, stageId: filter.stageId, onDraw: props.onDraw, reload: props.reload });
   const closeLayers = () => { setLayers(null); brushing.setBrush(null); };
   const avance = useAvanceMode(map, filter);
   // «Nueva capa» (ma03): opened from «Trabajos» or from «Modo Avance», where the new layer is picked.
@@ -341,6 +344,7 @@ export function WorkMapBoard(props: BoardProps) {
     else if (key === 'record') onLayerRecord?.();
     else if (key === 'avance') openAvance();
     else if (key === 'croquis') setCroquisOpen(true);
+    else if (key === 'edit') { setSheet(null); setSide(null); closeLayers(); setStreetId(null); setSeeingDeleted(false); edit.open(); }
     else if (key === 'stages' || key === 'works') { setSide(null); brushing.setBrush(null); setLayers((shown) => (shown === key ? null : key)); }
     else setSeeingDeleted((shown) => !shown);
   };
@@ -355,12 +359,13 @@ export function WorkMapBoard(props: BoardProps) {
         <div className={`relative min-h-[320px] overflow-hidden bg-surface-variant ${wide ? 'min-w-0 flex-1' : 'flex-1'}`}>
           <MapTramosContext.Provider value={canvasTramos}>
           <Suspense fallback={<div data-testid="mapa-cargando-lienzo" className="absolute inset-0 animate-pulse bg-surface-variant" />}>
-            <WorkMapCanvas follow={map.streets} controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoPins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
+            <WorkMapCanvas follow={map.streets} controlsInset={wide || other || !isShortSheet(sheet) ? 0 : sheetHeight} view={layered} labels={lines.labels} expanded={expanded} stations={stations} bare={lines.base} marks={drawn.marks} observations={drawn.observations} selected={picks.selected} onSelect={picks.setSelected} onCardPhoto={(photo, all) => picks.openPhoto(photo, all)} focus={picks.focus} pins={photoLayer.shown ? photoPins : unitPins} onPin={photoLayer.shown ? photoLayer.openPin : undefined} stretches={edit.on ? edit.lines : brushing.brush ? brushing.lines : avance.on ? avance.lines : stretches} onTap={edit.on ? edit.tap : brushing.brush ? (place) => void brushing.tap(place) : avance.on ? avance.tap : undefined} handles={avance.on ? avance.manual.handles : undefined} onHandleDrop={avance.on ? avance.manual.drop : undefined} />
           </Suspense>
           </MapTramosContext.Provider>
           {brushing.brush ? <BrushBand title={brushTitle(map, brushing.brush)} label={brushing.label} error={brushing.error} canUndo={brushing.canUndo} onUndo={() => void brushing.undo()} onDone={() => brushing.setBrush(null)} /> : null}
           {avance.on && editMap ? <AvanceTop mode={avance} title={props.title} onNewLayer={() => setNewLayer('avance')} /> : null}
-          {brushing.brush || avance.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) || addStage ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} withTramo={wide || !splitsStagePickers(map, filter)} onAddStage={addStage} onEdit={props.onEditStreet} onAdd={addTramo} /> : null} tramoBelow={!wide && splitsStagePickers(map, filter) ? <MapTramoSelect map={map} filter={filter} onFilter={pickFilter} onEdit={props.onEditStreet} onAdd={addTramo} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
+          {edit.on ? <><MapEditTop mode={edit} /><MapEditFoot mode={edit} map={map} draws={Boolean(props.onDraw)} /></> : null}
+          {brushing.brush || avance.on || edit.on ? null : <MapTop tools={tools} wide={wide} chips={layerChips} stagePickers={hasStagePickers(map, filter) || addStage ? <MapStagePickers map={map} filter={filter} onFilter={pickFilter} withTramo={wide || !splitsStagePickers(map, filter)} onAddStage={addStage} onEdit={props.onEditStreet} onAdd={addTramo} /> : null} tramoBelow={!wide && splitsStagePickers(map, filter) ? <MapTramoSelect map={map} filter={filter} onFilter={pickFilter} onEdit={props.onEditStreet} onAdd={addTramo} /> : null} stageNote={<MapStageEmptyNote map={map} filter={filter} />} notice={notice} />}
         </div>
         <aside ref={sheetRef} data-testid="mapa-panel" data-open={sheetShown} className={wide ? 'm-3 ml-0 flex w-[380px] shrink-0 flex-col overflow-hidden rounded-2xl border border-outline/15 bg-surface shadow-lg xl:w-[400px]' : `absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-y-auto rounded-t-3xl border-t border-outline/15 bg-surface shadow-[0_-8px_24px_rgb(0_0_0/0.12)] ${brushing.brush ? 'max-h-[40%]' : 'max-h-[72%]'} ${sheetShown ? '' : 'hidden'}`}>
           {wide ? null : <SheetTop onClose={folded ? undefined : closeSheet} onGrow={(peek || folded) && !other ? () => setSheet(expandLayerSheet) : undefined} />}

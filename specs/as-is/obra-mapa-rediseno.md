@@ -150,9 +150,36 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   ahora tiene su propia base (`FOLLOW_BUTTON` en `MapControls.tsx`). Cambiar la etapa al editar un tramo no se envía
   (la etapa se cambia en «Etapas»).
 
+### «Editar mapa» (31/12)
+
+- «⋯ → Editar mapa» (`mapa-editar`, primero de las herramientas de campo, solo con `editMap`) abre la barra del
+  prototipo: arriba «Listo» (`mapa-editar-listo`), el título y «Deshacer» (`mapa-editar-deshacer`); abajo la pista de
+  la herramienta (`mapa-editar-pista`) y las ocho herramientas (`mapa-herramienta-<id>`: Tramo, Giba, Buzón, Poste,
+  Bocacalle, Sardinel, Etapa, Quitar; 4 por fila en el teléfono, las 8 en una desde 700 px). Las marcas llevan el
+  mismo dibujo que en el mapa. En el APK es un `ui/Modal` a pantalla completa (`MapEditScreen.tsx`, con
+  `MapContexts`); en la web corre sobre el mapa del tablero y esconde sus botones (`MapEditBar.tsx`).
+- Tramo abre el editor de tramo con la etapa en mano (`onDraw(stageId)`). Una marca va donde toca o, con «En mi
+  ubicación» (`mapa-editar-aqui`, espera el GPS y su margen como «Marcar aquí»), donde está parada: en el APK por la
+  cola de campo (con o sin señal), en la web directo a Portal. Aviso «Giba agregada · arriba puedes deshacer»
+  (`mapa-editar-aviso`).
+- Etapa: chips de las etapas (`mapa-editar-etapa-<id>`) y «Nueva etapa» (`mapa-editar-nueva-etapa`, crea la «Etapa N»
+  siguiente y la elige cuando Portal la devuelve); tocar un tramo lo pasa a la etapa con la brocha
+  (`startBrushQueue`, uno por etapa) y lo pinta. Fuera de una calle: «Toca sobre una calle de la obra.».
+- Quitar: la marca de un punto más cercana dentro de un dedo (22 px según el zoom, 4 a 60 m) y si no, la calle de la
+  obra bajo el dedo (30 m). Siempre pregunta antes (`mapa-editar-quitar-pregunta`: «¿Quitar la giba del proyecto?»,
+  «Queda en «Borrados» para volver a ponerlo.», `mapa-editar-quitar-si|no`). La marca sale con
+  `borrar_elemento_de_croquis`, la calle con el borrado de siempre.
+- «Deshacer» va paso por paso en lo que se hizo con la barra abierta: borra la marca puesta (su id es la clave de
+  entrada), devuelve lo quitado con `work_restore` (`mark_id` o `street_id`) y deshace el pase de etapa con su brocha.
+  Lo que Portal rechazó no queda en la lista y se dice por qué (`mapa-editar-error`).
+- Motor `shared/src/mapEditor.ts` (+ test, 15): `createMapEditor`, `MAP_EDIT_TOOLS`, `MAP_EDIT_TEXTS`,
+  `mapEditHint`, `removeTargetAt`, `markReachM`, `editRestoreRequest`. Prueba web en `ServiceMapWeb.test.tsx`; en el
+  APK `app/.maestro/map-edit.yaml` (dentro de `app/e2e/map-redesign.sh`). Las entradas viejas del «⋯» (Editar
+  croquis, Marcar calles, Una sola calle, Etapas) siguen mientras tanto.
+
 ## Falta (orden de trabajo)
 
 1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos (enlaces
    incluidos); en la web, los enlaces sobre el mapa real. Aún no hay
    flujo para «Recorrido» ni para los 4 pasos de «Registrar avance».
-2. «Editar mapa» con su barra de herramientas (mover y quitar marcas ya tienen su envío).
+2. Mover una marca arrastrándola en «Editar mapa» (`mover_elemento_de_croquis` ya tiene su envío).

@@ -23,7 +23,7 @@ G=$(ls -d ~/.claude/plugins/cache/constroad-skills/constroad-gates/*/ | sort -V 
 | Arnés E2E | `scripts/e2e-dali.ts`: Mongo en memoria, server real y stubs de agentes, Portal y constroad-auth | API `:4003`, stubs `:4013` | — |
 | Túnel de bóveda | `boveda tunel`, el Mongo de bóveda | `:27017` | — |
 
-- Versión hoy: APK **0.1.199 (versionCode 200)**, runtime **`3e034929`** (`app/ota-runtime.json`).
+- Versión hoy: APK **0.1.200 (versionCode 201)**, runtime **`41594a76`** (`app/ota-runtime.json`).
 - Salud y commit en vivo: `curl -s https://obrix.constroad.com/api/health` (campo `sha`).
 - `.claude/launch.json` trae `boveda-tunel`, `lilachat-server` (`dev:local`, 4003) y `lilachat-web` (4004).
 

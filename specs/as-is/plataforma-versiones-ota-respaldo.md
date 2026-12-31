@@ -13,8 +13,8 @@ Cómo llega código nuevo a cada equipo y cómo se protegen los datos:
 - Respaldo nocturno del server y respaldo cifrado de cada teléfono.
 - Reportes de errores de la app.
 
-**Fecha de corte:** 24/12/2026. APK en el repo: **0.1.199 (versionCode 200)**, runtime
-`3e034929…` leído del APK (`app/ota-runtime.json`; un worktree en `.claude/worktrees/` resuelve el mismo).
+**Fecha de corte:** 31/12/2026. APK en el repo: **0.1.200 (versionCode 201)**, runtime
+`41594a76…` leído del APK (`app/ota-runtime.json`; un worktree en `.claude/worktrees/` resuelve el mismo).
 Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
 `specs/ARCHITECTURE.spec.md` §37, §44, §97, §106, §119, §137, y `docs/RESPALDOS-RUNBOOK.md`.
 
@@ -210,6 +210,12 @@ Fuentes: código, `git log`, `specs/DEPLOY.spec.md` §4 y §4-bis,
   resolvía `8369ba8c` (las rutas relativas a `node_modules` entran en la huella). Además, el candado
   `app-probada` anota `last-publish` aunque el comando falle, y eso pidió tres smokes. Receta en
   `DEPLOY.spec.md` §4-bis.2.
+- **31/12** · APK **0.1.200 (201)** compilado (sha256 `242c5c15…`, 54 880 397 bytes, runtime
+  **`41594a76`**, del APK y del checkout). Trae de vuelta `renderTile`/`forgetTile` del módulo
+  `pdf-pages` (los cuadros nítidos del PDF hasta 1600 %, revertidos el 29/12) y el arreglo de
+  «Llamadas» (`6d92309e`). Dos compilaciones murieron por disco (de 7,4 a 0,9 GB con otro emulador
+  arriba) y una por `OutOfMemoryError` de R8 tras 18 min en frío; la siguiente, con un daemon nuevo,
+  terminó en 7 min 31 s.
 
 ## 5. Diseños de Stitch
 

@@ -41,6 +41,20 @@ appId: ${APP_ID}
       - takeScreenshot: tarjeta-trabajo-2
       - tapOn:
           id: "mapa-carrusel-anterior"
+# A wide screen puts the card's actions at the foot of the side panel, under the tramos: swipe the panel, not the map
+# (scrollUntilVisible swipes the screen's middle, the map, in the split view).
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "mapa-recorrer"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn:
     id: "mapa-recorrer"
 - extendedWaitUntil:
@@ -77,11 +91,24 @@ appId: ${APP_ID}
 - takeScreenshot: recorrido-marcado
 - tapOn:
     id: "recorrido-volver"
+# Back on the board: a wide screen's side panel keeps its scroll, the carousel may sit above the fold.
 - extendedWaitUntil:
     visible:
-      id: "mapa-carrusel"
+      id: "mapa-capa-hoja"
     timeout: 20000
 # «Registrar avance»: the GPS picks the street, the card's work comes picked.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "capa-registrar"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn:
     id: "capa-registrar"
 - extendedWaitUntil:
@@ -101,22 +128,35 @@ appId: ${APP_ID}
       id: "avance-paso-3"
     timeout: 30000
 - takeScreenshot: registrar-pasos
-- scrollUntilVisible:
-    element:
-      id: "avance-mas"
-    direction: DOWN
-    visibilityPercentage: 40
-    centerElement: true
+# The steps scroll in the side panel: scrollUntilVisible swipes the screen's middle, the map, on a wide screen.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "avance-mas"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn:
     id: "avance-mas"
 - tapOn:
     id: "avance-mas"
-- scrollUntilVisible:
-    element:
-      id: "avance-manual-enviar"
-    direction: DOWN
-    visibilityPercentage: 40
-    centerElement: true
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "avance-manual-enviar"
+    commands:
+      - swipe:
+          start: "85%, 80%"
+          end: "85%, 35%"
+          duration: 600
+      - waitForAnimationToEnd:
+          timeout: 2000
 - assertVisible: "Registrar \\+20 m de .*"
 - takeScreenshot: registrar-boton
 - tapOn:
@@ -125,5 +165,5 @@ appId: ${APP_ID}
     id: "avance-salir-si"
 - extendedWaitUntil:
     visible:
-      id: "mapa-carrusel"
+      id: "mapa-capa-hoja"
     timeout: 20000

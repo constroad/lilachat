@@ -98,7 +98,7 @@ export function ServiceMapWeb(props: MapProps) {
       </Frame>
     );
   }
-  if (editing && props.drawStreet) return <WorkStreetEditor key={editing.id} title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} />;
+  if (editing && props.drawStreet) return <WorkStreetEditor key={editing.id} title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing, state.map)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} />;
   if (drawing === 'single' && props.drawStreet) return <WorkStreetEditor title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />;
   if (drawing === 'area' && props.drawStreet) return <WorkStreetBatch title={props.title} map={state.map} send={props.drawStreet} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} onPartial={() => void refresh()} />;
   // Photos or units with a place and no street yet: the map still shows where they are (Portal via José 09/11).

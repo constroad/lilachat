@@ -11,6 +11,7 @@ import { PanelSheet, SHEET_LABEL } from './CutChips';
 import { NewLabel } from './ScopeForm';
 import { useLayerActions } from './LayerActions';
 import { WorkMapSurface } from './WorkMapSurface';
+import { MapContexts, useMapContexts } from './mapContexts';
 
 export type LayersKind = 'stages' | 'works';
 /** Air between the status bar and the brush band: at 8 it read stuck to the clock (APK E2E 08/11). */
@@ -149,9 +150,12 @@ export function BrushMap(props: { map: WorkMap; send: MapEditSend; brush: Brush;
   const colors = useColores();
   const margins = useMargenes();
   const strokes = useStrokes(props.map, props.send, props.brush);
+  // The overlay is drawn above this screen: the map's contexts go in again (APK E2E 30/12).
+  const kept = useMapContexts();
   const view = workMapView(props.map);
   return (
     <Modal visible animationType="slide" onRequestClose={props.onDone}>
+      <MapContexts kept={kept}>
       <View testID="mapa-brocha-completo" className="flex-1 bg-background">
         <WorkMapSurface view={view} moves controlsInset={margins.pie} stretches={brushLinesOf(strokes.queue.mapOf(props.map), props.brush)} onTap={strokes.queue.tap} />
         <View testID="mapa-brocha" className="absolute inset-x-3 rounded-2xl border border-primary/30 bg-surface p-3" style={{ top: margins.cabecera + BAND_GAP }}>
@@ -166,6 +170,7 @@ export function BrushMap(props: { map: WorkMap; send: MapEditSend; brush: Brush;
           </View>
         </View>
       </View>
+      </MapContexts>
     </Modal>
   );
 }

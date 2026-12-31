@@ -10,6 +10,7 @@ import { LayerChips } from './LayerChips';
 import { MAP_SHADOW } from './MapFloating';
 import { AvancePanel } from './AvancePanel';
 import { WorkMapSurface } from './WorkMapSurface';
+import { MapContexts, useMapContexts } from './mapContexts';
 
 function Head(props: { title: string; onExit: () => void }) {
   const colors = useColores();
@@ -65,6 +66,8 @@ export function useManualMarks(map: WorkMap, streetId: string | null) {
 export function AvanceMode(props: { map: WorkMap; /** The board's stage and day cut: the chips' % as everywhere else. */ filter: WorkMapFilter; title: string; send: MapEditSend; byApprove: ByApproveList | null; onUndo: (id: string) => Promise<string | null>; onExit: () => void; /** The work picked on entering: the layer just created (ma03). */ initialWorkId?: string | null; /** «Nueva capa» with the switch off: the brush, outside this mode. */ onPaint: (workId: string) => void }) {
   const { map } = props;
   const margins = useMargenes();
+  // The overlay is drawn above this screen: the map's contexts go in again (APK E2E 30/12).
+  const kept = useMapContexts();
   const [chosen, setChosen] = useState<string | null>(props.initialWorkId ?? null);
   const [streetId, setStreetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +97,7 @@ export function AvanceMode(props: { map: WorkMap; /** The board's stage and day 
   const hint = manual.on && target ? (manual.marks.length === 1 ? AVANCE_MANUAL_ONE : AVANCE_MANUAL_HINT) : avanceHint(workName);
   return (
     <Modal visible animationType="slide" onRequestClose={props.onExit}>
+      <MapContexts kept={kept}>
       <View testID="avance-modo" className="flex-1 bg-background">
         <WorkMapSurface view={view} bare={lines.base} moves controlsInset={margins.pie} stretches={avanceLinesOf(map, workId, streetId, manual.range)} onTap={workId ? tap : undefined} handles={manual.handles} onHandleDrop={manual.drop} />
         <View pointerEvents="box-none" className="absolute inset-x-0 gap-3" style={{ top: margins.cabecera + 8 }}>
@@ -104,6 +108,7 @@ export function AvanceMode(props: { map: WorkMap; /** The board's stage and day 
         {target ? <AvancePanel key={`${target.streetId}|${target.workId}`} map={map} target={target} send={props.send} undoable={undoableOf(props.byApprove, target.streetId, target.workId)} onUndo={props.onUndo} bottom={margins.pie} manual={manual} onClose={() => { setStreetId(null); manual.reset(); }} /> : null}
       </View>
       <NewLayerSheet open={newLayer} map={map} send={props.send} onCreated={created} onClose={() => setNewLayer(false)} />
+      </MapContexts>
     </Modal>
   );
 }

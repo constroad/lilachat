@@ -152,8 +152,8 @@ export function RecordSteps(props: RecordStepsProps) {
         <Step n={2} title="Dónde y hasta dónde" waiting><Text testID="avance-espera-trabajo" className="px-1 text-[14px] text-on-surface-variant">{RECORD_STEP_TEXTS.waitWork}</Text></Step>
       )}
       {props.error ? <Text testID="avance-manual-error" accessibilityRole="alert" className="text-[14px] font-semibold text-error">{props.error}</Text> : null}
-      <Pressable testID="avance-manual-enviar" accessibilityState={{ disabled: !cta.ready || reach.busy !== null }} disabled={!cta.ready || reach.busy !== null} onPress={props.onSend} className={`h-14 items-center justify-center rounded-xl ${cta.ready ? 'bg-primary' : 'bg-surface-variant'} ${sending ? 'opacity-60' : ''}`}>
-        <Text className={`text-[16px] font-bold ${cta.ready ? 'text-on-primary' : 'text-on-surface-variant'}`}>{sending ? 'Enviando…' : cta.label}</Text>
+      <Pressable testID="avance-manual-enviar" accessibilityState={{ disabled: !cta.ready || reach.busy !== null }} disabled={!cta.ready || reach.busy !== null} onPress={props.onSend} className={`h-14 items-center justify-center rounded-xl px-4 ${cta.ready ? 'bg-primary' : 'bg-surface-variant'} ${sending ? 'opacity-60' : ''}`}>
+        <Text numberOfLines={2} className={`text-center text-[16px] font-bold ${cta.ready ? 'text-on-primary' : 'text-on-surface-variant'}`}>{sending ? 'Enviando…' : cta.label}</Text>
       </Pressable>
     </View>
   );

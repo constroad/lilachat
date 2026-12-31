@@ -127,7 +127,7 @@ export function ServiceMapPanel(props: { jwt: string; links: ChannelLinks; targe
   const editor = props.drawStreet ? (
     <>
       <WorkStreetEditor open={drawing === 'single'} title={props.title} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} />
-      {editing ? <WorkStreetEditor key={editing.id} open title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} /> : null}
+      {editing ? <WorkStreetEditor key={editing.id} open title={TRAMO_TEXTS.editTitle(editing.name)} map={state.map} send={props.drawStreet} findPlace={placeAsker(props.jwt)} initial={streetDraftOf(editing, state.map)} saveLabel={TRAMO_TEXTS.save} onClose={() => setEditing(null)} onSaved={saved} /> : null}
       {drawing === 'area' ? <WorkStreetBatch open title={props.title} map={state.map} send={props.drawStreet} start={props.start} onClose={() => setDrawing(null)} onSaved={saved} onPartial={() => void ask(true)} /> : null}
     </>
   ) : null;

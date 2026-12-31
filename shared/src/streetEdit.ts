@@ -1,5 +1,5 @@
 import { FORMS_LEVEL } from './appForms.js';
-import type { WorkMapPoint, WorkMapStreet } from './workMap.js';
+import type { WorkMap, WorkMapPoint, WorkMapStreet } from './workMap.js';
 import { STREET_FAILED, streetDraftProblem, workStreetRequest, type StreetDraft, type WorkStreetRequest } from './workStreetDraft.js';
 import { sendMapTool, type WorkProgressDeps, type WorkProgressResult } from './workProgressSend.js';
 
@@ -26,9 +26,11 @@ const copyLine = (line: readonly WorkMapPoint[]) => line.map(({ lat, lng }) => (
 const sameLine = (a: readonly WorkMapPoint[], b: readonly WorkMapPoint[]) => a.length === b.length && a.every((point, index) => point.lat === b[index]!.lat && point.lng === b[index]!.lng);
 
 /** The tramo as it is, by hand: its ends drag, a tap adds a bend at the end. */
-export function streetDraftOf(street: Pick<WorkMapStreet, 'id' | 'name' | 'line' | 'widthM'>): StreetDraft {
+export function streetDraftOf(street: Pick<WorkMapStreet, 'id' | 'name' | 'line' | 'widthM'>, map?: Pick<WorkMap, 'scopes'> | null): StreetDraft {
   const widthM = street.widthM ?? null;
-  return { name: street.name, points: copyLine(street.line), widthM, mode: 'hand', pick: null, editing: { streetId: street.id, name: street.name, line: copyLine(street.line), widthM } };
+  // Its stage shows as it is (APK E2E 30/12: «Editar Tramo 2» said «Sin etapa» for a tramo of Etapa 1).
+  const stageId = map?.scopes.find((scope) => scope.streetId === street.id && scope.stageId)?.stageId;
+  return { name: street.name, points: copyLine(street.line), widthM, mode: 'hand', pick: null, ...(stageId ? { stageId } : {}), editing: { streetId: street.id, name: street.name, line: copyLine(street.line), widthM } };
 }
 
 type Changes = { name?: string; line?: WorkMapPoint[]; width_m?: number };

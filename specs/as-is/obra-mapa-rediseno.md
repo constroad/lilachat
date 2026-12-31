@@ -126,6 +126,20 @@ avance» (el mismo flujo de antes; el «⋯» no lo repite). Un trabajo sin call
   `sendStreetEdit`, `TRAMO_TEXTS`; `StreetDraft.editing`. Prueba web en `ServiceMapWeb.test.tsx`; en el APK, los
   pasos nuevos de `map-stages.yaml` (Editar → cancelar, Nuevo tramo → cancelar, + Etapa → cerrar).
 
+### E2E del APK en la tablet (30/12 noche)
+
+- `map-stages.yaml` en verde a la primera (chips, «Tramo ▾», «Editar», «+ Nuevo tramo» con dos enlaces, «+ Etapa»).
+- `map-card.yaml` encontró un defecto: en «Recorrido» «Guardar aquí» no hacía nada. El mapa completo, el modo avance
+  y la brocha son `ui/Modal`, que dibuja el `OverlayHost` del chat, más arriba que la pantalla: no les llegaba
+  `ServiceScopeContext` (la hoja de la marca salía sin enviar) ni `MapTramosContext`. Ahora `useMapContexts` los lee
+  donde se abre el overlay y `MapContexts` los da otra vez adentro (`workMap/mapContexts.tsx`); la regla
+  `src/test/overlayKeepsMapContexts.test.ts` lo exige a todo `ui/Modal` del mapa que dibuje el lienzo o la hoja.
+- «Editar» un tramo trae su etapa (antes «Sin etapa»); el botón «Registrar +N m de …» tiene margen y centra dos
+  líneas. En la tablet las acciones y los pasos quedan en el panel lateral, bajo el pliegue: el flujo desliza el
+  panel antes de tocarlos.
+- Visto y sin resolver: en «Recorrido» un botón redondo vacío bajo el zoom. Cambiar la etapa al editar un tramo no se
+  envía (la etapa se cambia en «Etapas»).
+
 ## Falta (orden de trabajo)
 
 1. Probar en el emulador (teléfono y tablet): `map-card.yaml` y `map-stages.yaml` con sus pasos nuevos (enlaces

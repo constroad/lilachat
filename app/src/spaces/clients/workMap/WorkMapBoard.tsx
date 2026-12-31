@@ -42,6 +42,7 @@ import { OfflineMapSheet } from './OfflineMapSheet';
 import { useOfflinePack } from './useOfflineMap';
 import { MarkHereButton, MarkHereSheet, WalkBar, type WalkProps } from './WalkMap';
 import { useQueuedMarks } from './markJobs';
+import { MapContexts, useMapContexts } from './mapContexts';
 
 type PhotoLayer = ReturnType<typeof usePhotoLayer>;
 const NO_MARKS: NonNullable<WorkMap['marks']> = [];
@@ -96,8 +97,11 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
   const { picks, walk } = props;
   const [markAt, setMarkAt] = useState<MarkFix | null>(null);
   const said = useSaid();
+  // The overlay is drawn above this screen: the map's contexts go in again (APK E2E 30/12).
+  const kept = useMapContexts();
   return (
     <Modal visible={props.open} animationType="slide" onRequestClose={props.onClose}>
+      <MapContexts kept={kept}>
       <View className="flex-1 bg-background">
         {props.open ? <WorkMapSurface follow={props.streets} followFirst={Boolean(walk)} foot={walk?.marks ? (fix) => <MarkHereButton fix={fix} onPress={setMarkAt} /> : undefined} view={props.view} labels={props.labels} moves controlsInset={margins.pie} stations={props.stations} bare={props.bare} marks={props.marks} observations={props.observations} onPick={picks.pickOnMap} startAt={picks.startAt} pins={props.photos.shown ? props.photos.pins : props.pins} onPin={props.photos.shown ? props.photos.openPin : undefined} stretches={props.stretches} /> : null}
         {picks.card ? (
@@ -117,6 +121,7 @@ function FullMap(props: { streets: WorkMap['streets']; view: WorkMapView; labels
       {walk?.marks ? <MarkHereSheet fix={markAt} onClose={() => setMarkAt(null)} onMarked={said.say} /> : null}
       {props.photos.viewer}
       {picks.files.viewer}
+      </MapContexts>
     </Modal>
   );
 }

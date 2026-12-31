@@ -132,7 +132,7 @@ export function RecordSteps(props: RecordStepsProps) {
         <Step n={2} title="Dónde y hasta dónde" waiting><p data-testid="avance-espera-trabajo" className="px-1 text-[14px] text-on-surface-variant">{RECORD_STEP_TEXTS.waitWork}</p></Step>
       )}
       {props.error ? <p role="alert" data-testid="avance-manual-error" className="text-[14px] font-semibold text-error">{props.error}</p> : null}
-      <button type="button" data-testid="avance-manual-enviar" disabled={!cta.ready || reach.busy !== null} onClick={props.onSend} className={`flex h-14 w-full items-center justify-center rounded-xl text-[16px] font-bold ${cta.ready ? 'bg-primary text-on-primary' : 'bg-surface-variant text-on-surface-variant'} disabled:opacity-80`}>
+      <button type="button" data-testid="avance-manual-enviar" disabled={!cta.ready || reach.busy !== null} onClick={props.onSend} className={`flex h-14 w-full items-center justify-center rounded-xl px-4 text-center text-[16px] font-bold ${cta.ready ? 'bg-primary text-on-primary' : 'bg-surface-variant text-on-surface-variant'} disabled:opacity-80`}>
         {reach.busy === 'main' ? 'Enviando…' : cta.label}
       </button>
     </div>

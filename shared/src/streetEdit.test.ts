@@ -41,3 +41,14 @@ describe('«Editar» a tramo (José 30/12)', () => {
     expect(streetEditProblem({ ...streetDraftOf(STREET), name: '' })).toMatch(/nombre/i);
   });
 });
+
+describe('streetDraftOf keeps the tramo\'s stage (APK E2E 30/12: «Editar Tramo 2» said «Sin etapa»)', () => {
+  it('takes the stage of the tramo\'s stretches, and none without one', () => {
+    // Arrange
+    const scopes = [{ id: 'c1', streetId: STREET.id, fromM: 0, toM: 100, workIds: [], stageId: 'e1' }];
+    // Act / Assert
+    expect(streetDraftOf(STREET, { scopes }).stageId).toBe('e1');
+    expect(streetDraftOf(STREET, { scopes: [] }).stageId).toBeUndefined();
+    expect(streetEditProblem(streetDraftOf(STREET, { scopes }))).toBe(TRAMO_TEXTS.nothingChanged);
+  });
+});

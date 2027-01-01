@@ -8,10 +8,10 @@ import { canManageMembers, type WorkspaceRole } from './workspaces.js';
 export type StickerVoiceId = 'valeria' | 'daniel';
 export type StickerVoice = { id: StickerVoiceId; label: string; detail: string };
 
-/** Latin neutral voices only; never Lila's (Lucía), Lumi's (Mateo) or José's clone. */
+/** Peruvian voices (José 01/01/2027: Camila reads `valeria`, Alex reads `daniel`; ids unchanged); never Lila's (Lucía), Lumi's (Mateo) or José's clone. */
 export const STICKER_VOICES: readonly StickerVoice[] = [
-  { id: 'valeria', label: 'Valeria', detail: 'Latino neutro · mujer' },
-  { id: 'daniel', label: 'Daniel', detail: 'Latino neutro · hombre' },
+  { id: 'valeria', label: 'Camila', detail: 'Peruana · mujer' },
+  { id: 'daniel', label: 'Alex', detail: 'Peruano · hombre' },
 ];
 
 /** The longest phrase agentes speaks for a sticker: it has to fit in 6 seconds. */

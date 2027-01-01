@@ -21,8 +21,8 @@ describe('a voice as the sticker sound on the APK', () => {
   });
 
   it('the summary names the voice and the phrase', () => {
-    expect(soundSummary(spoken('¡Buen trabajo!', 'daniel'))).toEqual({ title: 'Voz de Daniel', detail: '¡Buen trabajo!' });
-    expect(soundSummary(spoken(''))).toEqual({ title: 'Voz de Valeria', detail: 'Falta la frase' });
+    expect(soundSummary(spoken('¡Buen trabajo!', 'daniel'))).toEqual({ title: 'Voz de Alex', detail: '¡Buen trabajo!' });
+    expect(soundSummary(spoken(''))).toEqual({ title: 'Voz de Camila', detail: 'Falta la frase' });
   });
 
   it('a video sticker and a saved one carry the phrase and the space', () => {

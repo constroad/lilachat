@@ -4,7 +4,7 @@ import { canUseStickerVoice, STICKER_VOICES, stickerVoiceSpaceOf, stickerVoiceFi
 
 /** José 27/11: «voces… las de latino español»; «solo admins, y deja solo Valeria y Daniel». */
 describe('the sticker voices', () => {
-  it('are only Valeria and Daniel', () => {
+  it('are only valeria (Camila) and daniel (Alex)', () => {
     expect(STICKER_VOICES.map((voice) => voice.id)).toEqual(['valeria', 'daniel']);
   });
 
@@ -52,7 +52,7 @@ describe('a saved voice sound', () => {
     // Arrange
     const sticker = { audioUrl: 'https://lilachat.constroad.com/files/a/audio-2026-11-27T14-50-00_ab12.m4a', soundVoiceId: 'valeria' as const };
     // Act / Assert
-    expect(stickerSoundLabelOf(sticker)).toBe('Voz de Valeria');
+    expect(stickerSoundLabelOf(sticker)).toBe('Voz de Camila');
     expect(stickerVoiceFileName('daniel')).toBe('sticker-voz-daniel.m4a');
   });
 

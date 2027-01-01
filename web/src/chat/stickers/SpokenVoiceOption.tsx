@@ -41,7 +41,7 @@ export function SpokenVoiceOption({ pick, door, disabled, onPick, onNotice }: Pr
           <b className="text-[15px] text-on-surface">Voz</b>
           <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-extrabold uppercase text-primary">Solo admins</span>
         </span>
-        <span className="mt-0.5 block text-[13px] text-on-surface-variant">Una frase dicha por Valeria o Daniel</span>
+        <span className="mt-0.5 block text-[13px] text-on-surface-variant">Una frase dicha por Camila o Alex</span>
       </button>
       {spoken ? (
         <div className="flex flex-col gap-3 px-4 pb-4">

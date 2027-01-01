@@ -43,7 +43,7 @@ export function SpokenVoiceOption({ choice, door, onChoose, onNotice }: Props) {
           <Text className="text-[15px] font-bold text-on-surface">Voz</Text>
           <Text className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-extrabold uppercase text-primary">Solo admins</Text>
         </View>
-        <Text className="mt-0.5 text-[13px] text-on-surface-variant">Una frase dicha por Valeria o Daniel</Text>
+        <Text className="mt-0.5 text-[13px] text-on-surface-variant">Una frase dicha por Camila o Alex</Text>
       </Pressable>
       {spoken ? (
         <View className="gap-3 px-4 pb-4">
